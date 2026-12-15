@@ -99,6 +99,18 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    <button class="link" data-action="schedule-details">시간표 전체 보기 · 반복 일정 설정</button>
   </section>`;
  }
+ const narrowSchedule=window.matchMedia('(max-width: 850px)');
+ function syncScheduleOrder(){
+  const layout=$('#schedule-details');
+  if(!layout)return;
+  const first=layout.querySelector(narrowSchedule.matches?'.schedule-main':'.schedule-sidebar');
+  if(layout.firstElementChild===first)return;
+  // Move the other section when focus is inside the section that comes first.
+  if(first.contains(document.activeElement))layout.append(layout.firstElementChild);
+  else layout.prepend(first);
+ }
+ narrowSchedule.addEventListener('change',syncScheduleOrder);
+
  function mineView(){
   const my=state.schedules.schedules.filter(s=>s.member_id===mine()),date=state.mobileDay,start=calendarWeek(date,1).startDate;
   const calendarOptions={data:state.schedules,memberId:mine(),getStatus:(date,minute)=>scheduleStatus(mine(),date,minute),selectionMode:state.scheduleSelectionMode,selectedScheduleIds:new Set(Object.keys(state.selectedSchedules)),selectionBusy:state.scheduleDeleting};
@@ -217,5 +229,5 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   if(a==='delete-schedule'){if(!confirm('이 일정을 삭제할까요?'))return true;await action(()=>api(`/projects/${pid()}/schedules/${x.dataset.id}`,'DELETE',{version:Number(x.dataset.version)}));state.modal=null;await refresh();return true}
   if(a==='delete-exception'){if(!confirm('날짜 예외와 해당 날짜 일정을 삭제할까요?'))return true;await action(()=>api(`/projects/${pid()}/exceptions/${x.dataset.date}`,'DELETE',{}));await refresh();return true}
  }
- return {mineView,scheduleForm,quickBusyForm,syncScheduleForm,toggleScheduleSelection,submit,click};
+ return {syncScheduleOrder,mineView,scheduleForm,quickBusyForm,syncScheduleForm,toggleScheduleSelection,submit,click};
 }
