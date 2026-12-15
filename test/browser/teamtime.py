@@ -160,6 +160,22 @@ def verify_browser(browser, base, width):
         print(f"Chromium {width}px: demo, beta access, navigation, meeting links, invite switch and recovery passed.")
 
 
+def verify_layout(browser, base, width):
+    with browser.new_context(viewport={"width": width, "height": 900}) as context:
+        page = context.new_page()
+        page.goto(base)
+        page.get_by_role("link", name="시연 모드 시작").click()
+        expect(page.locator("header.page h1")).to_have_text("대시보드")
+        for tab, title in (("dashboard", "대시보드"), ("mine", "내 시간표"), ("team", "팀 시간표"), ("tasks", "과제·역할"), ("progress", "진행 현황"), ("settings", "설정")):
+            page.locator(f"button[data-tab={tab}]:visible").first.click()
+            expect(page.locator(f"button[data-tab={tab}]:visible").first).to_have_attribute("aria-current", "page")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
+            if width <= 850:
+                assert page.locator(".bottom-nav button").evaluate_all(
+                    "buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)"
+                ), (width, tab, "mobile navigation")
+        print(f"Chromium {width}px: six workspace layout checks passed.")
+
 def main():
     server = subprocess.Popen(
         ["node", "--input-type=module", "-e", START_SERVER], cwd=ROOT,
@@ -174,6 +190,8 @@ def main():
             with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
                 for width in (390, 1440):
                     verify_browser(browser, base, width)
+                for width in (360, 390, 430, 768, 1024, 1280, 1440, 1920):
+                    verify_layout(browser, base, width)
     finally:
         server.terminate()
         server.wait(timeout=5)
