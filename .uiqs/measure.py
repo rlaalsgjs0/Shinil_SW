@@ -1,0 +1,127 @@
+"""Capture reproducible TeamTime browser evidence without mutating production data."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILE = json.loads((ROOT / ".uiqs/profile.json").read_text())
+PAGES = {
+    "dashboard": "대시보드", "mine": "내 시간표", "team": "팀 시간표와 회의",
+    "tasks": "과제와 역할", "progress": "진행 현황", "settings": "프로젝트 설정",
+}
+START = """
+import {createApp} from './server.mjs'; import {openDb} from './db.mjs';
+const app=createApp(openDb(':memory:'),{requireBetaCode:true,betaCode:'local-uiqs'});
+app.listen(0,'127.0.0.1',()=>console.log(app.address().port));
+"""
+GEOMETRY = """() => {
+ const box = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+  return {height:r.height,top:r.top,bottom:r.bottom,padding:s.padding, gap:s.gap,
+    lineHeight:s.lineHeight, color:s.color, background:s.backgroundColor,
+    border:s.borderTopWidth, font:s.fontFamily}; };
+ const inputs = [...document.querySelectorAll('#copy-week-form input,#copy-week-form button,#exception-form input,#exception-form button')];
+ return { viewport:innerWidth, document:document.documentElement.scrollWidth,
+   font:[...document.fonts].some(f=>f.family.includes('Pretendard')&&f.status==='loaded'),
+   pairs:inputs.map(box), heading:document.querySelector('h1')?.textContent,
+   nav:[...document.querySelectorAll('nav [aria-current=page]')].filter(el=>el.getClientRects().length).length,
+   focus:document.activeElement?.id,
+   calendarControls:[...document.querySelectorAll('.calendar-controls button,.calendar-controls input')].filter(el=>el.getClientRects().length).map(box),
+   loadingRole:document.querySelector('.loading')?.getAttribute('role') ?? null,
+   close:document.querySelector('.modal [data-action=close-modal]') ? box(document.querySelector('.modal [data-action=close-modal]')) : null,
+   dates:[...document.querySelectorAll('input[type=date]')].filter(el=>el.getClientRects().length).map(el=>el.labels.length),
+   panel:document.querySelector('main .card') ? box(document.querySelector('main .card')) : null };
+}"""
+
+
+def measure(browser, base, out):
+    observations = {}
+    for width in PROFILE["widths"]:
+        with browser.new_context(viewport={"width": width, "height": 900}, locale=PROFILE["locale"],
+                                 timezone_id=PROFILE["timezone"], reduced_motion="reduce") as context:
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            cases = {}
+
+            def capture(name):
+                page.evaluate("document.fonts.ready.then(() => true)")
+                cases[name] = page.evaluate(GEOMETRY)
+                page.screenshot(path=out / f"{width}-{name}.jpg", type="jpeg", quality=61)
+
+            pending = []
+            page.route("**/api/service", lambda route: pending.append(route))
+            page.goto(base, wait_until="domcontentloaded")
+            expect(page.get_by_text("팀타임을 불러오는 중…", exact=True)).to_be_visible()
+            page.wait_for_function("document.readyState !== 'loading'")
+            capture("loading")
+            pending[0].fulfill(json={"creation": "closed"})
+            expect(page.get_by_role("link", name="시연 모드 시작")).to_be_visible()
+            capture("entry")
+            page.unroute("**/api/service")
+
+            page.goto(base + "/demo")
+            expect(page.locator("#page-title")).to_have_text("대시보드")
+            for tab, title in PAGES.items():
+                page.locator(f"[data-tab={tab}]:visible").first.click()
+                expect(page.locator("#page-title")).to_have_text(title)
+                expect(page).to_have_title(f"{title} · 팀타임")
+                page.wait_for_load_state("networkidle")
+                capture(tab)
+                if tab == "mine":
+                    page.locator("#copy-week-form").scroll_into_view_if_needed()
+                    capture("copy")
+                if tab == "team":
+                    page.get_by_role("button", name="추천 찾기").click()
+                    page.get_by_role("button", name="이 시간으로 회의 확정").first.click()
+                    expect(page.get_by_role("dialog")).to_be_visible()
+                    capture("meeting-dialog")
+                    page.keyboard.press("Escape")
+                    expect(page.get_by_role("button", name="이 시간으로 회의 확정").first).to_be_focused()
+                    fail = lambda route: route.fulfill(status=500, json={"error": "서버 오류가 발생했습니다."})
+                    page.route("**/recommend", fail)
+                    page.get_by_role("button", name="추천 찾기").click()
+                    expect(page.locator("#recommend-error")).to_be_visible()
+                    capture("recommend-error")
+                    page.unroute("**/recommend", fail)
+                if tab == "tasks":
+                    page.get_by_role("button", name="내 할 일", exact=True).click()
+                    capture("roles")
+                if tab == "progress":
+                    page.get_by_label("제목 검색").fill("UIQS — 결과 없음")
+                    expect(page.get_by_role("button", name="필터 초기화")).to_be_visible()
+                    capture("empty")
+                    page.get_by_role("button", name="필터 초기화").click()
+                    expect(page.get_by_label("제목 검색")).to_be_focused()
+
+            observations[str(width)] = {"cases": cases, "page_errors": errors}
+            print(width, len(cases), "states", flush=True)
+    return observations
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--browser", choices=PROFILE["browsers"], default="chromium")
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    with subprocess.Popen(["node", "--input-type=module", "-e", START], cwd=ROOT,
+                          stdout=subprocess.PIPE, text=True, env={**os.environ, "COOKIE_SECURE": "0"}) as server:
+        try:
+            port = int(server.stdout.readline())
+            with sync_playwright() as playwright:
+                options = {"executable_path": os.environ["CHROMIUM_PATH"]} if args.browser == "chromium" and "CHROMIUM_PATH" in os.environ else {}
+                with getattr(playwright, args.browser).launch(**options) as browser:
+                    result = {"browser": args.browser, "version": browser.version,
+                              "observations": measure(browser, f"http://localhost:{port}", args.output)}
+            (args.output / "observations.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+        finally:
+            server.terminate()
+            server.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    main()

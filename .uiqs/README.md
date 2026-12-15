@@ -1,0 +1,28 @@
+# TeamTime UIQS 평가
+
+기준은 [UIQS v1.0의 고정 커밋](https://github.com/rlaalsgjs0/UIQS/tree/b7ce940e28797c028b580cd69ec89dcd6ce2d059)입니다. `upstream-revision`을 바꾸기 전까지 `check.sh`는 해당 커밋의 원본 평가 엔진을 사용합니다. 초기 평가 기준 코드는 작업공간 재설계 브랜치의 `72b5f99047b2ef130613459476c8c12b8c9bca4f`입니다.
+
+UIQS는 항목별 다섯 점수를 합산한 뒤 가중 총점을 계산합니다. 항목별 최소점, 총점 92점, 차단 결함 0건, 검증 완료 및 사람 승인이 모두 필요합니다. 측정 스크립트는 화면 증거를 만들고, 원본 엔진은 기록된 점수와 증거를 검증합니다. 이번 평가는 Chromium에서 확인한 범위를 기록했습니다. Firefox·WebKit, 실기기, 스크린리더, 장문·대량 데이터와 모든 오류·권한 조합은 추가 확인이 필요합니다.
+
+## 재현
+
+프로젝트 루트에서 Node 24와 기존 Playwright 테스트 환경을 사용합니다. 기준 코드와 개선 코드에서 같은 프로필, 브라우저, 뷰포트로 측정합니다.
+
+```sh
+python -m pip install -r test/browser/requirements.txt
+python -m playwright install chromium
+python .uiqs/measure.py /tmp/teamtime-uiqs-current
+sh .uiqs/check.sh evaluate
+sh .uiqs/check.sh check
+```
+
+스크립트는 메모리 DB와 시연 데이터를 사용합니다. 기존 Chromium을 지정하려면 `CHROMIUM_PATH`를 설정합니다. 평가 증거를 추가할 때 해당 기준의 최저 관측 점수와 근거를 기록합니다. 미검증 기준은 `null`로 둡니다. 사람의 승인과 검증 완료 플래그는 담당자가 근거를 직접 확인한 뒤 업데이트합니다.
+
+## 스킬 적용
+
+탐색과 레이아웃은 `better-layout`, 컨트롤과 표면은 `better-ui`, 한글 글꼴과 행간은 `better-typography`, 키보드와 상태 공지는 `better-accessibility`를 적용합니다. 종합 검토는 `better-interface`로 수행하고, 결과를 UIQS 기준 ID와 연결합니다. 평가 기준과 채점 척도는 UIQS 원본을 따릅니다.
+
+- [초기 평가](initial.json) · [초기 엔진 결과](evidence/initial-result.json)
+- [개선 후 평가](evaluation.json) · [개선 후 엔진 결과](evidence/final-result.json)
+- [항목별 결과와 남은 검증](report.md)
+- [브라우저 스크린샷 전후 비교](evidence/comparison.pdf)
