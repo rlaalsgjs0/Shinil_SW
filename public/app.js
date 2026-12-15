@@ -24,7 +24,22 @@ function canPoll(){
 function toast(text){$('#toast').innerHTML=`<div>${esc(text)}</div>`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').innerHTML='',4500)}
 function save(text,error=false){state.save=text;const x=$('#save-status');if(x){x.textContent=text;x.className=`save-status${error?' error':''}`}}
 async function api(path,method='GET',body){const opts={method,credentials:'same-origin',headers:{}};if(body!==undefined){opts.headers['content-type']='application/json';opts.body=JSON.stringify(body)}let r;try{r=await fetch(API_BASE+path,opts)}catch{throw Error('네트워크 연결에 실패했습니다. 다시 시도하세요.')}let data;try{data=await r.json()}catch{throw Error('서버 응답을 읽지 못했습니다. 다시 시도하세요.')}if(!r.ok)throw Object.assign(Error(data.error||'요청에 실패했습니다.'),{status:r.status,data});return data}
-async function action(fn){pendingActions++;save('저장 중…');try{const x=await fn();save('저장 완료');return x}catch(e){save('저장 실패 · 다시 시도하세요',true);toast(e.message);e.reported=true;throw e}finally{pendingActions--}}
+async function action(fn,{pending='저장 중…',success='저장 완료',failure='저장 실패 · 다시 시도하세요',notifyError=true}={}){
+ pendingActions++;
+ save(pending);
+ try{
+  const result=await fn();
+  save(success);
+  return result;
+ }catch(error){
+  save(failure,true);
+  if(notifyError){
+   toast(error.message);
+   error.reported=true;
+  }
+  throw error;
+ }finally{pendingActions--;}
+}
 const pid=()=>state.me?.project_id;
 function calendarSchedulePath(projectId,view){
  const {tab,mobileDay,heatDate,recommend}=view;
@@ -85,7 +100,7 @@ async function navigatePage(changes,{record=true}={}){
  loadVersion++;
  Object.assign(state,changes);
  if(record)recordView();
- render();
+ render({focusPage:true});
  if(changed){
   pendingActions++;
   try{await load({viewOnly:true});}
@@ -105,7 +120,7 @@ async function navigateCalendar(changes,{record=true}={}){
   Object.assign(state,changes,{schedules},Object.fromEntries(resources.map((key,index)=>[key,values[index]])));
   if(state.recommend===next.recommend)checkRecommendation(schedules);
   if(record&&changes.tab)recordView();
-  render();
+  render({focusPage:Boolean(changes.tab)});
   return true;
  }catch(error){
   if(version===loadVersion){render();toast(error.message);}
@@ -142,7 +157,7 @@ async function load({background=false,viewOnly=false}={}){
   meetingGroup(meeting,state.meetingViewRenderedAt)!==meetingGroup(meeting,now));
  if(background&&!meetingGroupChanged&&(!schedules||!state.recommend||state.recommend.revision===schedules.recommendRevision)&&Object.entries(snapshot).every(([key,value])=>JSON.stringify(state[key])===JSON.stringify(value)))return;
  if(state.me?.id!==me.id||state.project?.id!==p){
-  Object.assign(state,{selectionInitialized:false,selected:[],required:[],recommend:null,recommendNeedsRefresh:false,meetingDraft:null,modal:null,invite:null,recommendDraft:null,recommendAdvancedOpen:false,taskView:'all',meetingView:'upcoming',showCompletedRoles:false});
+  Object.assign(state,{selectionInitialized:false,selected:[],required:[],recommend:null,recommendError:null,recommendNeedsRefresh:false,meetingDraft:null,modal:null,invite:null,recommendDraft:null,recommendAdvancedOpen:false,taskView:'all',meetingView:'upcoming',showCompletedRoles:false});
  }
  const priorProject=state.project?.id;
  Object.assign(state,snapshot);
@@ -166,11 +181,24 @@ async function load({background=false,viewOnly=false}={}){
 const member=id=>{const m=state.project?.members.find(x=>x.id===id);return m?m.nickname:'미배정'};
 const mine=()=>state.me?.id;
 const activeMembers=()=>state.project.members.filter(x=>x.active);
-function nav(){const links=[['dashboard','대시보드'],['mine','내 시간표'],['team','팀 시간표'],['tasks','과제·역할'],['progress','진행 현황'],['settings','설정']];return links.map(([key,title])=>`<button data-tab="${key}" class="${state.tab===key?'active':''}">${title}</button>`).join('')}
-function render(){const app=$('#app'),heatScroll=app.querySelector('.heat-scroll')?.scrollLeft,calendarScroll=[...app.querySelectorAll('.calendar-scroll')].map(el=>({top:el.scrollTop,left:el.scrollLeft}));if(!state.me||inviteCode()){
+const pageTitles={
+ dashboard:'대시보드',mine:'내 시간표',team:'팀 시간표와 회의',
+ tasks:'과제와 역할',progress:'진행 현황',settings:'프로젝트 설정',
+};
+function nav(){const links=[['dashboard','대시보드'],['mine','내 시간표'],['team','팀 시간표'],['tasks','과제·역할'],['progress','진행 현황'],['settings','설정']];return links.map(([key,title])=>`<button data-tab="${key}" class="${state.tab===key?'active':''}" ${state.tab===key?'aria-current="page"':''}>${title}</button>`).join('')}
+function render({focusPage=false}={}){
+ const pageHadFocus=document.activeElement?.id==='page-title';
+ if(DEMO_MODE)$('#demo-banner').inert=Boolean(state.modal);
+ const app=$('#app'),heatScroll=app.querySelector('.heat-scroll')?.scrollLeft,calendarScroll=[...app.querySelectorAll('.calendar-scroll')].map(el=>({top:el.scrollTop,left:el.scrollLeft}));if(!state.me||inviteCode()){
+ document.title=APP_NAME;
  app.innerHTML=DEMO_MODE?'<div class="auth"><section class="card"><h2>시연 다시 열기</h2><p>이 브라우저에서 시연 세션을 확인할 수 없습니다. 미리보기 주소를 새 탭에서 열거나 시연을 다시 시작해 주세요.</p><a class="button-link" href="/demo">시연 다시 시작</a></section></div>':authView();
  return;
-}app.innerHTML=`<div class="app-shell" ${state.modal?'inert':''}><aside class="sidebar"><div><div class="brand">${esc(APP_NAME)}</div><div class="project-name">${esc(state.project?.name||'')}</div></div><nav class="nav">${nav()}</nav><div class="side-foot">${esc(state.me.nickname)} · ${state.me.role==='owner'?'방장':'조원'}<br><button class="link" data-action="logout" style="color:#cbdcfb">로그아웃</button></div></aside><main class="main"><header class="page"><h1>${({dashboard:'대시보드',mine:'내 시간표',team:'팀 시간표와 회의',tasks:'과제와 역할',progress:'진행 현황',settings:'프로젝트 설정'})[state.tab]}</h1><span id="save-status" class="save-status">${esc(state.save)}</span></header>${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}</main></div><nav class="bottom-nav" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;if(state.recommendDraft){
+}
+ const pageTitle=pageTitles[state.tab];
+ document.title=`${pageTitle} · ${APP_NAME}`;
+ app.innerHTML=`<div class="app-shell" ${state.modal?'inert':''}><aside class="sidebar"><div><div class="brand">${esc(APP_NAME)}</div><div class="project-name">${esc(state.project?.name||'')}</div></div><nav class="nav">${nav()}</nav><div class="side-foot">${esc(state.me.nickname)} · ${state.me.role==='owner'?'방장':'조원'}<br><button class="link" data-action="logout" style="color:#cbdcfb">로그아웃</button></div></aside><main class="main"><header class="page"><h1 id="page-title" tabindex="-1">${pageTitle}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span></header>${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}</main></div><nav class="bottom-nav" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;
+ if(state.tab==='mine')scheduleFeature.syncScheduleOrder();
+ if(state.recommendDraft){
  const form=app.querySelector('#recommend-form');
  if(form)for(const [name,value] of Object.entries(state.recommendDraft)){
   const input=form.elements.namedItem(name);
@@ -182,6 +210,7 @@ app.querySelectorAll('.calendar-scroll').forEach((el,i)=>{if(calendarScroll[i]){
  const heat=app.querySelector('.heat-scroll');
  if(heat&&heatScroll!==undefined)heat.scrollLeft=heatScroll;
  if(state.modal)$('#modal-title')?.focus();
+ else if(focusPage||pageHadFocus)$('#page-title')?.focus({preventScroll:!focusPage});
 }
 function progressBar(value){return value===null?'<span class="muted">등록된 과제 없음</span>':`<div class="row"><b>${Math.round(value*100)}%</b><div class="progress" style="flex:1"><span style="width:${Math.round(value*100)}%"></span></div></div>`}
 function deadlines(){const today=dateNow();return state.tasks.tasks.filter(t=>t.due_date&&t.status!=='done'&&!state.tasks.tasks.some(x=>x.parent_id===t.id)).map(t=>({...t,days:Math.round((new Date(`${t.due_date}T12:00Z`)-new Date(`${today}T12:00Z`))/86400000)}))}
@@ -191,7 +220,10 @@ function accountSettingsView(){
  const candidates=activeMembers().filter(member=>member.id!==mine());
  return `<section class="card"><h2>계정과 권한</h2>
   <p class="muted tiny">새 기기에서 접속할 때 개인 복구 코드를 사용합니다.</p>
-  <button type="button" class="ghost" data-action="rotate-recovery">복구 코드 재발급</button>
+  <div class="row">
+   <button type="button" class="ghost" data-action="rotate-recovery">복구 코드 재발급</button>
+   ${DEMO_MODE?'':'<button type="button" class="ghost mobile-logout" data-action="logout">로그아웃</button>'}
+  </div>
   ${state.me.role==='owner'?`<h3>방장 권한 위임</h3>${candidates.length?`
    <form id="ownership-form" data-version="${state.project.version}">
     <label>새 방장<select name="member_id" required>
@@ -208,10 +240,15 @@ function progressPage(){
  const f=state.filter,tasks=state.tasks.tasks,roles=state.tasks.roles,leaves=tasks.filter(t=>!tasks.some(x=>x.parent_id===t.id));
  const inGroup=t=>{let x=t;while(x){if(x.id===f.group)return true;x=tasks.find(y=>y.id===x.parent_id)}return false};
  const picked=f.members||[];
+ const hasFilters=Boolean(f.search||f.status||f.priority||f.group||f.unassigned||picked.length||f.deadline);
+ const emptyResults=hasFilters?`<div class="empty">
+  <p>${f.search?`‘${esc(f.search)}’ 검색과 필터 조건에 맞는 과제가 없습니다.`:'선택한 필터에 맞는 과제가 없습니다.'}</p>
+  <button type="button" class="small ghost" data-action="filter-all">필터 초기화</button>
+ </div>`:'<p class="muted">아직 등록된 과제가 없습니다.</p>';
  const filtered=leaves.filter(t=>!f.search||t.title.toLowerCase().includes(f.search.toLowerCase())).filter(t=>!f.status||t.status===f.status).filter(t=>!f.priority||t.priority===f.priority).filter(t=>!f.group||inGroup(t)).filter(t=>!f.unassigned||t.status==='unassigned').filter(t=>!picked.length||roles.some(r=>r.task_id===t.id&&picked.includes(r.member_id))).filter(t=>{if(!f.deadline)return true;const x=deadlines().find(y=>y.id===t.id);return x&&(f.deadline==='late'?x.days<0:x.days>=0&&x.days<=3)});
  const groups=tasks.filter(t=>tasks.some(x=>x.parent_id===t.id));
  const workload=activeMembers().map(m=>{const own=roles.filter(r=>r.member_id===m.id),open=own.filter(r=>r.status!=='done');return {m,done:own.length-open.length,total:own.length,open:open.length,hours:open.reduce((v,r)=>v+(r.estimate||0),0),unknown:open.filter(r=>r.estimate==null).length}});
- return `<section class="card"><h2>과제 필터</h2><div class="form-row"><label>제목 검색<input id="filter-search" value="${esc(f.search||'')}"></label><label>상태<select id="filter-status"><option value="">전체</option>${['unassigned','todo','doing','review','done','blocked'].map(x=>`<option value="${x}" ${f.status===x?'selected':''}>${label(x)}</option>`).join('')}</select></label><label>우선순위<select id="filter-priority"><option value="">전체</option>${['low','normal','high'].map(x=>`<option value="${x}" ${f.priority===x?'selected':''}>${priorityText[x]}</option>`).join('')}</select></label><label>마감<select id="filter-deadline"><option value="">전체</option><option value="soon" ${f.deadline==='soon'?'selected':''}>3일 이내</option><option value="late" ${f.deadline==='late'?'selected':''}>기한 초과</option></select></label><label>상위 과제<select id="filter-group"><option value="">전체</option>${groups.map(t=>`<option value="${t.id}" ${f.group===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label></div><div class="row" style="margin-top:12px"><button class="small ghost" data-action="filter-mine">내 과제</button><button class="small ghost" data-action="filter-all">전체 보기</button><label class="check"><input id="filter-unassigned" type="checkbox" ${f.unassigned?'checked':''}>미배정만</label></div><h3 style="margin-top:14px">담당 팀원 (여러 명 선택 가능)</h3><div class="member-checks">${activeMembers().map(m=>`<label><input class="progress-member" type="checkbox" value="${m.id}" ${picked.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div></section><div class="cols" style="margin-top:16px"><section class="card"><h2>사람별 작업량</h2><p class="muted tiny">완료 전 역할 수와 역할별 남은 예상 시간입니다. 자동으로 담당자를 변경하지 않습니다.</p><table class="table"><tr><th>팀원</th><th>역할</th><th>시간</th></tr>${workload.map(w=>`<tr><td>${esc(w.m.nickname)}<div class="muted tiny">완료 ${w.done}/${w.total}</div></td><td>${w.open}</td><td>${w.hours}시간${w.unknown?`<div class="muted tiny">시간 미입력 ${w.unknown}개</div>`:''}</td></tr>`).join('')}</table><h3 style="margin-top:22px">상위 과제</h3>${groups.map(t=>`<div class="list-item row between"><b>${esc(t.title)}</b><span>${t.progress==null?'등록된 과제 없음':Math.round(t.progress*100)+'% 완료'}</span></div>`).join('')||'<p class="muted">상위 과제가 없습니다.</p>'}</section><section class="card"><h2>과제 현황</h2>${progressBar(state.tasks.progress)}<p class="muted tiny">말단 과제의 완료 역할 비율을 평균합니다. 시간 기반 추정치가 아닙니다.</p><div class="list">${filtered.length?filtered.map(t=>`<div class="list-item"><div class="row between"><b>${esc(t.title)}</b><span class="pill ${t.status}">${label(t.status)}</span></div><div class="muted tiny">${Math.round((t.progress||0)*100)}% 완료 · ${priorityText[t.priority]}${t.due_date?' · '+t.due_date+' '+deadlineText(t):''}</div><div class="tiny">${roles.filter(r=>r.task_id===t.id).map(r=>`${esc(member(r.member_id))}: ${esc(r.description||'담당')} (${label(r.status)})`).join(' · ')||'담당자 재지정 필요 / 미배정'}</div></div>`).join(''):'조건에 맞는 과제가 없습니다.'}</div></section></div>`
+ return `<section class="card"><h2>과제 필터</h2><div class="form-row"><label>제목 검색<input id="filter-search" value="${esc(f.search||'')}"></label><label>상태<select id="filter-status"><option value="">전체</option>${['unassigned','todo','doing','review','done','blocked'].map(x=>`<option value="${x}" ${f.status===x?'selected':''}>${label(x)}</option>`).join('')}</select></label><label>우선순위<select id="filter-priority"><option value="">전체</option>${['low','normal','high'].map(x=>`<option value="${x}" ${f.priority===x?'selected':''}>${priorityText[x]}</option>`).join('')}</select></label><label>마감<select id="filter-deadline"><option value="">전체</option><option value="soon" ${f.deadline==='soon'?'selected':''}>3일 이내</option><option value="late" ${f.deadline==='late'?'selected':''}>기한 초과</option></select></label><label>상위 과제<select id="filter-group"><option value="">전체</option>${groups.map(t=>`<option value="${t.id}" ${f.group===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label></div><div class="row" style="margin-top:12px"><button class="small ghost" data-action="filter-mine">내 과제</button><button class="small ghost" data-action="filter-all">전체 보기</button><label class="check"><input id="filter-unassigned" type="checkbox" ${f.unassigned?'checked':''}>미배정만</label></div><h3 style="margin-top:14px">담당 팀원 (여러 명 선택 가능)</h3><div class="member-checks">${activeMembers().map(m=>`<label><input class="progress-member" type="checkbox" value="${m.id}" ${picked.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div></section><div class="cols" style="margin-top:16px"><section class="card"><h2>사람별 작업량</h2><p class="muted tiny">완료 전 역할 수와 역할별 남은 예상 시간입니다. 자동으로 담당자를 변경하지 않습니다.</p><table class="table"><tr><th>팀원</th><th>역할</th><th>시간</th></tr>${workload.map(w=>`<tr><td>${esc(w.m.nickname)}<div class="muted tiny">완료 ${w.done}/${w.total}</div></td><td>${w.open}</td><td>${w.hours}시간${w.unknown?`<div class="muted tiny">시간 미입력 ${w.unknown}개</div>`:''}</td></tr>`).join('')}</table><h3 style="margin-top:22px">상위 과제</h3>${groups.map(t=>`<div class="list-item row between"><b>${esc(t.title)}</b><span>${t.progress==null?'등록된 과제 없음':Math.round(t.progress*100)+'% 완료'}</span></div>`).join('')||'<p class="muted">상위 과제가 없습니다.</p>'}</section><section class="card"><h2>과제 현황</h2>${progressBar(state.tasks.progress)}<p class="muted tiny">말단 과제의 완료 역할 비율을 평균합니다. 시간 기반 추정치가 아닙니다.</p><div class="list">${filtered.length?filtered.map(t=>`<div class="list-item"><div class="row between"><b>${esc(t.title)}</b><span class="pill ${t.status}">${label(t.status)}</span></div><div class="muted tiny">${Math.round((t.progress||0)*100)}% 완료 · ${priorityText[t.priority]}${t.due_date?' · '+t.due_date+' '+deadlineText(t):''}</div><div class="tiny">${roles.filter(r=>r.task_id===t.id).map(r=>`${esc(member(r.member_id))}: ${esc(r.description||'담당')} (${label(r.status)})`).join(' · ')||'담당자 재지정 필요 / 미배정'}</div></div>`).join(''):emptyResults}</div></section></div>`
 }
 function modalView(){const m=state.modal;if(!m)return '';let content=taskFeature.modalContent(m);if(m.type==='recovery-rotated')content=`<p>새 복구 코드를 안전한 곳에 보관하세요. 이전 코드는 무효입니다.</p><label>개인 복구 코드<textarea readonly>${esc(m.data)}</textarea></label><button type="button" data-copy="${esc(m.data)}">복구 코드 복사</button>`;if(m.type==='schedule')content=scheduleForm(m.data||{});if(m.type==='quick-busy')content=quickBusyForm(m.date);if(m.type==='meeting-share')content=meetingShareForm(m.data);if(m.type==='heat'){const states=state.selected.map(id=>({id,status:slotState(state.schedules,id,m.date,m.min,m.min+30)}));content=`<p><b>${m.date} ${hm(m.min)}~${hm(m.min+30)}</b></p>${['available','unavailable','avoid','unknown'].map(x=>`<p><span class="pill ${x}">${label(x)}</span> ${states.filter(a=>a.status===x).map(a=>esc(member(a.id))).join(', ')||'없음'}</p>`).join('')}`;}if(m.type==='meeting'){const {items,options}=state.recommend,r=items[m.index];content=`<p><b>${r.date} ${r.start}~${r.end}</b></p><p>실제 참석 대상자를 확인하세요. 저장 직전 최신 일정과 회의 충돌을 다시 확인합니다.</p><form id="meeting-form" data-index="${m.index}"><label>회의 제목<input name="title" required value="${esc(state.meetingDraft?.title??'팀 회의')}" maxlength="150"></label><label>간단한 안건<textarea name="agenda">${esc(state.meetingDraft?.agenda??'')}</textarea><div class="member-checks">${r.attending.map(id=>`<label><input type="checkbox" name="attendee" value="${id}" checked ${options.required.includes(id)?'disabled':''}>${esc(member(id))}${options.required.includes(id)?' · 필수':''}</label>`).join('')}</div><button>회의 확정</button></form>`}if(m.type==='meeting-edit')content=meetingEditForm(m.data);return `<div class="modal-wrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header><h2 id="modal-title" tabindex="-1">${esc(m.title||'상세')}</h2><button data-action="close-modal" aria-label="닫기">×</button></header>${content}</div></div>`}
 function rememberEdit(event){
@@ -301,7 +338,7 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  if(a==='logout'){await api('/logout','POST',{});Object.assign(state,{me:null,project:null,createResult:null,joinRecoveryCode:null,modal:null,tab:'dashboard',taskView:'all',meetingView:'upcoming',showCompletedRoles:false,recommend:null,recommendNeedsRefresh:false,meetingDraft:null,recommendDraft:null,recommendAdvancedOpen:false,invite:null,selectionInitialized:false,selected:[],required:[],scheduleSelectionMode:false,selectedSchedules:{},scheduleDeleteRequest:null});render();return}
  if(a==='close-modal'){closeModal();return}
  if(a==='filter-mine'){state.filter.members=[mine()];state.filter.unassigned=false;render();return}
- if(a==='filter-all'){state.filter={};render();return}
+ if(a==='filter-all'){state.filter={};render();$('#filter-search')?.focus();return}
  if(a==='read-notice'){await action(()=>api(`/projects/${pid()}/notifications/${x.dataset.id}/read`,'POST',{}));await refresh();return}
  if(a==='rotate-recovery'){
   if(!confirm('새 복구 코드를 발급할까요? 이전 코드는 즉시 무효가 됩니다.'))return;

@@ -178,6 +178,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
       ${state.me.role==='owner'?'<button type="button" class="ghost" data-action="request-availability">이 기간 입력 요청</button>':''}
      </div>
     </form>
+    ${state.recommendError?`<p class="alert error" id="recommend-error" role="alert" tabindex="-1">${esc(state.recommendError)}</p>`:''}
     ${recommendResults()}
    </section>${meetingsView()}<section class="card" style="margin-top:16px"><div class="row between"><h2>주간 시간표</h2><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div><div class="row tiny muted">가능 인원이 많을수록 진해집니다. <span class="legend"></span></div><p id="heat-keyboard" class="muted tiny">방향키로 시간을 이동하고 Enter로 상세 상태를 확인할 수 있습니다.</p><div class="scroll heat-scroll"><div class="heat-grid" role="group" aria-label="팀 시간표" aria-describedby="heat-keyboard"><div class="head">시간</div>${Array.from({length:7},(_,i)=>`<div class="head">${week[day(addDays(start,i))]} ${addDays(start,i).slice(5)}</div>`).join('')}${Array.from({length:26},(_,i)=>{const n=540+i*30;return `<div>${hm(n)}</div>${Array.from({length:7},(_,j)=>{const d=addDays(start,j),states=selected.map(id=>slotState(state.schedules,id,d,n,n+30)),ok=states.filter(x=>x==='available').length,unknown=states.filter(x=>x==='unknown').length;return `<button type="button" class="heat" style="--intensity:${selected.length?(0.08+ok/selected.length*.7).toFixed(2):0}" data-action="heat-cell" data-date="${d}" data-min="${n}" data-slot="${i*7+j}" tabindex="${(state.heatSlot??0)===i*7+j?0:-1}" aria-label="${d.slice(5)} ${week[day(d)]}요일 ${hm(n)}, ${selected.length}명 중 ${ok}명 가능, 미입력 ${unknown}명" aria-haspopup="dialog">가능 ${ok} / 선택 ${selected.length}<br>미입력 ${unknown}</button>`}).join('')}`}).join('')}</div></div></section>`}
  function recommendResults(){
@@ -206,13 +207,32 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    </div>`}</section>`;
  }
  async function searchMeetings(body){
-  const result=await action(()=>api(`/projects/${pid()}/recommend`,'POST',body));
+  const projectId=pid();
+  state.recommendError=null;
+  $('#recommend-error')?.remove();
+  let result;
+  try{
+   result=await action(()=>api(`/projects/${projectId}/recommend`,'POST',body),{
+    pending:'회의 시간 검색 중…',
+    success:'회의 시간 검색 완료',
+    failure:'회의 시간 검색 실패',
+    notifyError:false,
+   });
+  }catch(error){
+   if(pid()!==projectId||state.tab!=='team')return false;
+   state.recommendError=`회의 시간을 검색하지 못했어요. ${error.message} 조건을 확인한 뒤 ‘추천 찾기’를 다시 눌러 주세요.`;
+   render();
+   $('#recommend-error')?.focus();
+   return false;
+  }
+  if(pid()!==projectId||state.tab!=='team')return false;
   state.recommend={...result,selected:[...body.selected]};
   state.recommendNeedsRefresh=false;
   state.prefs=body;
   state.recommendDraft=null;
   render();
   $('#recommend-results')?.focus();
+  return true;
  }
  async function submit(form,data){
   if(form.id==='recommend-form'){const body={...data,selected:state.selected,required:state.required,duration:Number(data.duration),topN:Number(data.topN),from:min(data.from),to:data.to==='00:00'?1440:min(data.to),upcoming:true,weekends:!!data.weekends,includeAvoid:!!data.includeAvoid,overlap:!!data.overlap};await searchMeetings(body);return true}
@@ -225,8 +245,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    state.recommend=null;
    state.recommendNeedsRefresh=true;
    render();
-   await searchMeetings(search);
-   toast('일정이 바뀌어 다시 검색했어요. 새 시간을 선택하면 제목과 안건을 이어서 쓸 수 있어요.');
+   if(await searchMeetings(search))toast('일정이 바뀌어 다시 검색했어요. 새 시간을 선택하면 제목과 안건을 이어서 쓸 수 있어요.');
    return true;
   }
   state.modal=null;state.recommend=null;state.meetingDraft=null;await refresh();await focusMeeting(meetingId);toast('회의를 확정했어요.');return true}
