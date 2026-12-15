@@ -171,9 +171,14 @@ def verify_layout(browser, base, width):
             expect(page.locator(f"button[data-tab={tab}]:visible").first).to_have_attribute("aria-current", "page")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
             if width <= 850:
-                assert page.locator(".bottom-nav button").evaluate_all(
-                    "buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)"
-                ), (width, tab, "mobile navigation")
+                buttons = page.locator(".bottom-nav button").evaluate_all(
+                    """buttons => buttons.map(b => ({
+                        label: b.textContent, height: b.getBoundingClientRect().height,
+                        width: b.clientWidth, scrollWidth: b.scrollWidth
+                    }))"""
+                )
+                assert all(b["height"] >= 44 and b["scrollWidth"] <= b["width"] + 1
+                           for b in buttons), (width, tab, "mobile navigation", buttons)
         print(f"Chromium {width}px: six workspace layout checks passed.")
 
 def main():
