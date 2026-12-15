@@ -1,9 +1,13 @@
 import { addDays, weekday, hhmm, intersects, slotState } from './availability.js';
 
 export function windowState(data,memberId,date,from,duration,includeAvoid=false) {
+  return windowStatus(n=>slotState(data,memberId,date,n,n+30),from,duration,includeAvoid);
+}
+
+function windowStatus(readSlot,from,duration,includeAvoid) {
   let avoided=false,unknown=false,unavailable=false;
   for(let n=from;n<from+duration;n+=30){
-    const st=slotState(data,memberId,date,n,n+30);
+    const st=readSlot(n);
     if(st==='unknown') unknown=true;
     if(st==='unavailable'||(st==='avoid'&&!includeAvoid)) unavailable=true;
     if(st==='avoid') avoided=true;
@@ -18,9 +22,16 @@ export function recommend(data, selected, opts) {
   const result=[];
   for(let date=startDate;date<=endDate;date=addDays(date,1)){
     const day=weekday(date); if(!weekends&&(day===0||day===6)) continue;
+    const members=selected.map(id=>{
+      const slots=new Map();
+      return {id,readSlot(n){
+        if(!slots.has(n))slots.set(n,slotState(data,id,date,n,n+30));
+        return slots.get(n);
+      }};
+    });
     for(let n=from;n+duration<=to;n+=30){
       if(`${date}T${hhmm(n)}:00`<notBefore)continue;
-      const states=selected.map(id=>({id,...windowState(data,id,date,n,duration,includeAvoid)}));
+      const states=members.map(({id,readSlot})=>({id,...windowStatus(readSlot,n,duration,includeAvoid)}));
       const attending=states.filter(s=>s.status==='available').map(s=>s.id);
       if(!attending.length||required.some(id=>!attending.includes(id))||(mode==='all'&&attending.length!==selected.length)) continue;
       result.push({date,start:hhmm(n),end:hhmm(n+duration),startMin:n,endMin:n+duration,attending,unavailable:states.filter(s=>s.status==='unavailable').map(s=>s.id),unknown:states.filter(s=>s.status==='unknown').map(s=>s.id),avoidCount:states.filter(s=>s.avoided).length,total:selected.length});

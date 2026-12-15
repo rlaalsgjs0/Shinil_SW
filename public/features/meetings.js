@@ -1,3 +1,4 @@
+import { viewHash } from '../navigation.js';
 import { addDays, calendarWeek, minutes as min, slotState, weekday as day } from '../shared/availability.js';
 import { $, esc, week, dateNow, hm, createRequestId, meetingGroup } from '../view.js';
 
@@ -7,7 +8,7 @@ const meetingViews=[
  {key:'cancelled',label:'취소',empty:'취소된 회의가 없습니다.'},
 ];
 
-export function createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,toast,openModal}){
+export function createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal}){
  document.addEventListener('keydown',e=>{
   if(!e.target.matches('[data-action="heat-cell"]'))return;
   const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
@@ -49,6 +50,8 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
  function meetingShareText(meeting){
   const lines=[`[회의 ${meetingStatus(meeting)}] ${meeting.title}`,meetingTime(meeting)];
   if(meeting.agenda)lines.push(`안건: ${meeting.agenda}`);
+  const hash=viewHash({tab:'team',projectId:pid(),meetingId:meeting.id});
+  lines.push(`팀타임 회의: ${location.origin}/${hash}`);
   return lines.join('\n');
  }
  function meetingShareForm(meeting){
@@ -116,18 +119,20 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    ${meetings.length?`<p class="muted tiny">가져온 캘린더 일정은 자동 갱신되지 않습니다. 시간 변경 시 최신 파일을 다시 공유하고, 취소 시 개인 캘린더에서도 삭제해 주세요.</p>${meetings.map(renderMeeting).join('')}`:`<p class="muted">${view.empty}</p>`}
   </section>`;
  }
- async function focusMeeting(id){
+ async function focusMeeting(id,{record=true}={}){
   const meeting=state.meetings.find(item=>item.id===id);
-  if(!meeting)return;
+  if(!meeting)return false;
   const group=meetingGroup(meeting);
   const meetingView=group==='ongoing'?'upcoming':group;
   if(state.tab!=='team'){
-   if(!await navigateCalendar({tab:'team',meetingView}))return;
+   if(!await navigateCalendar({tab:'team',meetingView},{record:false}))return false;
   }else{
    state.meetingView=meetingView;
    render();
   }
+  if(record)recordView({projectId:pid(),meetingId:id});
   document.getElementById(`meeting-${id}`)?.focus();
+  return true;
  }
  function teamView(){const start=calendarWeek(state.heatDate).startDate,selected=state.selected;const prefs=state.prefs||{};
   const defaults=availabilityPeriod(),active=requestedPeriod();
@@ -284,6 +289,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   }
   if(a==='meeting-view'){
    state.meetingView=x.dataset.view;
+   recordView();
    render();
    $(`[data-action="meeting-view"][aria-pressed="true"]`)?.focus();
    return true;
@@ -310,5 +316,5 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   if(a==='edit-meeting'){openModal({type:'meeting-edit',title:'회의 수정',data:state.meetings.find(m=>m.id===x.dataset.id)},x);return true}
   if(a==='cancel-meeting'){if(!confirm('이 회의를 취소할까요? 참석자의 시간표에 추가된 회의 점유도 제거됩니다.'))return true;await action(()=>api(`/projects/${pid()}/meetings/${x.dataset.id}`,'PATCH',{version:Number(x.dataset.version),cancel:true}));await refresh();await focusMeeting(x.dataset.id);return true}
  }
- return {teamView,submissionProgress,meetingShareForm,meetingEditForm,nextMeetingView,submit,click};
+ return {teamView,submissionProgress,meetingShareForm,meetingEditForm,nextMeetingView,focusMeeting,submit,click};
 }
