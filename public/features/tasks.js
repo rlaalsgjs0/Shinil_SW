@@ -73,7 +73,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    return `<div class="task depth-${depth}">
     <div class="task-row">
      <div class="task-identity">
-      <button class="link small" data-action="toggle-task" data-id="${task.id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}">${children.length?(collapsed?'▶':'▼'):'•'}</button>
+      ${children.length?`<button type="button" class="link small task-toggle" data-action="toggle-task" data-id="${task.id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}" aria-controls="task-children-${task.id}">${collapsed?'▶':'▼'}</button>`:'<span class="task-leaf" aria-hidden="true"></span>'}
       <span class="task-title">${esc(task.title)}</span>
       <span class="pill ${task.status||'todo'}">${children.length?'상위 과제':label(task.status)}</span>
       <span class="pill">${priorityText[task.priority]}</span>
@@ -108,7 +108,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
      <button class="link small" data-action="comments" data-id="${task.id}">댓글</button>
      <button class="link small" data-action="history" data-id="${task.id}">변경 이력</button>
     </div>
-    ${collapsed?'':children.map((child,i)=>renderTask(child,depth+1,i,children.length)).join('')}
+    ${children.length?`<div id="task-children-${task.id}" ${collapsed?'hidden':''}>${collapsed?'':children.map((child,i)=>renderTask(child,depth+1,i,children.length)).join('')}</div>`:''}
    </div>`;
   }
   return tasks.filter(task=>!task.parent_id).map((task,i,roots)=>renderTask(task,0,i,roots.length)).join('');
@@ -296,6 +296,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    if(state.collapsed.has(id))state.collapsed.delete(id);
    else state.collapsed.add(id);
    render();
+   $(`[data-action="toggle-task"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
    return true;
   }
   if(a==='move-task'){
