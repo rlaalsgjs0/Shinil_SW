@@ -48,6 +48,13 @@ def verify_browser(browser, base, width):
         expect(page).to_have_title("내 시간표 · 팀타임")
         first_panel = ".schedule-main" if mobile else ".schedule-sidebar"
         expect(page.locator(f"#schedule-details > {first_panel}:first-child")).to_be_visible()
+        date_field = page.locator("#copy-week-form input[type=date]").bounding_box()
+        copy_button = page.get_by_role("button", name="복사", exact=True).bounding_box()
+        assert date_field["y"] == copy_button["y"]
+        assert date_field["height"] == copy_button["height"] == 44
+        if not mobile:
+            logout = page.locator(".sidebar [data-action=logout]").bounding_box()
+            assert logout["height"] >= 44
         page.locator("button[data-tab=progress]:visible").click()
         expect(page).to_have_title("진행 현황 · 팀타임")
         search = page.get_by_label("제목 검색")
