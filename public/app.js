@@ -100,12 +100,12 @@ async function navigatePage(changes,{record=true}={}){
  loadVersion++;
  Object.assign(state,changes);
  if(record)recordView();
- render({focusPage:true});
  if(changed){
   pendingActions++;
-  try{await load({viewOnly:true});}
+  try{await load({viewOnly:true,focusPage:true});}
+  catch(error){render({focusPage:true});throw error;}
   finally{pendingActions--;}
- }
+ }else render({focusPage:true});
 }
 async function navigateCalendar(changes,{record=true}={}){
  const version=++loadVersion;
@@ -127,7 +127,7 @@ async function navigateCalendar(changes,{record=true}={}){
   return false;
  }finally{pendingActions--}
 }
-async function load({background=false,viewOnly=false}={}){
+async function load({background=false,viewOnly=false,focusPage=false}={}){
  const version=++loadVersion,me=await api('/me');
  const canApply=()=>version===loadVersion&&(!background||canPoll());
  if(!canApply())return;
@@ -176,7 +176,7 @@ async function load({background=false,viewOnly=false}={}){
   state.recommendNeedsRefresh=true;
  }
  if(schedules&&state.recommend===view.recommend)checkRecommendation(schedules);
- render();
+ render({focusPage});
 }
 const member=id=>{const m=state.project?.members.find(x=>x.id===id);return m?m.nickname:'미배정'};
 const mine=()=>state.me?.id;
