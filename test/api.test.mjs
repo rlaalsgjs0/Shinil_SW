@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openDb} from '../db.mjs';
-import {createApp} from '../server.mjs';
+import {startTestApp} from './support/http.mjs';
 
 test('두 세션의 협업, 권한, 충돌, 회의 재검사',async()=>{
- const db=openDb(':memory:'),server=createApp(db);await new Promise(r=>server.listen(0,r));const base=`http://127.0.0.1:${server.address().port}`;
- async function request(path,method='GET',body,cookie=''){const r=await fetch(base+'/api'+path,{method,headers:{...(body?{'content-type':'application/json'}:{}),...(cookie?{cookie}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]||''}}
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
  try{
   const created=await request('/projects','POST',{name:'팀 A',nickname:'방장',requestId:'e28b1b03-8823-4b21-9d45-ad22ec518add'});assert.equal(created.status,201);const owner=created.cookie,p=created.data.projectId;
   const repeated=await request('/projects','POST',{name:'팀 A',nickname:'방장',requestId:'e28b1b03-8823-4b21-9d45-ad22ec518add'});assert.equal(repeated.data.projectId,p);
@@ -69,5 +68,5 @@ test('두 세션의 협업, 권한, 충돌, 회의 재검사',async()=>{
   const changed=await request(`/projects/${p}/meetings/${confirmed.data.id}`,'PATCH',{version:1,title:'변경 회의',date:'2026-10-12',start:'10:00',end:'11:00',attendees:[ownerId,memberId]},owner);assert.equal(changed.status,200);
   assert.equal((await request(`/projects/${p}/meetings/${confirmed.data.id}`,'PATCH',{version:2,cancel:true},activeMember)).status,403);
   assert.equal((await request(`/projects/${p}/meetings/${confirmed.data.id}`,'PATCH',{version:2,cancel:true},owner)).status,200);
- }finally{await new Promise(r=>server.close(r));db.close()}
+ }finally{await close();db.close()}
 });

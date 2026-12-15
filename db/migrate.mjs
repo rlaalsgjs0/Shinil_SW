@@ -1,0 +1,34 @@
+import initialSchema from './migrations/001-initial-schema.mjs';
+import projectRequests from './migrations/002-project-requests.mjs';
+import accessRequests from './migrations/003-access-requests.mjs';
+
+const migrations=[initialSchema,projectRequests,accessRequests];
+export const DB_SCHEMA_VERSION=migrations.length;
+
+export function migrate(db) {
+  const { user_version: version } = db.prepare('PRAGMA user_version').get();
+  if (version > DB_SCHEMA_VERSION) {
+    throw new Error(`Unsupported Teamtime database version ${version}. This app supports up to ${DB_SCHEMA_VERSION}.`);
+  }
+  if (version === DB_SCHEMA_VERSION) return;
+
+  // Rebuilding referenced tables requires disabling FK enforcement outside the transaction.
+  db.exec('PRAGMA foreign_keys=OFF;');
+  try {
+    db.exec('BEGIN IMMEDIATE;');
+    const { user_version: lockedVersion } = db.prepare('PRAGMA user_version').get();
+    if (lockedVersion > DB_SCHEMA_VERSION) {
+      throw new Error(`Unsupported Teamtime database version ${lockedVersion}.`);
+    }
+    for(let index=lockedVersion;index<migrations.length;index++){
+      migrations[index](db);
+      db.exec(`PRAGMA user_version=${index+1};`);
+    }
+    db.exec('COMMIT;');
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK;');
+    throw error;
+  } finally {
+    db.exec('PRAGMA foreign_keys=ON;');
+  }
+}

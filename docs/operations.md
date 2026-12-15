@@ -1,0 +1,70 @@
+# 배포와 운영
+
+## 환경변수와 로컬 DB
+
+| 환경변수 | 기본값 | 용도 |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP 포트 |
+| `DB_PATH` | `./data/teamtime.sqlite` | SQLite DB 파일 경로. 첫 실행 시 테이블 자동 생성 |
+| `COOKIE_SECURE` | `0` | HTTPS 배포 시 `1`로 설정하여 세션 쿠키에 Secure 속성 적용 |
+
+환경변수는 선택 사항입니다. 개발용 예시 데이터는 자동 생성되지 않습니다. 데이터는 `data/` 아래에 저장되며 Git에서 제외됩니다. 새 DB가 필요하면 서버를 종료하고 다른 `DB_PATH`를 지정하세요. 기존 DB는 안전하게 백업한 뒤 교체하세요.
+
+## 단일 서버에서 HTTPS로 운영
+
+Docker Compose 구성이 Node.js 24 앱과 Caddy 역방향 프록시를 실행합니다. 앱은 내부 네트워크에서 요청을 받고 Caddy가 80·443 포트와 TLS를 처리합니다. SQLite는 `teamtime-db` 볼륨에 저장되고 세션 쿠키는 `Secure`로 발급됩니다. 앱은 지정된 Caddy 주소에서 들어온 접속 IP 헤더만 신뢰합니다. 기본 Docker 서브넷이 기존 네트워크와 겹치면 `TEAMTIME_PROXY_SUBNET`, 자동 할당 범위인 `TEAMTIME_DYNAMIC_RANGE`, 범위 밖의 `TEAMTIME_PROXY_IP`를 같은 서브넷 안에서 설정하세요.
+
+서버를 가리키는 도메인을 준비하고 외부에서 80·443 포트에 접속할 수 있게 한 뒤 실행하세요. Caddy는 해당 도메인의 인증서를 자동으로 발급·갱신합니다.
+
+```sh
+export TEAMTIME_DOMAIN=teamtime.example.com
+docker compose up -d --build
+```
+
+업데이트할 때는 먼저 아래 절차로 백업하고 같은 Compose 프로젝트 이름을 사용해 `docker compose up -d --build`를 실행합니다. `docker compose down -v`는 SQLite와 인증서 볼륨을 삭제합니다.
+
+앱의 `GET /healthz`는 DB 읽기가 가능할 때 200, 실패하면 503을 반환합니다. Compose는 앱 상태를 확인한 후 Caddy를 시작합니다. 배포 뒤에는 도메인의 `https://<도메인>/healthz`도 외부에서 확인합니다.
+
+### 백업과 복원
+
+백업 명령은 실행 중인 SQLite의 커밋된 데이터와 WAL에 남아 있는 변경을 일관된 사본으로 저장합니다. 파일 이름은 백업할 때마다 새 이름으로 지정합니다. 백업에는 팀 데이터와 인증 정보가 들어 있으므로 접근이 제한된 별도 저장소에 보관하고, 서비스 데이터 삭제 정책에 맞춰 백업 보관 기간도 관리하세요.
+
+```sh
+docker compose exec app node scripts/database.mjs backup /data/teamtime.sqlite /data/backup-2026-12-15.sqlite
+docker compose cp app:/data/backup-2026-12-15.sqlite ./backup-2026-12-15.sqlite
+```
+
+복원 명령은 무결성과 외래 키를 검사하고, 필요한 마이그레이션을 적용한 새 파일을 만듭니다. 별도 환경에서 복원 파일로 접속해 프로젝트·일정·회의를 확인한 뒤 운영 파일을 전환합니다. 아래 예시에서 기존 운영 DB는 롤백용으로 볼륨에 남습니다.
+
+```sh
+# 백업을 서버 밖에서 가져온 경우에만 실행합니다.
+# docker compose exec -T app sh -c 'umask 077; set -C; cat > /data/backup-2026-12-15.sqlite' < ./backup-2026-12-15.sqlite
+docker compose exec app node scripts/database.mjs restore /data/backup-2026-12-15.sqlite /data/restored-2026-12-15.sqlite
+export TEAMTIME_DB_FILE=restored-2026-12-15.sqlite
+docker compose up -d app
+```
+
+전환 뒤에도 `TEAMTIME_DB_FILE` 값이 유지되도록 배포 환경에 저장합니다. 이후 백업 명령의 원본 경로에도 현재 파일 이름을 사용하세요. Docker 없이 실행하는 경우에도 같은 스크립트를 사용하며, 복원 파일을 가리키도록 `DB_PATH`를 설정해 서버를 시작합니다.
+
+### 매일 자동 백업
+
+배포 서버에서 `deploy/teamtime-backup.service`와 `deploy/teamtime-backup.timer`를 설치하면 매일 03:00 UTC에 실행됩니다. 저장소 경로가 `/opt/teamtime`과 다르면 서비스 파일의 작업 디렉터리와 스크립트 경로를 맞춥니다. `/etc/teamtime/backup.env`에는 실제 운영 서비스와 같은 Compose 환경, 쓰기 가능한 원격 마운트를 지정합니다.
+
+```dotenv
+TEAMTIME_DOMAIN=teamtime.example.com
+TEAMTIME_BACKUP_DIR=/mnt/teamtime-offsite
+```
+
+기존 컨테이너의 DB 경로를 읽어 검증한 스냅샷을 생성하고, 전체 전송에 성공한 뒤에만 백업 파일을 표시합니다. 원격 저장소 마운트를 쓰는 경우 서비스 유닛에 `RequiresMountsFor=/mnt/teamtime-offsite`를 설정하면 마운트보다 백업이 먼저 실행되는 것을 막을 수 있습니다. 실패 시 유닛이 실패 상태로 표시되고 저널에 기록됩니다. 실제 알림 시스템을 쓰려면 환경 파일에 `TEAMTIME_BACKUP_ALERT_COMMAND`로 실행 파일의 절대 경로를 지정하세요. 훅에는 실패 안내 메시지 한 개만 전달됩니다.
+
+```sh
+sudo install -m 644 deploy/teamtime-backup.service deploy/teamtime-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start teamtime-backup.service
+sudo systemctl enable --now teamtime-backup.timer
+```
+
+## DB와 데이터 보관 범위
+
+- SQLite 스키마 버전은 `PRAGMA user_version`에 기록됩니다. 버전 정보가 없는 기존 DB는 서버 시작 시 과제·회의 작성자 연결을 삭제 가능한 구조로 전환하고, 무결한 참조를 확인합니다. 버전 2에서는 초대·복구 해시 인덱스와 프로젝트 생성 요청 기록을, 버전 3에서는 참여·복구 응답 재시도 기록을 추가합니다. 앱보다 높은 버전의 DB로는 시작하지 않습니다.
+- 멤버 영구 삭제는 앱이 관리하는 개인정보와 연결 기록에 적용됩니다. 다른 사람이 공동 문서 본문에 직접 적은 이름, 외부에 보관한 DB 백업이나 이미 열린 브라우저의 사본까지 삭제하지는 않습니다. SQLite `secure_delete`를 사용하지만 저장장치·WAL·백업의 포렌식 삭제를 보장하지 않습니다.

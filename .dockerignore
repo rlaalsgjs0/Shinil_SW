@@ -9,3 +9,7 @@
 !public/**
 !scripts/
 !scripts/**
+!server/
+!server/**
+!db/
+!db/**

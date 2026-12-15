@@ -1,8 +1,7 @@
-export const isoDate = d => new Date(d).toISOString().slice(0,10);
-export const addDays = (date,n) => isoDate(new Date(`${date}T12:00:00Z`).getTime()+n*86400000);
-export const weekday = date => new Date(`${date}T12:00:00Z`).getUTCDay();
-export const minutes = time => { const [h,m]=String(time).split(':').map(Number); return h*60+m; };
-export const hhmm = n => n===1440?'24:00':`${String(Math.floor(n/60)%24).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
+import { addDays, weekday, hhmm, intersects, slotState } from './public/shared/availability.js';
+
+export { isoDate, addDays, weekday, minutes, hhmm, slotState } from './public/shared/availability.js';
+
 export function taskStatus(roles) {
   if (!roles.length||roles.every(r=>!r.member_id)) return 'unassigned';
   if (roles.every(r=>r.status==='done')) return 'done';
@@ -17,29 +16,6 @@ export function progress(tasks, roles, rootId = null) {
   const list = leaves(rootId);
   if (!list.length) return null;
   return list.reduce((n,t)=>{const rs=roles.filter(r=>r.task_id===t.id);return n+(rs.length?rs.filter(r=>r.status==='done').length/rs.length:0);},0)/list.length;
-}
-function intersects(a,b,c,d){return a<d && b>c;}
-function intervals(s,date,exceptions) {
-  const previous=addDays(date,-1),currentException=exceptions.some(e=>e.member_id===s.member_id&&e.date===date),previousException=exceptions.some(e=>e.member_id===s.member_id&&e.date===previous);
-  const allowed=except=>s.kind!=='weekly'||!except;
-  const out=[];
-  if(allowed(currentException)&&(s.kind==='date'?s.date===date:s.day===weekday(date)))out.push([s.start_min,s.end_min]);
-  if(s.end_min>1440&&allowed(previousException)&&(s.kind==='date'?s.date===previous:s.day===weekday(previous)))out.push([s.start_min-1440,s.end_min-1440]);
-  return out;
-}
-function covers(intervals,from,to){let edge=from;for(const [a,b] of intervals.sort((x,y)=>x[0]-y[0])){if(a>edge)break;edge=Math.max(edge,b);if(edge>=to)return true;}return false;}
-export function slotState({schedules,exceptions,confirmations,meetings},memberId,date,from,to) {
-  const segments=schedules.filter(s=>s.member_id===memberId).flatMap(s=>intervals(s,date,exceptions).map(([a,b])=>({s,a,b}))).filter(x=>intersects(x.a,x.b,from,to));
-  const start=`${date}T${hhmm(from)}:00`;
-  const end=to===1440?`${addDays(date,1)}T00:00:00`:`${date}T${hhmm(to)}:00`;
-  const busyMeeting=meetings.some(m=>m.status==='confirmed'&&m.attendees.includes(memberId)&&m.start_at<end&&m.end_at>start);
-  if (busyMeeting||segments.some(x=>x.s.kind==='sleep'||x.s.status==='unavailable')) return 'unavailable';
-  const confirmed=confirmations.some(c=>c.member_id===memberId&&c.start_date<=date&&c.end_date>=date);
-  const available=segments.filter(x=>x.s.status==='available').map(x=>[x.a,x.b]);
-  const avoid=segments.filter(x=>x.s.kind==='avoid'||x.s.status==='avoid').map(x=>[x.a,x.b]);
-  if (avoid.length&&segments.some(x=>(x.s.kind==='avoid'||x.s.status==='avoid'))) return confirmed||covers([...available,...avoid],from,to)?'avoid':'unknown';
-  if (confirmed||covers(available,from,to)) return 'available';
-  return 'unknown';
 }
 export function windowState(data,memberId,date,from,duration,includeAvoid=false) {
   let avoided=false,unknown=false,unavailable=false;

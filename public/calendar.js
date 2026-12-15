@@ -1,17 +1,15 @@
+import { confirmedMeetingFor, scheduleSegments, weekday } from './shared/availability.js';
+
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 export const SCHEDULE_COLORS = { available: '#22a563', unavailable: '#df515c', avoid: '#e8b82f' };
 const LABELS = { available: '가능', unavailable: '불가능', avoid: '기피' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const dateValue = date => new Date(`${date}T12:00:00Z`).getTime();
-const previousDate = date => new Date(dateValue(date) - 86400000).toISOString().slice(0, 10);
-const weekday = date => new Date(`${date}T12:00:00Z`).getUTCDay();
 export const calendarTime = minute => minute === 1440 ? '24:00' : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 
 // Build only the portions that are visible on this date; overnight entries keep
 // their original ID so clicking either portion edits the same personal schedule.
 export function calendarSegments(data, memberId, date) {
-  const previous = previousDate(date);
-  const hasException = source => data.exceptions.some(item => item.member_id === memberId && item.date === source);
   const segments = [];
   function append(item, start, end, continuation, source = 'schedule') {
     const clippedStart = Math.max(0, start), clippedEnd = Math.min(1440, end);
@@ -22,14 +20,11 @@ export function calendarSegments(data, memberId, date) {
       title: item.title || (item.kind === 'sleep' ? '취침' : item.kind === 'avoid' ? '기피 시간' : '일정'),
     });
   }
-  for (const item of data.schedules.filter(item => item.member_id === memberId)) {
-    const enabled = source => item.kind !== 'weekly' || !hasException(source);
-    const matches = source => item.kind === 'date' ? item.date === source : item.day === weekday(source);
-    if (enabled(date) && matches(date)) append(item, item.start_min, item.end_min, false);
-    if (item.end_min > 1440 && enabled(previous) && matches(previous)) append(item, item.start_min - 1440, item.end_min - 1440, true);
+  for (const {item,start,end,continuation} of scheduleSegments(data,memberId,date)) {
+    append(item,start,end,continuation);
   }
   for (const meeting of data.meetings || []) {
-    if (meeting.status !== 'confirmed' || !meeting.attendees.includes(memberId)) continue;
+    if (!confirmedMeetingFor(meeting,memberId)) continue;
     const offset = timestamp => (dateValue(timestamp.slice(0, 10)) - dateValue(date)) / 86400000 * 1440 + Number(timestamp.slice(11, 13)) * 60 + Number(timestamp.slice(14, 16));
     const start = offset(meeting.start_at), end = offset(meeting.end_at);
     append(meeting, start, end, start < 0, 'meeting');

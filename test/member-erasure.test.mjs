@@ -6,16 +6,11 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {existsSync,unlinkSync} from 'node:fs';
 import {openDb,DB_SCHEMA_VERSION} from '../db.mjs';
-import {createApp} from '../server.mjs';
+import {startTestApp} from './support/http.mjs';
 import {eraseMembers,eraseInactiveMembers} from '../member-cleanup.mjs';
 
 async function fixture(){
- const db=openDb(':memory:'),server=createApp(db);await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const base=`http://127.0.0.1:${server.address().port}`;
- const request=async(path,method='GET',body,cookie='')=>{
-  const r=await fetch(base+'/api'+path,{method,headers:{cookie,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
-  return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]||''};
- };
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
  const owner=await request('/projects','POST',{name:'삭제 검증',nickname:'Owner'});
  const target=await request('/join','POST',{code:owner.data.inviteCode,nickname:'ErasedPerson'});
  const survivor=await request('/join','POST',{code:owner.data.inviteCode,nickname:'Survivor'});
@@ -23,7 +18,7 @@ async function fixture(){
  const ownerId=(await request('/me','GET',undefined,owner.cookie)).data.id;
  const targetId=(await request('/me','GET',undefined,target.cookie)).data.id;
  const survivorId=(await request('/me','GET',undefined,survivor.cookie)).data.id;
- return {db,server,request,owner,target,survivor,project,path,ownerId,targetId,survivorId,close:async()=>{await new Promise(r=>server.close(r));db.close()}};
+ return {db,request,owner,target,survivor,project,path,ownerId,targetId,survivorId,close:async()=>{await close();db.close()}};
 }
 
 test('멤버 영구 삭제는 개인 기록·인증·캐시를 지우고 공동 과제·다른 멤버·다른 프로젝트를 유지',async()=>{

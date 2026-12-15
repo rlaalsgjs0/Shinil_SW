@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openDb} from '../db.mjs';
-import {createApp} from '../server.mjs';
+import {startTestApp} from './support/http.mjs';
 import {slotState as intervalState} from '../logic.mjs';
 const slotState=(data,member,date,start)=>intervalState(data,member,date,start,start+30);
 
 test('여러 요일을 원자적으로 저장·수정하고 다른 세션에서 조회하며 재시도 중복을 방지',async()=>{
- const db=openDb(':memory:'),server=createApp(db);await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const base=`http://127.0.0.1:${server.address().port}`;
- async function request(path,method='GET',body,cookie=''){
-  const res=await fetch(base+'/api'+path,{method,headers:{...(body?{'content-type':'application/json'}:{}),cookie},body:body?JSON.stringify(body):undefined});
-  return {status:res.status,data:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]||''};
- }
+ const db=openDb(':memory:'),{base,request,close}=await startTestApp(db);
  try{
-  assert.equal((await fetch(base+'/calendar.js')).status,200);
+  for(const file of ['app.js','calendar.js','view.js','shared/availability.js','features/schedule.js','features/meetings.js']){
+   const response=await fetch(`${base}/${file}`);
+   assert.equal(response.status,200,file);
+   assert.match(response.headers.get('content-type'),/javascript/);
+  }
+  assert.equal((await fetch(base+'/server/auth.mjs')).status,404);
   const owner=await request('/projects','POST',{name:'시간표 검증',nickname:'방장'});
   const member=await request('/join','POST',{code:owner.data.inviteCode,nickname:'조원'});
   const path=`/projects/${owner.data.projectId}/schedules`;
@@ -42,16 +42,11 @@ test('여러 요일을 원자적으로 저장·수정하고 다른 세션에서 
   const moved=await request(path+'/'+edited.data.ids[1],'PATCH',{days:[4],version:1},member.cookie);assert.equal(moved.status,200);
   data=(await request(path,'GET',undefined,owner.cookie)).data;
   assert.equal(slotState(data,memberId,'2026-10-13',570),'unknown');assert.equal(slotState(data,memberId,'2026-10-15',570),'available');
- }finally{await new Promise(r=>server.close(r));db.close()}
+ }finally{await close();db.close()}
 });
 
 test('일괄 삭제는 본인 일정의 최신 버전만 전부 삭제하고 오류 시 일부도 삭제하지 않는다',async()=>{
- const db=openDb(':memory:'),server=createApp(db);await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const base=`http://127.0.0.1:${server.address().port}`;
- async function request(path,method='GET',body,cookie=''){
-  const res=await fetch(base+'/api'+path,{method,headers:{...(body?{'content-type':'application/json'}:{}),cookie},body:body?JSON.stringify(body):undefined});
-  return {status:res.status,data:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]||''};
- }
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
  try{
   const owner=await request('/projects','POST',{name:'일괄 삭제 검증',nickname:'방장'});
   const member=await request('/join','POST',{code:owner.data.inviteCode,nickname:'조원'});
@@ -90,5 +85,5 @@ test('일괄 삭제는 본인 일정의 최신 버전만 전부 삭제하고 오
   const after=(await rows()).data;
   assert.deepEqual(after.exceptions,before.exceptions);assert.deepEqual(after.confirmations,before.confirmations);assert.equal(after.meetings.length,before.meetings.length);
   assert.equal(after.schedules.length,1);assert.equal(after.schedules[0].id,foreign.data.id);
- }finally{await new Promise(r=>server.close(r));db.close()}
+ }finally{await close();db.close()}
 });

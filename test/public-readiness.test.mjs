@@ -5,29 +5,15 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../db.mjs';
-import { createApp } from '../server.mjs';
+import { startTestApp } from './support/http.mjs';
 
-async function start(db, trustedProxyIp) {
-  const server = createApp(db, { trustedProxyIp });
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const address = `http://127.0.0.1:${server.address().port}/api`;
+async function start(db,trustedProxyIp){
+  const app=await startTestApp(db,{trustedProxyIp});
   return {
-    async request(path, { body, cookie, ip } = {}) {
-      const result = await fetch(address + path, {
-        method: body === undefined ? 'GET' : 'POST',
-        headers: {
-          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-          ...(cookie ? { cookie } : {}),
-          ...(ip ? { 'x-teamtime-client-ip': ip } : {}),
-        },
-        body: JSON.stringify(body),
-      });
-      return { status: result.status, data: await result.json(), cookie: result.headers.get('set-cookie')?.split(';')[0] };
-    },
-    close: () => new Promise(resolve => server.close(resolve)),
+    ...app,
+    request:(path,{body,cookie,ip}={})=>app.request(
+      path,body===undefined?'GET':'POST',body,cookie,ip?{'x-teamtime-client-ip':ip}:{}
+    ),
   };
 }
 
