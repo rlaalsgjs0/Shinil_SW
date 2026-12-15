@@ -70,7 +70,7 @@ export function createAccessFeature(state,{api,action,render,load,applyLocation,
  function accessForms(invite){
   const {creation}=state;
   return `<section class="card demo-entry">
-   <div><h2>팀타임 데모</h2><p>가상 팀의 시간표를 바꾸고 회의 시간을 추천받아 보세요.</p></div>
+   <div><h2>팀타임 데모</h2><p>가상 팀의 데이터가 채워진 실제 팀타임 화면을 체험해 보세요.</p></div>
    <a class="button-link" href="/demo">데모 체험</a>
   </section>
   <div class="auth-grid">
@@ -175,6 +175,10 @@ export function createAccessFeature(state,{api,action,render,load,applyLocation,
 
  async function click(actionName,element){
   if(actionName==='enter'){
+   const me=await api('/me');
+   if(!me||me.project_id!==state.createResult?.projectId){
+    throw new Error('이 브라우저에서 접속 세션을 저장하지 못했습니다. 복구 코드를 보관하고 미리보기 주소를 새 탭에서 열어 계정을 복구해 주세요.');
+   }
    state.createResult=null;
    await load();
    await applyLocation();
