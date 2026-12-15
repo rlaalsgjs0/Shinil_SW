@@ -1,7 +1,7 @@
 import { all, one, run, id, now, audit, notify, tx, mutateOnce, meetingsWithAttendees } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
-import { addDays, slotState } from '../public/shared/availability.js';
+import { addDays, minutes, slotState } from '../public/shared/availability.js';
 import { recommend, windowState } from './meeting-recommendation.mjs';
 import { memberIn } from './projects.mjs';
 import { scheduleData, availabilityRevision } from './schedules.mjs';
@@ -55,5 +55,51 @@ export function handleMeetings({db, res, method, suffix, projectId, m, b}){
     });
   }
   const meetingMatch=suffix.match(/^meetings\/([^/]+)$/);
-  if(method==='PATCH'&&meetingMatch){owner(m);const old=one(db,'SELECT * FROM meetings WHERE id=? AND project_id=?',meetingMatch[1],projectId);if(!old)fail(404,'회의를 찾을 수 없습니다.');if(b.version!==old.version)fail(409,'회의가 변경되었습니다.');if(b.cancel){tx(db,()=>{run(db,"UPDATE meetings SET status='cancelled',version=version+1,updated_at=? WHERE id=?",now(),old.id);for(const a of all(db,'SELECT member_id FROM meeting_attendees WHERE meeting_id=?',old.id))notify(db,a.member_id,`meeting:${old.id}:cancelled:${old.version}`,`회의 취소: ${old.title}`);audit(db,projectId,m.id,'meeting',old.id,'cancelled');});return json(res,200,{ok:true});}const title=required(b.title??old.title,'회의 제목'),agenda=String(b.agenda??old.agenda),oldAttendees=all(db,'SELECT member_id FROM meeting_attendees WHERE meeting_id=?',old.id).map(x=>x.member_id);let date=old.start_at.slice(0,10),start=old.start_at.slice(11,16),end=old.end_at.slice(0,10)>date?'24:00':old.end_at.slice(11,16),attendees=oldAttendees;if(b.date||b.start||b.end||b.attendees){date=b.date||date;start=b.start||start;end=b.end||end;attendees=meetingCheck(db,m,{selected:b.attendees||oldAttendees,attendees:b.attendees||oldAttendees,date,start,end,startDate:date,endDate:date,duration:(Number(end.slice(0,2))*60+Number(end.slice(3)))-(Number(start.slice(0,2))*60+Number(start.slice(3))),from:0,to:1440,mode:'all',weekends:true,includeAvoid:!!b.includeAvoid},old.id).attendees;}tx(db,()=>{run(db,'UPDATE meetings SET title=?,agenda=?,start_at=?,end_at=?,version=version+1,updated_at=? WHERE id=?',title,agenda,`${date}T${start}:00`,meetingEnd(date,end),now(),old.id);run(db,'DELETE FROM meeting_attendees WHERE meeting_id=?',old.id);for(const a of attendees)run(db,'INSERT INTO meeting_attendees VALUES (?,?)',old.id,a);for(const a of new Set([...oldAttendees,...attendees]))notify(db,a,`meeting:${old.id}:changed:${old.version}`,`회의 변경: ${title} · ${date} ${start}`);audit(db,projectId,m.id,'meeting',old.id,'updated');});return json(res,200,{ok:true});}
+  if(method==='PATCH'&&meetingMatch){
+    owner(m);
+    const old=one(db,'SELECT * FROM meetings WHERE id=? AND project_id=?',meetingMatch[1],projectId);
+    if(!old)fail(404,'회의를 찾을 수 없습니다.');
+    if(b.version!==old.version)fail(409,'회의가 변경되었습니다.');
+
+    const oldAttendees=all(db,'SELECT member_id FROM meeting_attendees WHERE meeting_id=?',old.id).map(row=>row.member_id);
+    if(b.cancel){
+      tx(db,()=>{
+        run(db,"UPDATE meetings SET status='cancelled',version=version+1,updated_at=? WHERE id=?",now(),old.id);
+        for(const attendee of oldAttendees){
+          notify(db,attendee,`meeting:${old.id}:cancelled:${old.version}`,`회의 취소: ${old.title}`);
+        }
+        audit(db,projectId,m.id,'meeting',old.id,'cancelled');
+      });
+      return json(res,200,{ok:true});
+    }
+
+    const title=required(b.title??old.title,'회의 제목');
+    const agenda=String(b.agenda??old.agenda);
+    const oldDate=old.start_at.slice(0,10);
+    const oldStart=old.start_at.slice(11,16);
+    const oldEnd=old.end_at.slice(0,10)>oldDate?'24:00':old.end_at.slice(11,16);
+    const date=b.date||oldDate,start=b.start||oldStart,end=b.end||oldEnd;
+    if(b.attendees!=null&&!Array.isArray(b.attendees))fail(400,'참석 대상이 올바르지 않습니다.');
+    const requested=[...new Set(b.attendees??oldAttendees)];
+    const attendeesChanged=requested.length!==oldAttendees.length||requested.some(id=>!oldAttendees.includes(id));
+    const timeChanged=date!==oldDate||start!==oldStart||end!==oldEnd;
+    const attendees=timeChanged||attendeesChanged?meetingCheck(db,m,{
+      selected:requested,attendees:requested,date,start,end,startDate:date,endDate:date,
+      duration:minutes(end)-minutes(start),from:0,to:1440,mode:'all',weekends:true,includeAvoid:!!b.includeAvoid,
+    },old.id).attendees:oldAttendees;
+
+    tx(db,()=>{
+      run(db,'UPDATE meetings SET title=?,agenda=?,start_at=?,end_at=?,version=version+1,updated_at=? WHERE id=?',
+        title,agenda,timeChanged?`${date}T${start}:00`:old.start_at,timeChanged?meetingEnd(date,end):old.end_at,now(),old.id);
+      if(attendeesChanged){
+        run(db,'DELETE FROM meeting_attendees WHERE meeting_id=?',old.id);
+        for(const attendee of attendees)run(db,'INSERT INTO meeting_attendees VALUES (?,?)',old.id,attendee);
+      }
+      for(const attendee of new Set([...oldAttendees,...attendees])){
+        notify(db,attendee,`meeting:${old.id}:changed:${old.version}`,`회의 변경: ${title} · ${date} ${start}`);
+      }
+      audit(db,projectId,m.id,'meeting',old.id,'updated');
+    });
+    return json(res,200,{ok:true});
+  }
 }

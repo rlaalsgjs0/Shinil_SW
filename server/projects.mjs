@@ -1,5 +1,5 @@
 import { eraseMembers, eraseInactiveMembers } from './member-cleanup.mjs';
-import { one, run, audit, all } from './storage.mjs';
+import { one, run, audit, all, notify, tx } from './storage.mjs';
 import { fail, required, dateOK, json } from './http.mjs';
 import { owner, secret, hash } from './auth.mjs';
 
@@ -11,6 +11,32 @@ export function handleProjects({db, res, method, suffix, projectId, m, p, b}){
   if(method==='PATCH'&&suffix===''){owner(m);if(b.version!==p.version)fail(409,'다른 사용자가 설정을 변경했습니다. 새로고침 후 다시 시도하세요.');const name=required(b.name??p.name,'프로젝트 이름');if(b.goal_date&&!dateOK(b.goal_date))fail(400,'종료일이 올바르지 않습니다.');run(db,'UPDATE projects SET name=?,description=?,goal_date=?,invite_open=?,version=version+1 WHERE id=?',name,String(b.description??p.description),b.goal_date===undefined?p.goal_date:(b.goal_date||null),b.invite_open===undefined?p.invite_open:(b.invite_open?1:0),projectId);audit(db,projectId,m.id,'project',projectId,'updated');return json(res,200,{ok:true});}
   if(method==='POST'&&suffix==='invite/rotate'){owner(m);const code=secret();run(db,'UPDATE projects SET invite_hash=?,invite_open=1,version=version+1 WHERE id=?',hash(code),projectId);audit(db,projectId,m.id,'project',projectId,'invite_rotated');return json(res,200,{inviteCode:code});}
   if(method==='POST'&&suffix==='invite/close'){owner(m);run(db,'UPDATE projects SET invite_open=0,version=version+1 WHERE id=?',projectId);audit(db,projectId,m.id,'project',projectId,'invite_closed');return json(res,200,{ok:true});}
+  if(method==='POST'&&suffix==='recovery/rotate'){
+   const code=secret();
+   tx(db,()=>{
+    run(db,'UPDATE members SET recovery_hash=? WHERE id=?',hash(code),m.id);
+    audit(db,projectId,m.id,'member',m.id,'recovery_rotated');
+   });
+   return json(res,200,{recoveryCode:code});
+  }
+  if(method==='POST'&&suffix==='ownership/transfer'){
+   owner(m);
+   if(typeof b.member_id!=='string'||!b.member_id||b.member_id===m.id)fail(400,'권한을 넘길 조원을 선택하세요.');
+   tx(db,()=>{
+    const current=memberIn(db,projectId,m.id);
+    owner(current);
+    const project=one(db,'SELECT name,version FROM projects WHERE id=?',projectId);
+    if(b.version!==project.version)fail(409,'프로젝트 설정이 변경되었습니다. 새로고침 후 다시 시도하세요.');
+    const recipient=memberIn(db,projectId,b.member_id);
+    if(recipient.role!=='member')fail(400,'권한을 넘길 조원을 선택하세요.');
+    run(db,"UPDATE members SET role='member' WHERE id=?",m.id);
+    run(db,"UPDATE members SET role='owner' WHERE id=?",recipient.id);
+    run(db,'UPDATE projects SET version=version+1 WHERE id=?',projectId);
+    audit(db,projectId,m.id,'member',recipient.id,'ownership_transferred');
+    notify(db,recipient.id,`ownership:${projectId}:${project.version+1}`,`방장 권한을 받았어요: ${project.name}`);
+   });
+   return json(res,200,{ok:true});
+  }
   if(method==='POST'&&suffix==='members/cleanup'){
    owner(m);if(b.confirm_permanent!==true)fail(400,'기존 탈퇴·제외 멤버 기록의 영구 삭제를 확인하세요.');
    return json(res,200,eraseInactiveMembers(db,projectId));

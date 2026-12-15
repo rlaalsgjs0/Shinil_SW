@@ -1,0 +1,68 @@
+name: Deployment checks
+
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+    inputs:
+      write_test:
+        description: 'Run the write test against the disposable staging database'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.TEAMTIME_PUBLIC_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Verify the deployment
+        env:
+          TEAMTIME_PUBLIC_URL: ${{ vars.TEAMTIME_PUBLIC_URL }}
+          STAGING_URL: ${{ vars.TEAMTIME_STAGING_URL }}
+          WRITE_TEST: ${{ inputs.write_test }}
+        run: |
+          if [ "$WRITE_TEST" = true ]; then
+            node scripts/check-deployment.mjs "$STAGING_URL" --write-test
+          else
+            node scripts/check-deployment.mjs "$TEAMTIME_PUBLIC_URL"
+          fi
+
+      - name: Notify the configured operations channel
+        if: failure() && github.event_name == 'schedule'
+        env:
+          ALERT_WEBHOOK: ${{ secrets.TEAMTIME_ALERT_WEBHOOK }}
+          ACTIONS_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$ALERT_WEBHOOK" ]; then
+            echo 'No alert webhook configured. See the failed GitHub Actions run.'
+            exit 0
+          fi
+          node --input-type=module - <<'NODE'
+          try {
+            const webhook = new URL(process.env.ALERT_WEBHOOK);
+            if (webhook.protocol !== 'https:') throw new Error();
+            const response = await fetch(webhook, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ text: `팀타임 외부 접속 검사 실패. ${process.env.ACTIONS_RUN_URL}` }),
+              redirect: 'error',
+              signal: AbortSignal.timeout(8000),
+            });
+            if (!response.ok) throw new Error();
+            await response.body?.cancel();
+          } catch {
+            console.error('운영 알림 전송에 실패했습니다.');
+            process.exitCode = 1;
+          }
+          NODE

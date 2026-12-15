@@ -158,3 +158,65 @@ test('회의 목록과 시간표는 참석자를 한 번에 조회하고 프로�
   ]);
  }finally{await close();db.close()}
 });
+
+test('로그인한 사용자는 본인 복구 코드만 재발급하며 이전 코드는 무효화된다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const created=await request('/projects','POST',{name:'복구 코드 재발급',nickname:'방장'});
+  const member=await request('/join','POST',{code:created.data.inviteCode,nickname:'조원'});
+  const path=`/projects/${created.data.projectId}/recovery/rotate`;
+  assert.equal((await request(path,'POST',{})).status,401);
+  const rotated=await request(path,'POST',{},created.cookie);
+  assert.equal(rotated.status,200);
+  assert.notEqual(rotated.data.recoveryCode,created.data.recoveryCode);
+  assert.equal((await request('/me','GET',undefined,created.cookie)).data.role,'owner');
+  assert.equal((await request('/recover','POST',{code:created.data.recoveryCode})).status,404);
+  const restored=await request('/recover','POST',{code:rotated.data.recoveryCode});
+  assert.equal(restored.status,200);
+  assert.equal((await request('/me','GET',undefined,restored.cookie)).data.role,'owner');
+  assert.equal((await request('/recover','POST',{code:member.data.recoveryCode})).status,200);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM audit WHERE action='recovery_rotated'").get().count,1);
+ }finally{await close();db.close()}
+});
+
+test('방장 권한은 같은 프로젝트의 활성 조원에게 원자적으로 위임된다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const created=await request('/projects','POST',{name:'방장 위임',nickname:'기존 방장'});
+  const member=await request('/join','POST',{code:created.data.inviteCode,nickname:'새 방장'});
+  const other=await request('/projects','POST',{name:'다른 팀',nickname:'다른 방장'});
+  const me=async cookie=>(await request('/me','GET',undefined,cookie)).data;
+  const ownerId=(await me(created.cookie)).id,newOwnerId=(await me(member.cookie)).id;
+  const otherId=(await me(other.cookie)).id;
+  const root=`/projects/${created.data.projectId}`;
+  const project=(await request(root,'GET',undefined,created.cookie)).data;
+  const transfer=(member_id,cookie=created.cookie,version=project.version)=>
+   request(root+'/ownership/transfer','POST',{member_id,version},cookie);
+
+  assert.equal((await transfer(ownerId,member.cookie)).status,403);
+  assert.equal((await transfer(ownerId)).status,400);
+  assert.equal((await transfer(otherId)).status,400);
+  assert.equal((await transfer(newOwnerId,created.cookie,project.version+1)).status,409);
+  db.prepare('UPDATE members SET active=0 WHERE id=?').run(newOwnerId);
+  assert.equal((await transfer(newOwnerId)).status,400);
+  db.prepare('UPDATE members SET active=1 WHERE id=?').run(newOwnerId);
+
+  db.exec(`CREATE TEMP TRIGGER fail_owner_transfer BEFORE UPDATE OF role ON members
+   WHEN NEW.role='owner' BEGIN SELECT RAISE(ABORT,'test owner transfer failure'); END;`);
+  assert.equal((await transfer(newOwnerId)).status,500);
+  assert.equal((await me(created.cookie)).role,'owner');
+  assert.equal((await me(member.cookie)).role,'member');
+  db.exec('DROP TRIGGER fail_owner_transfer');
+
+  assert.equal((await transfer(newOwnerId)).status,200);
+  assert.equal((await me(created.cookie)).role,'member');
+  assert.equal((await me(member.cookie)).role,'owner');
+  assert.equal((await transfer(newOwnerId)).status,403);
+  assert.equal((await request(root+'/invite/rotate','POST',{},created.cookie)).status,403);
+  assert.equal((await request(root+'/invite/rotate','POST',{},member.cookie)).status,200);
+  const notices=(await request(root+'/notifications','GET',undefined,member.cookie)).data;
+  assert.ok(notices.some(n=>n.event_key.startsWith('ownership:')));
+  const owners=db.prepare("SELECT id FROM members WHERE project_id=? AND role='owner'").all(created.data.projectId);
+  assert.deepEqual(owners.map(row=>row.id),[newOwnerId]);
+ }finally{await close();db.close()}
+});

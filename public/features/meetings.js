@@ -54,6 +54,24 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
  function meetingShareForm(meeting){
   return `<label>공유 문구<textarea readonly>${esc(meetingShareText(meeting))}</textarea></label>`;
  }
+ function meetingEditForm(meeting){
+  const date=meeting.start_at.slice(0,10);
+  const end=meeting.end_at.slice(0,10)>date?'00:00':meeting.end_at.slice(11,16);
+  return `<form id="meeting-edit-form" data-id="${meeting.id}" data-version="${meeting.version}">
+   <label>제목<input name="title" value="${esc(meeting.title)}" required></label>
+   <label>안건<textarea name="agenda">${esc(meeting.agenda)}</textarea></label>
+   <div class="form-row">
+    <label>날짜<input type="date" name="date" value="${date}" required></label>
+    <label>시작<input type="time" name="start" step="1800" value="${meeting.start_at.slice(11,16)}" required></label>
+    <label>종료<input type="time" name="end" step="1800" value="${end}" required></label>
+   </div>
+   <h3>참석 대상</h3>
+   <div class="member-checks">${activeMembers().map(m=>`<label><input type="checkbox" name="attendee" value="${m.id}" ${meeting.attendees.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div>
+   <label class="check"><input type="checkbox" name="includeAvoid">시간·참석자 변경 시 기피 시간 허용</label>
+   <p class="muted tiny">시간·참석자 변경은 저장 직전에 최신 일정과 충돌을 다시 확인합니다.</p>
+   <button>저장</button>
+  </form>`;
+ }
  function nextMeetingView(){
   const now=state.meetingViewRenderedAt=Date.now();
   const next=state.meetings.map(meeting=>({meeting,group:meetingGroup(meeting,now)}))
@@ -206,7 +224,27 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    return true;
   }
   state.modal=null;state.recommend=null;state.meetingDraft=null;await refresh();await focusMeeting(meetingId);toast('회의를 확정했어요.');return true}
-  if(form.id==='meeting-edit-form'){const attendees=[...form.querySelectorAll('input[name=attendee]:checked')].map(x=>x.value);if(!attendees.length)throw Error('참석 대상자를 한 명 이상 선택하세요.');if(data.end==='00:00'&&min(data.start)>0)data.end='24:00';if(min(data.end)<=min(data.start))throw Error('종료 시각은 시작 시각 이후여야 합니다.');await action(()=>api(`/projects/${pid()}/meetings/${form.dataset.id}`,'PATCH',{...data,attendees,version:Number(form.dataset.version)}));state.modal=null;await refresh();await focusMeeting(form.dataset.id);return true}
+  if(form.id==='meeting-edit-form'){
+   const previous=state.modal.data;
+   const attendees=[...form.querySelectorAll('input[name=attendee]:checked')].map(input=>input.value);
+   const {date,start,title,agenda}=data;
+   const end=data.end==='00:00'&&min(start)>0?'24:00':data.end;
+   const oldDate=previous.start_at.slice(0,10);
+   const oldEnd=previous.end_at.slice(0,10)>oldDate?'24:00':previous.end_at.slice(11,16);
+   const scheduleChanged=date!==oldDate||start!==previous.start_at.slice(11,16)||end!==oldEnd||
+    attendees.length!==previous.attendees.length||attendees.some(id=>!previous.attendees.includes(id));
+   const body={title,agenda,version:Number(form.dataset.version)};
+   if(scheduleChanged){
+    if(!attendees.length)throw Error('참석 대상자를 한 명 이상 선택하세요.');
+    if(min(end)<=min(start))throw Error('종료 시각은 시작 시각 이후여야 합니다.');
+    Object.assign(body,{date,start,end,attendees,includeAvoid:!!data.includeAvoid});
+   }
+   await action(()=>api(`/projects/${pid()}/meetings/${form.dataset.id}`,'PATCH',body));
+   state.modal=null;
+   await refresh();
+   await focusMeeting(form.dataset.id);
+   return true;
+  }
  }
  async function click(a,x){
   if(['remind-availability','request-availability','request-result-availability'].includes(a)){
@@ -272,5 +310,5 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   if(a==='edit-meeting'){openModal({type:'meeting-edit',title:'회의 수정',data:state.meetings.find(m=>m.id===x.dataset.id)},x);return true}
   if(a==='cancel-meeting'){if(!confirm('이 회의를 취소할까요? 참석자의 시간표에 추가된 회의 점유도 제거됩니다.'))return true;await action(()=>api(`/projects/${pid()}/meetings/${x.dataset.id}`,'PATCH',{version:Number(x.dataset.version),cancel:true}));await refresh();await focusMeeting(x.dataset.id);return true}
  }
- return {teamView,submissionProgress,meetingShareForm,nextMeetingView,submit,click};
+ return {teamView,submissionProgress,meetingShareForm,meetingEditForm,nextMeetingView,submit,click};
 }

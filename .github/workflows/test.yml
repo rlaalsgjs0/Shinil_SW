@@ -81,6 +81,9 @@ jobs:
           assert.ok((await stylesheet.text()).trim(), '/style.css');
           NODE
 
+      - name: Check project creation, invitation, and schedule writes
+        run: docker exec teamtime-ci node scripts/check-deployment.mjs http://127.0.0.1:3000 --write-test
+
       - name: Print container logs
         if: failure()
         run: docker logs teamtime-ci || true
