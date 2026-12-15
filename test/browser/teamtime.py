@@ -48,6 +48,15 @@ def verify_browser(browser, base, width):
         expect(page).to_have_title("내 시간표 · 팀타임")
         first_panel = ".schedule-main" if mobile else ".schedule-sidebar"
         expect(page.locator(f"#schedule-details > {first_panel}:first-child")).to_be_visible()
+        assert page.evaluate("""async () => {
+            await document.fonts.ready;
+            return [...document.fonts].some(font => font.family.includes('Pretendard') && font.status === 'loaded');
+        }""")
+        assert page.locator("#copy-week-form").evaluate("""form => {
+            const date = form.querySelector('input').getBoundingClientRect();
+            const copy = form.querySelector('button').getBoundingClientRect();
+            return date.top === copy.top && date.bottom === copy.bottom && date.height === 44;
+        }""")
         page.locator("button[data-tab=progress]:visible").click()
         expect(page).to_have_title("진행 현황 · 팀타임")
         search = page.get_by_label("제목 검색")

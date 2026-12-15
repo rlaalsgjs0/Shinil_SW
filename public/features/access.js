@@ -40,12 +40,14 @@ export function createAccessFeature(state,{api,action,render,load,applyLocation,
   if(invite&&!state.createResult)return inviteView(invite);
   const meetingHint=viewFromHash(location.hash)?.meetingId
    ?'<p role="status">공유된 회의를 보려면 해당 팀 계정으로 접속하세요.</p>':'';
-  return `<div class="auth">
-   <div class="auth-head"><h1>${esc(APP_NAME)}</h1>
-    <p class="muted">팀 프로젝트의 시간과 역할을 한곳에서 맞춰 보세요.</p>${meetingHint}
-   </div>
-   ${state.createResult?accessResult(state.createResult):accessForms(invite)}
-  </div>`;
+  return `<main class="auth ${state.createResult?'auth-result':'auth-workspace'}">
+   <header class="auth-head">
+    <div class="auth-brand"><span class="teamtime-mark" aria-hidden="true"></span><span>${esc(APP_NAME)}</span></div>
+    <h1>${state.createResult?'프로젝트 접속 준비':'팀의 시간과 일을 한곳에서'}</h1>
+    <p class="muted">함께 가능한 시간을 찾고, 회의와 과제의 진행 상황을 확인하세요.</p>${meetingHint}
+   </header>
+   <div class="auth-content">${state.createResult?accessResult(state.createResult):accessForms(invite)}</div>
+  </main>`;
  }
 
  function accessResult(result){
