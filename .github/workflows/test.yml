@@ -84,6 +84,7 @@ jobs:
             '/config.js',
             '/view.js',
             '/shared/availability.js',
+            '/features/access.js',
             '/features/tasks.js',
             '/features/meetings.js',
             '/features/schedule.js',

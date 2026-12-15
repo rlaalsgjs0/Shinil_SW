@@ -11,6 +11,7 @@
 | [`server/tasks.mjs`](../server/tasks.mjs), [`server/task-progress.mjs`](../server/task-progress.mjs) | 과제·역할 API, 과제 상태와 진행률 계산 |
 | [`server/projects.mjs`](../server/projects.mjs), [`server/member-cleanup.mjs`](../server/member-cleanup.mjs) | 프로젝트 설정과 멤버 관리 API, 탈퇴·제외 기록 정리 |
 | [`public/app.js`](../public/app.js) | 브라우저 상태, 데이터 로딩과 자동 갱신, 화면 전환과 공통 팝업 |
+| [`public/features/access.js`](../public/features/access.js) | 첫 화면, 프로젝트 생성, 초대 확인·참여, 계정 복구 |
 | [`public/features/`](../public/features/) | 개인 시간표, 팀 시간표·회의, 과제 트리·역할 편집·내 할 일의 화면과 동작 |
 | [`public/shared/availability.js`](../public/shared/availability.js) | 브라우저와 서버가 함께 쓰는 일정 적용과 가능 시간 판정 |
 | [`public/calendar.js`](../public/calendar.js), [`public/style.css`](../public/style.css) | 일정 막대 렌더링과 화면 스타일 |
@@ -46,3 +47,16 @@
 `db/migrations/`의 파일은 버전 순서대로 적용됩니다. 스키마를 변경할 때 다음 번호의 파일을 추가하고 `db/migrate.mjs`에 등록합니다. 각 파일은 주어진 DB에서 변경만 적용하고, 트랜잭션과 `PRAGMA user_version` 갱신은 실행기가 담당합니다. 이미 배포한 마이그레이션의 내용을 바꾸면 기존 DB에는 다시 적용되지 않습니다.
 
 `test/support/http.mjs`는 테스트마다 루프백 주소의 임시 포트를 사용합니다. 참여·회의·권한 같은 동작은 HTTP 요청으로 확인하고, 스키마를 고칠 때는 이전 버전 DB를 열어 데이터와 외래 키가 유지되는지 확인합니다. GitHub Actions는 Node.js 24로 같은 테스트를 실행합니다. 별도 작업에서는 Docker 이미지를 빌드하고 임시 DB로 실행해 상태 확인, 첫 화면, 스타일과 브라우저 모듈 응답을 검사합니다. 실패하면 작업 로그에서 컨테이너 로그를 확인할 수 있습니다.
+
+
+## 브라우저 테스트
+
+PR의 Chromium 테스트는 모바일 390px과 PC 1440px에서 데모, 베타 팀 생성, 탭 복원, 회의 링크 권한, 팀 전환, 계정 복구를 확인합니다. 테스트가 임시 메모리 DB로 서버를 시작합니다. Node.js 24와 Python 3.12 환경에서 저장소 루트 기준으로 실행합니다.
+
+```sh
+python -m pip install -r test/browser/requirements.txt
+python -m playwright install chromium
+python test/browser/teamtime.py
+```
+
+설치된 Chromium을 사용하려면 실행 시 `CHROMIUM_PATH`에 실행 파일 경로를 지정합니다.
