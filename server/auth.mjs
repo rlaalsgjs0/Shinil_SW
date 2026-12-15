@@ -38,9 +38,19 @@ function invitedProject(db, value) {
 function session(db,req){const token=/tt_session=([^;]+)/.exec(req.headers.cookie||'')?.[1];if(!token)return null;const s=one(db,`SELECT m.*,p.name project_name,p.timezone FROM sessions s JOIN members m ON m.id=s.member_id JOIN projects p ON p.id=m.project_id WHERE s.token_hash=? AND s.expires_at>? AND m.active=1`,hash(token),now());return s||null;}
 export function needMember(db,req,projectId){const m=session(db,req);if(!m)fail(401,'로그인이 필요합니다.');if(projectId&&m.project_id!==projectId)fail(403,'이 프로젝트에 접근할 수 없습니다.');return m;}
 export function owner(m){if(m.role!=='owner')fail(403,'방장 권한이 필요합니다.');}
+export function sessionCookieAttributes(path='/') {
+  const base=`HttpOnly; Path=${path}`;
+  if(process.env.COOKIE_SECURE==='1'){
+    return process.env.TEAMTIME_PREVIEW_COOKIE==='1'
+      ?`${base}; SameSite=None; Secure; Partitioned`
+      :`${base}; SameSite=Lax; Secure`;
+  }
+  return `${base}; SameSite=Lax`;
+}
+
 function sessionCookie(token, expiresAt) {
   const maxAge=Math.max(0,Math.ceil((Date.parse(expiresAt)-Date.now())/1000));
-  return `tt_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${process.env.COOKIE_SECURE==='1'?'; Secure':''}`;
+  return `tt_session=${token}; ${sessionCookieAttributes()}; Max-Age=${maxAge}`;
 }
 function issueSession(db,memberId,token=secret()){
   const expiresAt=new Date(Date.now()+180*86400_000).toISOString();
@@ -181,5 +191,5 @@ export function handleAccess({db, req, res, path, method, b, rate, projectAccess
     });
     return json(res,200,result.data,result.cookie);
   }
-  if(method==='POST'&&path==='/api/logout'){const token=/tt_session=([^;]+)/.exec(req.headers.cookie||'')?.[1];if(token)run(db,'DELETE FROM sessions WHERE token_hash=?',hash(token));return json(res,200,{ok:true},'tt_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');}
+  if(method==='POST'&&path==='/api/logout'){const token=/tt_session=([^;]+)/.exec(req.headers.cookie||'')?.[1];if(token)run(db,'DELETE FROM sessions WHERE token_hash=?',hash(token));return json(res,200,{ok:true},`tt_session=; ${sessionCookieAttributes()}; Max-Age=0`);}
 }

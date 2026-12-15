@@ -1,3 +1,4 @@
+import { API_BASE, APP_PATH } from '../config.js';
 import { viewHash } from '../navigation.js';
 import { addDays, calendarWeek, minutes as min, slotState, weekday as day } from '../shared/availability.js';
 import { $, esc, week, dateNow, hm, createRequestId, meetingGroup } from '../view.js';
@@ -51,7 +52,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   const lines=[`[회의 ${meetingStatus(meeting)}] ${meeting.title}`,meetingTime(meeting)];
   if(meeting.agenda)lines.push(`안건: ${meeting.agenda}`);
   const hash=viewHash({tab:'team',projectId:pid(),meetingId:meeting.id});
-  lines.push(`팀타임 회의: ${location.origin}/${hash}`);
+  lines.push(`팀타임 회의: ${location.origin}${APP_PATH}${hash}`);
   return lines.join('\n');
  }
  function meetingShareForm(meeting){
@@ -107,7 +108,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     <p class="muted tiny">${meeting.attendees.map(member).map(esc).join(', ')}</p>
     <div class="row meeting-actions">
      <button class="small ghost" data-action="copy-meeting" data-id="${key}">회의 정보 복사</button>
-     ${cancelled?'':`<a class="small ghost meeting-download" href="/api/projects/${encodeURIComponent(pid())}/meetings/${encodeURIComponent(meeting.id)}/calendar.ics" download>캘린더에 추가 (.ics)</a>`}
+     ${cancelled?'':`<a class="small ghost meeting-download" href="${API_BASE}/projects/${encodeURIComponent(pid())}/meetings/${encodeURIComponent(meeting.id)}/calendar.ics" download>캘린더에 추가 (.ics)</a>`}
      ${owner&&!cancelled?`<button class="small ghost" data-action="edit-meeting" data-id="${key}">수정</button><button class="small danger" data-action="cancel-meeting" data-id="${key}" data-version="${meeting.version}">취소</button>`:''}
     </div>
    </article>`;

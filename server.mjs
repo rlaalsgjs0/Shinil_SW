@@ -11,27 +11,31 @@ import { handleMeetings } from './server/meetings.mjs';
 import { generateDueReminders, handleActivity } from './server/activity.mjs';
 import { fail, json, readBody } from './server/http.mjs';
 import { one } from './server/storage.mjs';
+import { createDemoSessions } from './server/demo.mjs';
 
 const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings,handleActivity];
-const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','shared/availability.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','demo.html','demo.js','navigation.js','shared/meeting-recommendation.js']);
+const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','shared/availability.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','navigation.js','shared/meeting-recommendation.js']);
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
 
 function servePublic(path,res){
   if(path.startsWith('/api/'))fail(404,'요청을 찾을 수 없습니다.');
-  const file=path==='/'?'index.html':path==='/demo'?'demo.html':path.slice(1);
+  const file=(path==='/'||path==='/demo')?'index.html':path.slice(1);
   if(!publicFiles.has(file))fail(404,'파일을 찾을 수 없습니다.');
   const data=readFileSync(new URL(`./public/${file}`,import.meta.url));
   res.writeHead(200,{'content-type':contentTypes[extname(file)],'cache-control':'no-cache'});
   return res.end(data);
 }
 
-export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_IP,dueReminderIntervalMs=60_000,betaCode=process.env.TEAMTIME_BETA_CODE,requireBetaCode=process.env.TEAMTIME_REQUIRE_BETA_CODE==='1'}={}){
+export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_IP,dueReminderIntervalMs=60_000,betaCode=process.env.TEAMTIME_BETA_CODE,requireBetaCode=process.env.TEAMTIME_REQUIRE_BETA_CODE==='1',publicOrigin=process.env.TEAMTIME_PUBLIC_ORIGIN}={}){
   const rate=createRateLimiter(trustedProxyIp);
   const betaEnabled=requireBetaCode||Boolean(betaCode);
   const projectAccess={required:betaEnabled,code:betaCode};
+  const demos=createDemoSessions();
   const server=http.createServer(async(req,res)=>{
     try{
-      const url=new URL(req.url,'http://localhost'),path=url.pathname,method=req.method;
+      const url=new URL(req.url,'http://localhost'),method=req.method;
+      const demoRequest=url.pathname.startsWith('/demo/api/');
+      const path=demoRequest?url.pathname.slice('/demo'.length):url.pathname;
       if(method==='GET'&&path==='/healthz'){
         try{
           one(db,'SELECT id FROM projects LIMIT 1');
@@ -42,17 +46,28 @@ export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_
       }
       if(path.startsWith('/api/')&&method!=='GET'){
         const origin=req.headers.origin;
-        if(origin&&new URL(origin).host!==req.headers.host)fail(403,'요청 출처를 확인할 수 없습니다.');
+        if(origin&&origin!==publicOrigin&&URL.parse(origin)?.host!==req.headers.host)fail(403,'요청 출처를 확인할 수 없습니다.');
       }
       const b=await readBody(req);
-      if(handleAccess({db,req,res,path,method,b,rate,projectAccess}))return;
+      let requestDb=db;
+      if(demoRequest){
+        if(method==='POST'&&path==='/api/start')return demos.start(req,res,rate,b.reset===true);
+        const demo=demos.read(req);
+        if(!demo&&method==='GET'&&path==='/api/me')return json(res,200,null);
+        if(!demo)fail(401,'시연 시간이 종료됐습니다. 시연을 다시 열어 주세요.');
+        if(path!=='/api/me'&&!path.startsWith('/api/projects/'))fail(404,'시연에서 사용할 수 없는 요청입니다.');
+        requestDb=demo.db;
+        // Reuse project authorization with the demo credential and isolated database.
+        req.headers.cookie=`tt_session=${demo.token}`;
+      }
+      if(handleAccess({db:requestDb,req,res,path,method,b,rate,projectAccess}))return;
       const projectMatch=path.match(/^\/api\/projects\/([^/]+)(?:\/(.*))?$/);
       if(!projectMatch)return servePublic(path,res);
       const [,projectId,suffix='']=projectMatch;
-      const m=needMember(db,req,projectId);
-      const p=one(db,'SELECT * FROM projects WHERE id=?',projectId);
+      const m=needMember(requestDb,req,projectId);
+      const p=one(requestDb,'SELECT * FROM projects WHERE id=?',projectId);
       if(!p)fail(404,'프로젝트를 찾을 수 없습니다.');
-      const context={db,res,method,projectId,suffix,m,p,b,query:url.searchParams};
+      const context={db:requestDb,res,method,projectId,suffix,m,p,b,query:url.searchParams};
       for(const handler of projectHandlers)if(handler(context))return;
       fail(404,'요청을 찾을 수 없습니다.');
     }catch(error){
@@ -70,7 +85,7 @@ export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_
     runDueReminders();
     reminderTimer=setInterval(runDueReminders,dueReminderIntervalMs).unref();
   });
-  server.on('close',()=>clearInterval(reminderTimer));
+  server.on('close',()=>{clearInterval(reminderTimer);demos.close();});
   return server;
 }
 

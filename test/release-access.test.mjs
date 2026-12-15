@@ -12,8 +12,8 @@ test('베타는 팀 생성 코드만 제한하고 데모와 기존 팀 참여를
   assert.deepEqual((await request('/service')).data,{creation:'beta'});
   const html=await fetch(base+'/demo');
   assert.equal(html.status,200);
-  assert.match(await html.text(),/팀타임 데모/);
-  for(const path of ['/demo.js','/shared/meeting-recommendation.js']){
+  assert.match(await html.text(),/시연 모드/);
+  for(const path of ['/app.js','/shared/meeting-recommendation.js']){
    assert.equal((await fetch(base+path)).status,200);
   }
   const project={name:'테스트 팀',nickname:'방장'};

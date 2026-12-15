@@ -41,9 +41,28 @@ def verify_browser(browser, base, width):
 
         page.goto(base)
         page.get_by_role("link", name="데모 체험").click()
-        page.get_by_role("button", name="회의 시간 추천").click()
-        expect(page.locator("#demo-results")).to_contain_text("3명 참석 가능")
-        page.get_by_role("link", name="팀타임으로 돌아가기").click()
+        expect(page.locator("#demo-banner")).to_be_visible()
+        expect(page.locator("header.page h1")).to_have_text("대시보드")
+        expect(page.get_by_text("캠퍼스 길찾기 개선", exact=True).first).to_be_attached()
+        page.locator("button[data-tab=tasks]:visible").click()
+        expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
+        page.locator("button[data-tab=team]:visible").first.click()
+        expect(page.get_by_text("프로토타입 중간 점검", exact=True)).to_be_visible()
+        page.get_by_role("button", name="추천 찾기").click()
+        page.get_by_role("button", name="이 시간으로 회의 확정").first.click()
+        meeting_form = page.locator("#meeting-form")
+        meeting_form.locator("[name=title]").fill("시연으로 확정한 회의")
+        meeting_form.get_by_role("button", name="회의 확정", exact=True).click()
+        expect(page.locator(".meeting-item").get_by_text("시연으로 확정한 회의")).to_be_visible()
+        project_before = page.request.get(f"{base}/demo/api/me").json()["project_id"]
+        page.reload()
+        assert page.request.get(f"{base}/demo/api/me").json()["project_id"] == project_before
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.get_by_role("button", name="시연 초기화").click()
+        expect(page.locator("header.page h1")).to_have_text("대시보드")
+        assert page.request.get(f"{base}/demo/api/me").json()["project_id"] != project_before
+        assert page.request.get(f"{base}/api/me").json() is None
+        page.get_by_role("link", name="시연 나가기").click()
         form = page.locator("#create-form")
         form.locator("[name=beta_code]").fill("invalid")
         form.locator("[name=name]").fill("기존 업무 팀")

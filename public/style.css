@@ -96,6 +96,10 @@
 .demo-entry h2, .demo-entry p, .demo-header h1 { margin: 0; }
 .demo-entry p { margin-top: 6px; }
 .button-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 9px; background: #244bc0; color: white; font-weight: 700; text-decoration: none; }
-.demo-page { margin: 24px auto; max-width: 660px; padding: 0 16px; }
-.demo-page > .card { margin-bottom: 16px; }
-.demo-page li + li { margin-top: 6px; }
+
+
+.demo-banner:not([hidden]) {
+ display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+ gap: 8px 16px; padding: 10px 16px; background: #e9f1ff; border-bottom: 1px solid #c0d7fb;
+}
+.demo-banner-note { margin-left: 5px; color: #405678; font-size: .85rem; }
