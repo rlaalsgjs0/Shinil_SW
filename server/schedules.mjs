@@ -18,6 +18,34 @@ function insertSchedule(db,projectId,memberId,s,preserveWeekly=false){
  audit(db,projectId,memberId,'schedule',sid,'created');return sid;
 }
 
+function cancelConfirmations(db,memberId,start,end){
+  const overlapping=all(db,`
+    SELECT id,start_date,end_date,created_at FROM availability_confirmations
+    WHERE member_id=? AND start_date<=? AND end_date>=?
+  `,memberId,end,start);
+  const cancelled=new Set();
+
+  for(const row of overlapping){
+    const first=row.start_date>start?row.start_date:start;
+    const last=row.end_date<end?row.end_date:end;
+    for(let date=first;date<=last;date=addDays(date,1))cancelled.add(date);
+
+    const before=row.start_date<start,after=row.end_date>end;
+    if(before){
+      run(db,'UPDATE availability_confirmations SET end_date=? WHERE id=?',addDays(start,-1),row.id);
+      if(after){
+        run(db,'INSERT INTO availability_confirmations VALUES (?,?,?,?,?)',
+          id(),memberId,addDays(end,1),row.end_date,row.created_at);
+      }
+    }else if(after){
+      run(db,'UPDATE availability_confirmations SET start_date=? WHERE id=?',addDays(end,1),row.id);
+    }else{
+      run(db,'DELETE FROM availability_confirmations WHERE id=?',row.id);
+    }
+  }
+  return {cancelled_days:cancelled.size};
+}
+
 export function handleSchedules({db, res, method, suffix, projectId, m, p, b}){
   if(method==='GET'&&suffix==='schedules'){const data=scheduleData(db,projectId);data.schedules=data.schedules.map(s=>s.member_id===m.id||s.share_title?s:{...s,title:''});return json(res,200,data);}
   if(method==='POST'&&suffix==='schedules'){
@@ -69,9 +97,13 @@ export function handleSchedules({db, res, method, suffix, projectId, m, p, b}){
   if(method==='POST'&&suffix==='exceptions'){if(!dateOK(b.date))fail(400,'날짜가 올바르지 않습니다.');run(db,'INSERT OR IGNORE INTO date_exceptions VALUES (?,?)',m.id,b.date);return json(res,200,{ok:true});}
   if(method==='POST'&&suffix==='schedules/copy-week'){if(!dateOK(b.targetStart))fail(400,'대상 주 시작일이 올바르지 않습니다.');const target=b.targetStart,source=addDays(target,-7);if(new Date(`${target}T12:00:00Z`).getUTCDay()!==1)fail(400,'월요일을 선택하세요.');let count=0;tx(db,()=>{for(let i=0;i<7;i++){const from=addDays(source,i),to=addDays(target,i),rows=all(db,"SELECT * FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,from);run(db,"DELETE FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,to);run(db,'DELETE FROM date_exceptions WHERE member_id=? AND date=?',m.id,to);if(one(db,'SELECT 1 FROM date_exceptions WHERE member_id=? AND date=?',m.id,from))run(db,'INSERT OR IGNORE INTO date_exceptions VALUES (?,?)',m.id,to);for(const s of rows){run(db,'INSERT INTO schedules VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id(),projectId,m.id,'date',null,to,s.start_min,s.end_min,s.status,s.title,s.color,s.share_title,1,now());count++;}}audit(db,projectId,m.id,'schedule',m.id,'week_copied',`${source} → ${target}`);});return json(res,200,{count});}
   if(method==='DELETE'&&suffix.startsWith('exceptions/')){run(db,'DELETE FROM date_exceptions WHERE member_id=? AND date=?',m.id,suffix.split('/')[1]);run(db,"DELETE FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,suffix.split('/')[1]);return json(res,200,{ok:true});}
-  if(method==='POST'&&suffix==='confirmations'){
+  if(suffix==='confirmations'&&['POST','DELETE'].includes(method)){
     const {start_date:start,end_date:end}=b;
     if(!dateOK(start)||!dateOK(end)||start>end||end>addDays(start,90))fail(400,'확인 기간을 1~91일로 입력하세요.');
+    if(method==='DELETE'){
+      return mutateOnce(db,res,`availability-cancel:${m.id}`,b.requestId,200,
+        ()=>cancelConfirmations(db,m.id,start,end));
+    }
     const existing=one(db,'SELECT id FROM availability_confirmations WHERE member_id=? AND start_date<=? AND end_date>=?',m.id,start,end);
     if(existing)return json(res,200,{id:existing.id});
     const cid=id();

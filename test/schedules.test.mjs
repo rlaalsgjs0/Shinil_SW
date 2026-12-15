@@ -8,7 +8,7 @@ const slotState=(data,member,date,start)=>intervalState(data,member,date,start,s
 test('여러 요일을 원자적으로 저장·수정하고 다른 세션에서 조회하며 재시도 중복을 방지',async()=>{
  const db=openDb(':memory:'),{base,request,close}=await startTestApp(db);
  try{
-  for(const file of ['app.js','calendar.js','view.js','shared/availability.js','features/schedule.js','features/meetings.js']){
+  for(const file of ['app.js','calendar.js','view.js','shared/availability.js','features/schedule.js','features/meetings.js','features/tasks.js']){
    const response=await fetch(`${base}/${file}`);
    assert.equal(response.status,200,file);
    assert.match(response.headers.get('content-type'),/javascript/);
@@ -127,5 +127,61 @@ test('방장이 요청한 회의 기간에만 제출 현황을 계산하고 미�
   const updated={start_date:addDays(end,1),end_date:addDays(end,2)};
   assert.deepEqual((await request(path+'/availability/remind','POST',updated,owner.cookie)).data,{count:2});
   assert.deepEqual((await request(path,'GET',undefined,pending.cookie)).data.availability_request,updated);
+ }finally{await close();db.close()}
+});
+
+test('겹친 제출 중 선택한 날짜만 취소하고 일정·확정 회의·다른 멤버 제출을 보존한다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const owner=await request('/projects','POST',{name:'제출 수정',nickname:'방장'});
+  const member=await request('/join','POST',{code:owner.data.inviteCode,nickname:'조원'});
+  const path=`/projects/${owner.data.projectId}`;
+  const ownerId=(await request('/me','GET',undefined,owner.cookie)).data.id;
+  const memberId=(await request('/me','GET',undefined,member.cookie)).data.id;
+  const first='2026-12-13',start='2026-12-15',end='2026-12-16',last='2026-12-18';
+  const period=(start_date,end_date)=>({start_date,end_date});
+  const submit=(from,to,cookie)=>request(path+'/confirmations','POST',period(from,to),cookie);
+  await submit(first,last,owner.cookie);
+  await submit(first,'2026-12-17',member.cookie);
+  await submit(start,last,member.cookie);
+  const registered=await request(path+'/schedules','POST',{
+   kind:'date',date:start,start_min:780,end_min:840,status:'unavailable',preserve_weekly:true,
+  },member.cookie);
+  assert.equal(registered.status,201);
+  const query={selected:[ownerId,memberId],startDate:start,endDate:start,from:540,to:660,duration:60,mode:'all'};
+  const confirmed=await request(path+'/meetings','POST',{
+   ...query,title:'회의',date:start,start:'09:00',end:'10:00',attendees:[ownerId,memberId],
+  },owner.cookie);
+  assert.equal(confirmed.status,201);
+
+  const payload={...period(start,end),requestId:'cancel-middle'};
+  assert.equal((await request(path+'/confirmations','DELETE',period(end,start),member.cookie)).status,400);
+  assert.equal((await request(path+'/confirmations','DELETE',payload)).status,401);
+  const cancelled=await request(path+'/confirmations','DELETE',payload,member.cookie);
+  assert.deepEqual(cancelled.data,{cancelled_days:2});
+  const snapshot=(await request(path+'/schedules','GET',undefined,owner.cookie)).data;
+  for(const date of [first,'2026-12-14','2026-12-17',last]){
+   assert.equal(slotState(snapshot,memberId,date,600),'available',date);
+  }
+  for(const date of [start,end]){
+   assert.equal(slotState(snapshot,memberId,date,600),'unknown',date);
+   assert.equal(slotState(snapshot,ownerId,date,600),'available',date);
+  }
+  assert.equal(slotState(snapshot,memberId,start,540),'unavailable');
+  assert.equal(slotState(snapshot,memberId,start,780),'unavailable');
+  assert.equal(snapshot.meetings.find(item=>item.id===confirmed.data.id).status,'confirmed');
+  assert.ok(snapshot.schedules.some(item=>item.id===registered.data.id));
+  assert.deepEqual((await request(path+'/recommend','POST',query,owner.cookie)).data.items,[]);
+
+  await submit(start,end,member.cookie);
+  assert.deepEqual((await request(path+'/confirmations','DELETE',payload,member.cookie)).data,cancelled.data);
+  assert.ok((await request(path+'/recommend','POST',query,owner.cookie)).data.items.some(item=>item.start==='10:00'));
+
+  const whole={...period(first,last),requestId:'cancel-all'};
+  assert.deepEqual((await request(path+'/confirmations','DELETE',whole,member.cookie)).data,{cancelled_days:6});
+  assert.deepEqual((await request(path+'/confirmations','DELETE',period(first,last),member.cookie)).data,{cancelled_days:0});
+  const final=(await request(path+'/schedules','GET',undefined,owner.cookie)).data;
+  assert.ok(final.confirmations.every(entry=>entry.member_id!==memberId));
+  assert.equal(final.confirmations.filter(entry=>entry.member_id===ownerId).length,1);
  }finally{await close();db.close()}
 });

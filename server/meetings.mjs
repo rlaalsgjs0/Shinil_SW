@@ -4,6 +4,7 @@ import { owner } from './auth.mjs';
 import { addDays, recommend, slotState, windowState } from '../logic.mjs';
 import { memberIn } from './projects.mjs';
 import { scheduleData } from './schedules.mjs';
+import { meetingCalendar } from './calendar-export.mjs';
 
 function options(b){const startDate=b.startDate||new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}),endDate=b.endDate||addDays(startDate,6);if(!dateOK(startDate)||!dateOK(endDate)||endDate<startDate||endDate>addDays(startDate,60))fail(400,'조회 기간은 1~61일로 설정하세요.');const duration=int(b.duration??60,30,480,'회의 길이');if(duration%30)fail(400,'회의 길이는 30분 단위로 설정하세요.');const from=int(b.from??540,0,1410,'시작 시각'),to=int(b.to??1320,30,1440,'종료 시각');if(from>=to)fail(400,'검색 시간 범위가 올바르지 않습니다.');const topN=int(b.topN??5,1,20,'추천 개수');if(!['all','max'].includes(b.mode||'all'))fail(400,'추천 모드가 올바르지 않습니다.');return {startDate,endDate,duration,from,to,topN,weekends:!!b.weekends,includeAvoid:!!b.includeAvoid,mode:b.mode||'all',upcoming:b.upcoming===true,required:b.required||[],overlap:!!b.overlap};}
 function projectLocalTime(){
@@ -15,6 +16,26 @@ function meetingCheck(db,m,b,excludeId=null){const selected=[...new Set(b.select
 const meetingEnd=(date,time)=>time==='24:00'?`${addDays(date,1)}T00:00:00`:`${date}T${time}:00`;
 
 export function handleMeetings({db, res, method, suffix, projectId, m, b}){
+  const exportMatch=suffix.match(/^meetings\/([^/]+)\/calendar\.ics$/);
+  if(method==='GET'&&exportMatch){
+    const meeting=one(db,'SELECT * FROM meetings WHERE id=? AND project_id=?',exportMatch[1],projectId);
+    if(!meeting)fail(404,'회의를 찾을 수 없습니다.');
+    if(meeting.status!=='confirmed')fail(409,'취소된 회의는 캘린더에 추가할 수 없습니다.');
+    let file;
+    try{file=meetingCalendar(meeting);}
+    catch(error){
+      if(error instanceof RangeError)fail(422,'회의 날짜와 시간을 확인한 뒤 다시 시도하세요.');
+      throw error;
+    }
+    res.writeHead(200,{
+      'content-type':'text/calendar; charset=utf-8',
+      'content-disposition':'attachment; filename="teamtime-meeting.ics"',
+      'cache-control':'no-store',
+      'x-content-type-options':'nosniff',
+    });
+    res.end(file);
+    return true;
+  }
   if(method==='GET'&&suffix==='meetings')return json(res,200,all(db,'SELECT * FROM meetings WHERE project_id=? ORDER BY start_at',projectId).map(x=>({...x,attendees:all(db,'SELECT member_id FROM meeting_attendees WHERE meeting_id=?',x.id).map(y=>y.member_id)})));
   if(method==='POST'&&suffix==='recommend'){const r=recommendation(db,m,b);run(db,'INSERT INTO preferences(member_id,data) VALUES (?,?) ON CONFLICT(member_id) DO UPDATE SET data=excluded.data',m.id,JSON.stringify({...b,selected:b.selected}));return json(res,200,r);}
   if(method==='GET'&&suffix==='preferences')return json(res,200,JSON.parse(one(db,'SELECT data FROM preferences WHERE member_id=?',m.id)?.data||'{}'));

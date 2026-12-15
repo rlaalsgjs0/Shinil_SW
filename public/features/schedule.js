@@ -45,9 +45,31 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   if(select)state.selectedSchedules[id]=schedule.version;else delete state.selectedSchedules[id];
   state.scheduleDeleteRequest=null;render();
  }
+ function cancelAvailabilityForm(start,end){
+  const own=state.schedules.confirmations.filter(entry=>entry.member_id===mine());
+  if(!own.length)return '';
+  const overlaps=own.some(entry=>entry.start_date<=end&&entry.end_date>=start);
+  const latest=own.reduce((current,entry)=>entry.end_date>current.end_date?entry:current);
+  const defaultStart=overlaps?start:latest.start_date;
+  const defaultEnd=overlaps?end:latest.end_date;
+  return `<details class="availability-cancel">
+   <summary>제출 취소</summary>
+   <form id="availability-cancel-form">
+    <p>선택한 날짜의 빈 시간은 다시 미입력으로 표시됩니다. 등록한 일정과 확정 회의는 유지됩니다.</p>
+    <div class="form-row">
+     <label>취소 시작일<input type="date" name="start_date" value="${defaultStart}" required></label>
+     <label>취소 종료일<input type="date" name="end_date" value="${defaultEnd}" required></label>
+    </div>
+    <button class="danger">선택 기간 제출 취소</button>
+   </form>
+  </details>`;
+ }
  function availabilityView(my){
   const {start_date:start,end_date:end}=availabilityPeriod();
   const confirmed=submitted(mine());
+  const partial=!confirmed&&state.schedules.confirmations.some(entry=>
+   entry.member_id===mine()&&entry.start_date<=end&&entry.end_date>=start);
+  const status=confirmed?'제출 완료':partial?'일부 제출':'미제출';
   const selected=state.mobileDay>=start&&state.mobileDay<=end?state.mobileDay:start;
   const daily=my.filter(s=>s.kind==='date'&&s.date===selected);
   const elapsed=(Date.parse(selected)-Date.parse(start))/86400000;
@@ -56,7 +78,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   const dates=[];
   for(let date=first;date<=last&&date<=end;date=addDays(date,1))dates.push(date);
   return `<section class="card flow-card availability">
-   <div class="row between"><h2>${requestedPeriod()?'요청받은 가능 시간':'이번 주 가능 시간'}</h2><span class="pill ${confirmed?'available':'unknown'}">${confirmed?'제출 완료':'미제출'}</span></div>
+   <div class="row between"><h2>${requestedPeriod()?'요청받은 가능 시간':'이번 주 가능 시간'}</h2><span class="pill ${confirmed?'available':'unknown'}">${status}</span></div>
    <p><b>${start} ~ ${end}</b> · 막힌 시간을 먼저 등록하고, 남은 빈 시간을 가능으로 제출하세요.</p>
    ${first>start||last<end?`<div class="row between">
     <button type="button" class="small ghost" data-action="availability-day" data-date="${addDays(first,-7)}" ${first===start?'disabled':''}>이전 7일</button>
@@ -64,7 +86,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    </div>`:''}
    <div class="availability-days" aria-label="요청 기간 날짜">${dates.map(date=>`<button type="button" class="${date===selected?'':'ghost'}" data-action="availability-day" data-date="${date}" aria-pressed="${date===selected}">${week[day(date)]} <span>${date.slice(5)}</span></button>`).join('')}</div>
    <div class="row between">
-    <b>${selected.slice(5)} (${week[day(selected)]})</b>
+    <b>${selected.slice(5)} (${week[day(selected)]}) · ${submitted(mine(),{start_date:selected,end_date:selected})?'제출 완료':'미입력'}</b>
     <button class="ghost" data-action="quick-busy" data-date="${selected}" ${state.scheduleSelectionMode?'disabled':''}>막힌 시간 추가</button>
    </div>
    ${daily.length?`<div class="list">${scheduleList(daily)}</div>`:''}
@@ -73,6 +95,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
     <label class="check"><input type="checkbox" required>이 기간에 더 등록할 막힌 시간이 없어요.</label>
     <button>${my.length?'빈 시간을 가능으로 제출':'막힌 시간 없이 제출'}</button>
    </form>`}
+   ${cancelAvailabilityForm(start,end)}
    <button class="link" data-action="schedule-details">시간표 전체 보기 · 반복 일정 설정</button>
   </section>`;
  }
@@ -128,6 +151,21 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    else await action(()=>api(`/projects/${pid()}/schedules`,'POST',{...body,preserve_weekly:!data.replace_weekly}));
    state.modal=null;await refresh();return true
   }
+  if(form.id==='availability-cancel-form'){
+   if(data.start_date>data.end_date)throw Error('취소 종료일은 시작일 이후로 선택하세요.');
+   // A retry after an interrupted response must not undo a later submission.
+   const key=`${data.start_date}:${data.end_date}`;
+   if(form.dataset.cancelRange!==key){
+    form.dataset.cancelRange=key;
+    form.dataset.requestId=crypto.randomUUID();
+   }
+   const {cancelled_days:days}=await action(()=>api(`/projects/${pid()}/confirmations`,'DELETE',{
+    ...data,requestId:form.dataset.requestId,
+   }));
+   await refresh();
+   toast(days?`${days}일의 가능 시간 제출을 취소했어요.`:'선택한 기간에 취소할 제출이 없어요.');
+   return true;
+  }
   if(form.id==='confirm-form'||form.id==='week-submit-form'){await action(()=>api(`/projects/${pid()}/confirmations`,'POST',data));await refresh();if(form.id==='week-submit-form')toast('가능 시간을 제출했어요.');return true}
   if(form.id==='copy-week-form'){if(day(data.targetStart)!==1)throw Error('대상 주의 월요일을 선택하세요.');if(!confirm('대상 주의 기존 날짜 예외 일정을 대체하고 이전 주를 복사할까요?'))return true;const result=await action(()=>api(`/projects/${pid()}/schedules/copy-week`,'POST',data));toast(`${result.count}개 일정을 복사했습니다.`);await refresh();return true}
   if(form.id==='exception-form'){await action(()=>api(`/projects/${pid()}/exceptions`,'POST',data));await refresh();return true}
@@ -145,7 +183,6 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   if(a==='schedule-navigate'){state.mobileDay=addDays(state.mobileDay,Number(x.dataset.offset));render();return true}
   if(a==='schedule-today'){state.mobileDay=dateNow();render();return true}
   if(a==='schedule-days'){for(const input of x.closest('form').querySelectorAll('input[name=days]'))input.checked=x.dataset.mode==='all'||(x.dataset.mode==='weekdays'&&Number(input.value)>0&&Number(input.value)<6);return true}
-  if(a==='calendar-meeting'){state.tab='team';render();return true}
   if(a==='toggle-schedule-selection'){
    if(state.scheduleDeleting)return true;
    state.scheduleSelectionMode=!state.scheduleSelectionMode;state.selectedSchedules={};state.scheduleDeleteRequest=null;state.modal=null;state.tab='mine';render();return true;

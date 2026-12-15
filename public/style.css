@@ -50,3 +50,29 @@
 @media (max-width: 850px) {
   .auth-invite button, .availability form button, .recommend-results article button { min-height: 44px; width: 100%; }
 }
+
+.availability-cancel summary { cursor: pointer; min-height: 32px; padding-block: 8px; }
+.availability-cancel form { margin-top: 8px; }
+
+.meetings-card { margin-top: 16px; }
+.meeting-item h3 { margin: 0; }
+.meeting-item p { margin: 6px 0; }
+.meeting-agenda { white-space: pre-wrap; overflow-wrap: anywhere; }
+.meeting-item:focus-visible { outline: 2px solid var(--accent, #244bc0); outline-offset: 2px; }
+.meeting-actions { margin-top: 10px; }
+.meeting-download { display: inline-flex; align-items: center; border-radius: 8px; text-decoration: none; }
+
+@media (max-width: 850px) {
+  .meeting-actions button, .meeting-download { min-height: 44px; }
+}
+
+.task-view-nav, .task-view-toolbar, .my-tasks-heading { margin-bottom: 16px; }
+.my-tasks-heading h2, .task-view-toolbar h2 { margin: 0; }
+.my-task-group { margin-bottom: 14px; }
+.my-task-group ul { margin: 0; padding: 0; list-style: none; }
+.my-task-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.my-task-item :is(h4,p) { margin: 4px 0; overflow-wrap: anywhere; }
+@media (max-width: 550px) {
+  .my-task-item { grid-template-columns: minmax(0, 1fr); }
+  .my-task-item select { min-height: 44px; }
+}
