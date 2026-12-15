@@ -3,6 +3,8 @@ services:
     build: .
     environment:
       COOKIE_SECURE: "1"
+      TEAMTIME_REQUIRE_BETA_CODE: "1"
+      TEAMTIME_BETA_CODE: ${TEAMTIME_BETA_CODE:-}
       TRUSTED_PROXY_IP: ${TEAMTIME_PROXY_IP:-172.29.48.2}
       DB_PATH: /data/${TEAMTIME_DB_FILE:-teamtime.sqlite}
     volumes:

@@ -1,4 +1,4 @@
-import { addDays, weekday, hhmm, intersects, slotState } from '../public/shared/availability.js';
+import { addDays, weekday, hhmm, intersects, slotState } from './availability.js';
 
 export function windowState(data,memberId,date,from,duration,includeAvoid=false) {
   let avoided=false,unknown=false,unavailable=false;

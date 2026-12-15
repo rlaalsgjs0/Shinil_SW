@@ -1,4 +1,4 @@
-import { randomBytes, createHash, createHmac } from 'node:crypto';
+import { randomBytes, createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { id, now, one, run, audit, tx } from './storage.mjs';
 import { fail, required, dateOK, json } from './http.mjs';
@@ -91,7 +91,16 @@ function accessOnce(db,purpose,body,code,nickname,mutate){
     return {data:{projectId:member.project_id,recoveryCode},cookie};
   });
 }
-function createProject(db,req,body,rate) {
+function createProject(db,req,body,rate,projectAccess) {
+  if(projectAccess.required){
+    rate(req,'beta-create',8);
+    if(!projectAccess.code)fail(403,'베타 팀 생성은 운영자에게 요청해 주세요.');
+    const code=body.beta_code;
+    if(typeof code!=='string'||code.length>256||
+       !timingSafeEqual(Buffer.from(hash(code.trim())),Buffer.from(hash(projectAccess.code)))){
+      fail(403,'팀 생성 코드를 확인해 주세요.');
+    }
+  }
   const {requestId:key}=body;
   if(key!=null&&(typeof key!=='string'||!uuidV4.test(key))){
     fail(400,'프로젝트 생성 요청 ID가 올바르지 않습니다.');
@@ -129,10 +138,14 @@ function createProject(db,req,body,rate) {
   });
 }
 
-export function handleAccess({db, req, res, path, method, b, rate}){
+export function handleAccess({db, req, res, path, method, b, rate, projectAccess}){
+  if(method==='GET'&&path==='/api/service'){
+    const creation=projectAccess.required?(projectAccess.code?'beta':'closed'):'open';
+    return json(res,200,{creation});
+  }
   if(method==='GET'&&path==='/api/me'){const m=session(db,req);return json(res,200,m?{id:m.id,project_id:m.project_id,nickname:m.nickname,role:m.role,project_name:m.project_name}:null);}
   if(method==='POST'&&path==='/api/projects'){
-    const {data,cookie}=createProject(db,req,b,rate);
+    const {data,cookie}=createProject(db,req,b,rate,projectAccess);
     return json(res,201,data,cookie);
   }
   if(method==='POST'&&path==='/api/invite/preview'){

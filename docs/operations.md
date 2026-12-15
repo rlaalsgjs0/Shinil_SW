@@ -13,6 +13,8 @@
 
 로컬 개발 DB는 기본적으로 `data/`에 저장되며 Git에서 제외됩니다. 새 DB로 실행하려면 별도 `DB_PATH`를 지정하세요. 기존 DB를 교체하기 전에는 백업을 만드세요.
 
+직접 Node.js로 실행할 때 팀 생성은 기본적으로 열려 있습니다. `TEAMTIME_REQUIRE_BETA_CODE=1`을 지정하거나 `TEAMTIME_BETA_CODE`를 설정하면 서버가 팀 생성 코드를 확인합니다. 코드를 요구하면서 값이 비어 있으면 생성 요청을 거절합니다.
+
 ### Docker Compose
 
 | 환경변수 | 기본값 | 용도 |
@@ -47,6 +49,12 @@ docker compose up -d --build
 
 앱의 `GET /healthz`는 DB 읽기가 가능할 때 200, 실패하면 503을 반환합니다. Compose는 앱 상태를 확인한 후 Caddy를 시작합니다. 배포 뒤에는 도메인의 `https://<도메인>/healthz`도 외부에서 확인합니다.
 
+## 공개 데모와 베타 팀
+
+Compose는 운영 프로젝트 생성에 팀 생성 코드를 요구합니다. 승인된 방장에게만 운영용 `TEAMTIME_BETA_CODE`를 전달하고, 스테이징에는 별도 코드를 설정하세요. 무작위 코드가 필요하면 로컬에서 `openssl rand -hex 24`로 생성해 배포 시스템의 비밀 설정에 저장합니다. 운영 코드가 비어 있으면 새 팀 생성이 닫히고, 기존 팀의 참여와 복구, 공개 데모는 계속 사용할 수 있습니다.
+
+`/demo`는 가상 팀 데이터와 공통 추천 로직을 브라우저에서 실행합니다. 운영 계정이나 SQLite 데이터를 만들지 않습니다.
+
 ## 업데이트와 롤백
 
 1. 업데이트 전에 현재 앱 버전과 `TEAMTIME_DB_FILE`을 기록하고, ‘백업과 복원’ 절차로 현재 DB의 스냅샷을 앱 서버 밖에 보관합니다.
@@ -62,7 +70,7 @@ docker compose up -d --build
 node scripts/check-deployment.mjs https://teamtime.example.com
 ```
 
-스테이징은 별도의 임시 DB로 시작한 뒤 쓰기 검사를 실행합니다. 테스트 프로젝트를 만들고 조원으로 참여해, 그 조원의 일정이 저장되고 다시 조회되는지 확인합니다. 프로젝트와 일정이 해당 DB에 남으므로 검사 종료 후 스테이징 DB와 함께 정리하세요.
+스테이징은 별도의 임시 DB로 시작한 뒤 쓰기 검사를 실행합니다. 테스트 프로젝트를 만들고 조원으로 참여해, 그 조원의 일정 저장·재조회부터 두 사람의 가능 시간 제출, 회의 추천·확정, 캘린더 파일 다운로드까지 확인합니다. 코드가 필요한 스테이징은 실행 환경의 `TEAMTIME_STAGING_BETA_CODE`에 스테이징 코드를 지정합니다. 프로젝트와 일정이 해당 DB에 남으므로 검사 종료 후 스테이징 DB와 함께 정리하세요.
 
 ```sh
 node scripts/check-deployment.mjs https://staging.teamtime.example.com --write-test
@@ -74,6 +82,7 @@ GitHub 저장소의 **Settings → Secrets and variables → Actions**에서 다
 | --- | --- | --- |
 | 변수 | `TEAMTIME_PUBLIC_URL` | 외부에서 접속할 운영 HTTPS 주소. 설정하면 예약 읽기 검사가 활성화됩니다. |
 | 변수 | `TEAMTIME_STAGING_URL` | 임시 DB를 사용하는 스테이징 HTTPS 주소. 수동 쓰기 검사에만 사용합니다. |
+| 시크릿 | `TEAMTIME_STAGING_BETA_CODE` | 팀 생성이 제한된 스테이징의 검사 전용 생성 코드 |
 | 시크릿 | `TEAMTIME_ALERT_WEBHOOK` | 선택 사항. HTTPS 웹훅에 `{"text":"…"}` 형식의 메시지와 실패한 Actions 실행 링크를 보냅니다. |
 
 **Deployment checks** 워크플로는 약 10분마다 외부 읽기 검사를 실행합니다. 예약 실행은 GitHub 처리 상황에 따라 지연될 수 있습니다. 세 번 모두 실패하면 작업이 실패하고, 웹훅을 설정한 경우 운영 채널에도 알림이 전송됩니다. **Run workflow**에서 기본 읽기 검사를 즉시 실행할 수 있습니다. `write_test`를 선택하면 스테이징 주소로 쓰기 검사를 실행합니다.
@@ -128,6 +137,23 @@ sudo systemctl daemon-reload
 sudo systemctl start teamtime-backup.service
 sudo systemctl enable --now teamtime-backup.timer
 ```
+
+### 백업 최신성 확인과 복원 훈련
+
+`node scripts/check-backup.mjs`는 백업 디렉터리에서 완료된 파일 이름과 시각을 검사합니다. `TEAMTIME_BACKUP_MAX_AGE_HOURS` 기본값은 26이며, 파일 누락이나 초과 시 실패로 종료하고 설정된 알림 훅을 호출합니다. `deploy/teamtime-backup-check.service`와 `deploy/teamtime-backup-check.timer`를 백업 서비스와 같은 환경 파일로 설치할 수 있습니다. 이 검사는 백업 시각을 확인하며, 데이터 읽기와 복구 검증은 별도 복원 훈련에서 합니다.
+
+1. 운영에 연결하기 전에 백업 저장소의 보관 기간을 정하고 액세스를 제한합니다. 운영자와 삭제 정책을 확인한 뒤 저장소의 수명 주기 정책으로 만료를 설정합니다.
+2. 운영과 다른 경로에 복원합니다. 스냅샷 이후 삭제된 멤버가 있다면 운영자가 확인한 목록을 제한된 임시 파일로 준비합니다. 형식은 `[{"project_id":"프로젝트 ID","member_ids":["멤버 ID"]}]`입니다. 이전 스냅샷에서 예전 세션이 되살아나는 것을 막기 위해 `--revoke-sessions`를 함께 사용합니다.
+3. 별도 서버에서 복원 파일을 연결해 프로젝트·시간표·회의와 삭제된 멤버를 확인합니다. 스냅샷의 방장과 삭제 목록이 충돌하면 복원 파일을 게시하기 전에 이전 권한 기록을 검토합니다. 검증한 파일로 전환한 뒤 접근이 제한된 임시 목록을 정리합니다.
+
+```sh
+node scripts/check-backup.mjs
+node scripts/database.mjs restore ./backup.sqlite ./isolated-restored.sqlite --erasures ./verified-erasures.json --revoke-sessions
+```
+
+### 실기기 출시 점검
+
+iPhone Safari와 Android Chrome에서 팀 초대 링크를 채팅 앱에서 열고, 조원 참여 → 가능 시간 제출 → 별도 방장 기기에서 회의 확정 → 공유 복사·캘린더 다운로드 순서로 확인합니다. 운영팀은 대상 기기·브라우저 버전과 결과를 기록합니다. 스테이징 CLI 검사는 이 흐름의 HTTP 동작을 확인하며, 채팅 앱에서 브라우저로 전환하거나 캘린더 앱에서 파일을 가져오는 조작은 실기기에서 확인합니다.
 
 ## DB와 데이터 보관 범위
 

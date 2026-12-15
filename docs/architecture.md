@@ -7,7 +7,7 @@
 | 경로 | 역할 |
 | --- | --- |
 | [`server.mjs`](../server.mjs), [`server/`](../server/) | 서버 시작과 공통 라우팅, 프로젝트 접근 확인, 기능별 API와 SQLite 도우미 |
-| [`server/meetings.mjs`](../server/meetings.mjs), [`server/meeting-recommendation.mjs`](../server/meeting-recommendation.mjs) | 회의 API, 참석 가능 여부 계산, 후보 추천 |
+| [`server/meetings.mjs`](../server/meetings.mjs), [`public/shared/meeting-recommendation.js`](../public/shared/meeting-recommendation.js) | 회의 API, 참석 가능 여부 계산, 후보 추천 |
 | [`server/tasks.mjs`](../server/tasks.mjs), [`server/task-progress.mjs`](../server/task-progress.mjs) | 과제·역할 API, 과제 상태와 진행률 계산 |
 | [`server/projects.mjs`](../server/projects.mjs), [`server/member-cleanup.mjs`](../server/member-cleanup.mjs) | 프로젝트 설정과 멤버 관리 API, 탈퇴·제외 기록 정리 |
 | [`public/app.js`](../public/app.js) | 브라우저 상태, 데이터 로딩과 자동 갱신, 화면 전환과 공통 팝업 |
@@ -39,7 +39,7 @@
 
 날짜 예외는 해당 날짜에 시작하는 반복 일정에 적용합니다. 자정을 넘는 일정은 시작한 날의 규칙을 따릅니다. 확정 회의와 불가능 시간, 기피 시간, 입력하지 않은 시간은 공통 슬롯 판정에서 처리합니다. 빨간색 막대의 제목이나 겹친 막대의 너비처럼 표현에 관한 동작은 캘린더에서 처리합니다.
 
-30분 슬롯 판정은 공통 모듈에, 여러 슬롯에서 같은 참석자가 끝까지 가능한지 판단하는 일은 [회의 추천 모듈](../server/meeting-recommendation.mjs)에 둡니다. 날짜를 바꾸는 변경은 자정 경계, 날짜 예외, 일부만 입력한 슬롯, 확정 회의와의 충돌을 테스트합니다.
+30분 슬롯 판정은 공통 모듈에, 여러 슬롯에서 같은 참석자가 끝까지 가능한지 판단하는 일은 [회의 추천 모듈](../public/shared/meeting-recommendation.js)에 둡니다. 날짜를 바꾸는 변경은 자정 경계, 날짜 예외, 일부만 입력한 슬롯, 확정 회의와의 충돌을 테스트합니다.
 
 ## DB 스키마와 테스트
 

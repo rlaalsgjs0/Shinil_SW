@@ -2,7 +2,7 @@ import { all, one, run, id, now, audit, notify, tx, mutateOnce, meetingsWithAtte
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
 import { addDays, minutes, slotState } from '../public/shared/availability.js';
-import { recommend, windowState } from './meeting-recommendation.mjs';
+import { recommend, windowState } from '../public/shared/meeting-recommendation.js';
 import { memberIn } from './projects.mjs';
 import { scheduleData, availabilityRevision } from './schedules.mjs';
 import { meetingCalendar } from './calendar-export.mjs';

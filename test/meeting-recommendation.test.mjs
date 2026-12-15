@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { slotState } from '../public/shared/availability.js';
-import { recommend,windowState } from '../server/meeting-recommendation.mjs';
+import { recommend,windowState } from '../public/shared/meeting-recommendation.js';
 
 const empty=()=>({schedules:[],exceptions:[],confirmations:[],meetings:[]});
 const schedule=(member_id,day,start_min,end_min,status='available',kind='weekly',date=null)=>({member_id,day,start_min,end_min,status,kind,date});

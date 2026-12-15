@@ -61,6 +61,8 @@ jobs:
 
           for (const path of [
             '/app.js',
+            '/demo.js',
+            '/shared/meeting-recommendation.js',
             '/calendar.js',
             '/config.js',
             '/view.js',
