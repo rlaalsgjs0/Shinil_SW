@@ -71,15 +71,15 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    const progress=task.progress===null?'':`${Math.round(task.progress*100)}%`;
    const due=task.due_date?deadlineText(task):'';
    return `<div class="task depth-${depth}">
-    <div class="row between">
-     <div>
-      <button class="link small" data-action="toggle-task" data-id="${task.id}">${children.length?(collapsed?'▶':'▼'):'•'}</button>
+    <div class="task-row">
+     <div class="task-identity">
+      <button class="link small" data-action="toggle-task" data-id="${task.id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}">${children.length?(collapsed?'▶':'▼'):'•'}</button>
       <span class="task-title">${esc(task.title)}</span>
       <span class="pill ${task.status||'todo'}">${children.length?'상위 과제':label(task.status)}</span>
       <span class="pill">${priorityText[task.priority]}</span>
       ${progress?`<span class="muted tiny">${progress} 완료</span>`:''}
      </div>
-     <div class="row">${task.can_manage?`
+     <div class="row task-actions">${task.can_manage?`
       <button class="small ghost" data-action="add-child" data-id="${task.id}" ${depth>=2?'disabled':''}>하위 추가</button>
       <button class="small ghost" data-action="edit-task" data-id="${task.id}">편집</button>
       <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="-1" aria-label="위로 이동" ${index===0?'disabled':''}>↑</button>
@@ -128,9 +128,9 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    <button type="button" class="${mine?'ghost':''}" data-action="show-task-view" data-view="all" aria-pressed="${!mine}">전체 과제</button>
    <button type="button" class="${mine?'':'ghost'}" data-action="show-task-view" data-view="mine" aria-pressed="${mine}">내 할 일</button>
   </nav>${mine?myTasksView():`
-   <div class="row between task-view-toolbar"><h2 id="task-tree-heading" tabindex="-1">전체 과제</h2><button data-action="add-task">새 과제</button></div>
+   <section class="card task-board"><div class="row between task-view-toolbar"><h2 id="task-tree-heading" tabindex="-1">전체 과제</h2><button data-action="add-task">새 과제</button></div>
    <p class="muted tiny">담당 역할은 말단 과제에 배정합니다.</p>
-   ${state.tasks.tasks.length?taskTree():'<div class="card empty">아직 등록된 과제가 없습니다. 새 과제를 추가해 주세요.</div>'}
+   ${state.tasks.tasks.length?taskTree():'<div class="empty">아직 등록된 과제가 없습니다. 새 과제를 추가해 주세요.</div>'}</section>
   `}`;
  }
  function roleForm(role={},taskId=''){

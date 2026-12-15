@@ -14,8 +14,8 @@ import { one } from './server/storage.mjs';
 import { createDemoSessions } from './server/demo.mjs';
 
 const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings,handleActivity];
-const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','shared/availability.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','navigation.js','shared/meeting-recommendation.js']);
-const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
+const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','fonts/PretendardVariable.woff2','shared/availability.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','navigation.js','shared/meeting-recommendation.js']);
+const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2'};
 
 function servePublic(path,res){
   if(path.startsWith('/api/'))fail(404,'요청을 찾을 수 없습니다.');
