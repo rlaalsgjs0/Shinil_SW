@@ -196,7 +196,26 @@ function render({focusPage=false}={}){
 }
  const pageTitle=pageTitles[state.tab];
  document.title=`${pageTitle} · ${APP_NAME}`;
- app.innerHTML=`<div class="app-shell" ${state.modal?'inert':''}><aside class="sidebar"><div><div class="brand">${esc(APP_NAME)}</div><div class="project-name">${esc(state.project?.name||'')}</div></div><nav class="nav">${nav()}</nav><div class="side-foot">${esc(state.me.nickname)} · ${state.me.role==='owner'?'방장':'조원'}<br><button class="link" data-action="logout" style="color:#cbdcfb">로그아웃</button></div></aside><main class="main"><header class="page"><h1 id="page-title" tabindex="-1">${pageTitle}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span></header>${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}</main></div><nav class="bottom-nav" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;
+ const projectName=esc(state.project?.name||'');
+ const roleName=state.me.role==='owner'?'방장':'조원';
+ app.innerHTML=`<div class="app-shell" ${state.modal?'inert':''}>
+  <aside class="sidebar">
+   <div class="sidebar-brand"><span class="teamtime-mark" aria-hidden="true"></span><span class="brand">${esc(APP_NAME)}</span></div>
+   <div class="sidebar-project"><span class="project-avatar" aria-hidden="true">${esc(Array.from(state.project?.name||'팀')[0]||'팀')}</span><div class="project-name">${projectName}</div></div>
+   <nav class="nav" aria-label="프로젝트 메뉴">${nav()}</nav>
+   <div class="side-foot">
+    <div class="account-identity"><span class="account-avatar" aria-hidden="true">${esc(Array.from(state.me.nickname||'팀')[0])}</span><div><b>${esc(state.me.nickname)}</b><small>${roleName}</small></div></div>
+    <button type="button" class="link sidebar-logout" data-action="logout">로그아웃</button>
+   </div>
+  </aside>
+  <div class="workspace-pane">
+   <div class="workspace-bar"><span class="workspace-project">${projectName}</span><span class="workspace-role">${roleName}</span></div>
+   <main class="main" data-view="${state.tab}">
+    <header class="page"><h1 id="page-title" tabindex="-1">${pageTitle}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span></header>
+    ${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}
+   </main>
+  </div>
+ </div><nav class="bottom-nav" aria-label="프로젝트 메뉴" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;
  if(state.tab==='mine')scheduleFeature.syncScheduleOrder();
  if(state.recommendDraft){
  const form=app.querySelector('#recommend-form');
@@ -215,7 +234,7 @@ app.querySelectorAll('.calendar-scroll').forEach((el,i)=>{if(calendarScroll[i]){
 function progressBar(value){return value===null?'<span class="muted">등록된 과제 없음</span>':`<div class="row"><b>${Math.round(value*100)}%</b><div class="progress" style="flex:1"><span style="width:${Math.round(value*100)}%"></span></div></div>`}
 function deadlines(){const today=dateNow();return state.tasks.tasks.filter(t=>t.due_date&&t.status!=='done'&&!state.tasks.tasks.some(x=>x.parent_id===t.id)).map(t=>({...t,days:Math.round((new Date(`${t.due_date}T12:00Z`)-new Date(`${today}T12:00Z`))/86400000)}))}
 function dashboardView(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');
-return `${state.me.role==='owner'?submissionProgress():''}<div class="onboard row between"><span>${submitted(mine())?'가능 시간을 제출했어요.':requestedPeriod()?'방장이 요청한 기간의 가능 시간을 제출해 주세요.':'이번 주 가능 시간을 제출해 회의 시간을 정해 보세요.'}</span><button class="ghost" data-action="open-availability">내 가능 시간 보기</button></div><div class="grid">${meetingFeature.nextMeetingView()}${taskFeature.nextDeadlineView()}</div><div class="grid dashboard-summary"><section class="card"><h2>전체 진행률</h2>${progressBar(state.tasks.progress)}<p class="muted tiny">완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.</p></section><section class="card"><h2>내 진행 중 역할</h2><div class="stat">${roles.filter(r=>r.status==='doing').length}</div><span class="muted">전체 ${roles.length}개</span><div><button class="link" data-action="show-task-view" data-view="mine">내 할 일 보기</button></div></section><section class="card"><h2>마감 임박</h2><div class="stat">${due.filter(t=>t.days>=0&&t.days<=3).length}</div><span class="muted tiny">3일 이내</span></section><section class="card"><h2>기한 초과</h2><div class="stat">${due.filter(t=>t.days<0).length}</div></section><section class="card"><h2>미배정 과제</h2><div class="stat">${unassigned.length}</div></section></div><section class="card" style="margin-top:16px"><h2>내 알림</h2>${state.notifications.length?state.notifications.slice(0,8).map(n=>`<div class="list-item row between"><div>${n.read_at?'':'● '}${esc(n.body)} <small class="muted">${fmt(n.created_at)}</small></div>${n.read_at?'':`<button class="small ghost" data-action="read-notice" data-id="${n.id}">읽음</button>`}</div>`).join(''):'새 알림이 없습니다.'}</section>`}
+return `${state.me.role==='owner'?submissionProgress():''}<div class="onboard row between"><span>${submitted(mine())?'가능 시간을 제출했어요.':requestedPeriod()?'방장이 요청한 기간의 가능 시간을 제출해 주세요.':'이번 주 가능 시간을 제출해 회의 시간을 정해 보세요.'}</span><button class="ghost" data-action="open-availability">내 가능 시간 보기</button></div><div class="grid dashboard-agenda">${meetingFeature.nextMeetingView()}${taskFeature.nextDeadlineView()}</div><div class="grid dashboard-summary"><section class="card"><h2>전체 진행률</h2>${progressBar(state.tasks.progress)}<p class="muted tiny">완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.</p></section><section class="card"><h2>내 진행 중 역할</h2><div class="stat">${roles.filter(r=>r.status==='doing').length}</div><span class="muted">전체 ${roles.length}개</span><div><button class="link" data-action="show-task-view" data-view="mine">내 할 일 보기</button></div></section><section class="card"><h2>마감 임박</h2><div class="stat">${due.filter(t=>t.days>=0&&t.days<=3).length}</div><span class="muted tiny">3일 이내</span></section><section class="card"><h2>기한 초과</h2><div class="stat">${due.filter(t=>t.days<0).length}</div></section><section class="card"><h2>미배정 과제</h2><div class="stat">${unassigned.length}</div></section></div><section class="card" style="margin-top:16px"><h2>내 알림</h2>${state.notifications.length?state.notifications.slice(0,8).map(n=>`<div class="list-item row between"><div>${n.read_at?'':'● '}${esc(n.body)} <small class="muted">${fmt(n.created_at)}</small></div>${n.read_at?'':`<button class="small ghost" data-action="read-notice" data-id="${n.id}">읽음</button>`}</div>`).join(''):'새 알림이 없습니다.'}</section>`}
 function accountSettingsView(){
  const candidates=activeMembers().filter(member=>member.id!==mine());
  return `<section class="card"><h2>계정과 권한</h2>
