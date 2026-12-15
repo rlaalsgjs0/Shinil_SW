@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openDb} from '../db.mjs';
 import {startTestApp} from './support/http.mjs';
-import {addDays,recommend,slotState as intervalState} from '../logic.mjs';
+import {addDays,slotState as intervalState} from '../public/shared/availability.js';
+import {recommend} from '../server/meeting-recommendation.mjs';
 const slotState=(data,member,date,start)=>intervalState(data,member,date,start,start+30);
 
 test('여러 요일을 원자적으로 저장·수정하고 다른 세션에서 조회하며 재시도 중복을 방지',async()=>{

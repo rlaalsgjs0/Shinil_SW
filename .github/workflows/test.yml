@@ -17,3 +17,74 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
+
+  docker-smoke:
+    name: Docker image smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the deployment image
+        run: docker build --tag teamtime-ci .
+
+      - name: Start the app with an empty SQLite database
+        run: docker run --detach --name teamtime-ci --env DB_PATH=/data/teamtime-ci.sqlite teamtime-ci
+
+      - name: Check health, home page, and browser modules
+        run: |
+          docker exec -i teamtime-ci node --input-type=module - <<'NODE'
+          import assert from 'node:assert/strict';
+          import { setTimeout as delay } from 'node:timers/promises';
+
+          const base = 'http://127.0.0.1:3000';
+          const request = path => fetch(base + path, { signal: AbortSignal.timeout(2000) });
+          let healthError;
+          for (let attempt = 0; attempt < 20; attempt++) {
+            try {
+              const response = await request('/healthz');
+              assert.equal(response.status, 200, '/healthz');
+              assert.deepEqual(await response.json(), { ok: true });
+              healthError = undefined;
+              break;
+            } catch (error) {
+              healthError = error;
+              if (attempt < 19) await delay(1000);
+            }
+          }
+          if (healthError) throw healthError;
+
+          const home = await request('/');
+          assert.equal(home.status, 200, '/');
+          assert.match(home.headers.get('content-type') ?? '', /^text\/html\b/i, '/');
+          assert.match(await home.text(), /<script type="module" src="\/app\.js"/);
+
+          for (const path of [
+            '/app.js',
+            '/calendar.js',
+            '/config.js',
+            '/view.js',
+            '/shared/availability.js',
+            '/features/tasks.js',
+            '/features/meetings.js',
+            '/features/schedule.js',
+          ]) {
+            const response = await request(path);
+            assert.equal(response.status, 200, path);
+            assert.match(response.headers.get('content-type') ?? '', /^(text|application)\/javascript\b/i, path);
+            assert.ok((await response.text()).trim(), path);
+          }
+
+          const stylesheet = await request('/style.css');
+          assert.equal(stylesheet.status, 200, '/style.css');
+          assert.match(stylesheet.headers.get('content-type') ?? '', /^text\/css\b/i, '/style.css');
+          assert.ok((await stylesheet.text()).trim(), '/style.css');
+          NODE
+
+      - name: Print container logs
+        if: failure()
+        run: docker logs teamtime-ci || true
+
+      - name: Remove the test container
+        if: always()
+        run: docker rm --force teamtime-ci || true

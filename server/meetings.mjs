@@ -1,7 +1,8 @@
 import { all, one, run, id, now, audit, notify, tx, mutateOnce, meetingsWithAttendees } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
-import { addDays, recommend, slotState, windowState } from '../logic.mjs';
+import { addDays, slotState } from '../public/shared/availability.js';
+import { recommend, windowState } from './meeting-recommendation.mjs';
 import { memberIn } from './projects.mjs';
 import { scheduleData, availabilityRevision } from './schedules.mjs';
 import { meetingCalendar } from './calendar-export.mjs';

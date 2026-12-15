@@ -1,7 +1,7 @@
 import { all, one, run, id, now, audit, notify, tx, mutateOnce } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
-import { progress, taskStatus } from '../logic.mjs';
+import { progress, taskStatus } from './task-progress.mjs';
 import { memberIn } from './projects.mjs';
 
 const canManageTask=(member,task)=>member.role==='owner'||task.creator_id===member.id;

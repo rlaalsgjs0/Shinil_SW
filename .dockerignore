@@ -1,8 +1,6 @@
 **
 !Dockerfile
 !db.mjs
-!logic.mjs
-!member-cleanup.mjs
 !package.json
 !server.mjs
 !public/

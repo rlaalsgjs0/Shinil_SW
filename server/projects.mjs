@@ -1,4 +1,4 @@
-import { eraseMembers, eraseInactiveMembers } from '../member-cleanup.mjs';
+import { eraseMembers, eraseInactiveMembers } from './member-cleanup.mjs';
 import { one, run, audit, all } from './storage.mjs';
 import { fail, required, dateOK, json } from './http.mjs';
 import { owner, secret, hash } from './auth.mjs';

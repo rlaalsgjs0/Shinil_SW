@@ -1,8 +1,8 @@
-import { $, dateNow, esc, label } from '../view.js';
+import { $, createRequestId, dateNow, esc, fmt, label, priorityText } from '../view.js';
 
 const statuses=['todo','doing','review','done','blocked'];
 
-export function roleStatusControl(role,name){
+function roleStatusControl(role,name){
  return `<select class="role-status" data-id="${esc(role.id)}" data-version="${role.version}" aria-label="${esc(name)} 상태">
   ${statuses.map(status=>`<option value="${status}" ${role.status===status?'selected':''}>${label(status)}</option>`).join('')}
  </select>`;
@@ -38,7 +38,113 @@ export function organizeMyRoles(tasks,roles,memberId,today){
  return groups;
 }
 
-export function createTaskFeature(state,{mine,render,api,action,pid,refresh,save}){
+export function createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal}){
+ function taskForm(task={},parentId=''){
+  return `<form id="task-form" data-id="${task.id||''}" data-version="${task.version||''}" data-parent="${parentId}">
+   <label>제목<input name="title" value="${esc(task.title||'')}" required maxlength="150"></label>
+   <label>설명<textarea name="description">${esc(task.description||'')}</textarea></label>
+   <div class="form-row">
+    <label>우선순위<select name="priority">
+     ${['low','normal','high'].map(value=>`<option value="${value}" ${task.priority===value?'selected':''}>${priorityText[value]}</option>`).join('')}
+    </select></label>
+    <label>시작 예정일<input type="date" name="start_date" value="${esc(task.start_date||'')}"></label>
+    <label>목표 완료일<input type="date" name="target_date" value="${esc(task.target_date||'')}"></label>
+    <label>최종 마감일<input type="date" name="due_date" value="${esc(task.due_date||'')}"></label>
+    <label>예상 소요 시간<input type="number" name="estimate" min="0" step="0.5" value="${esc(task.estimate??'')}"></label>
+   </div>
+   <label>참고 링크<input type="url" name="link" value="${esc(task.link||'')}"></label>
+   ${state.me.role==='owner'?`<label>대표 담당자 (상위 과제 조율)<select name="lead_id">
+    <option value="">없음</option>
+    ${activeMembers().map(m=>`<option value="${m.id}" ${task.lead_id===m.id?'selected':''}>${esc(m.nickname)}</option>`).join('')}
+   </select></label>`:''}
+   <button>저장</button>
+  </form>`;
+ }
+
+ function taskTree(){
+  const {tasks,roles}=state.tasks;
+  const owner=state.me.role==='owner';
+  function renderTask(task,depth,index,siblingCount){
+   const children=tasks.filter(child=>child.parent_id===task.id);
+   const assigned=roles.filter(role=>role.task_id===task.id);
+   const collapsed=state.collapsed.has(task.id);
+   const progress=task.progress===null?'':`${Math.round(task.progress*100)}%`;
+   const due=task.due_date?deadlineText(task):'';
+   return `<div class="task depth-${depth}">
+    <div class="row between">
+     <div>
+      <button class="link small" data-action="toggle-task" data-id="${task.id}">${children.length?(collapsed?'▶':'▼'):'•'}</button>
+      <span class="task-title">${esc(task.title)}</span>
+      <span class="pill ${task.status||'todo'}">${children.length?'상위 과제':label(task.status)}</span>
+      <span class="pill">${priorityText[task.priority]}</span>
+      ${progress?`<span class="muted tiny">${progress} 완료</span>`:''}
+     </div>
+     <div class="row">${task.can_manage?`
+      <button class="small ghost" data-action="add-child" data-id="${task.id}" ${depth>=2?'disabled':''}>하위 추가</button>
+      <button class="small ghost" data-action="edit-task" data-id="${task.id}">편집</button>
+      <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="-1" aria-label="위로 이동" ${index===0?'disabled':''}>↑</button>
+      <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="1" aria-label="아래로 이동" ${index===siblingCount-1?'disabled':''}>↓</button>
+      ${task.can_delete?`<button class="small danger" data-action="delete-task" data-id="${task.id}" data-version="${task.version}">삭제</button>`:''}
+     `:''}</div>
+    </div>
+    ${task.description?`<p class="muted tiny">${esc(task.description)}</p>`:''}
+    <div class="tiny muted">${task.target_date?'목표 '+task.target_date+' · ':''}${task.due_date?'최종 마감 '+task.due_date+' '+due:''}
+     ${task.lead_id?' · 대표 '+esc(member(task.lead_id)):''}${task.link?` · <a href="${esc(task.link)}" target="_blank" rel="noopener">참고 링크</a>`:''}
+    </div>
+    ${children.length?'':`
+     <div class="list">${assigned.length?assigned.map(role=>`<div class="role row between">
+      <div><b>${esc(member(role.member_id))}</b> · ${esc(role.description||'담당 역할')}
+       <span class="pill ${role.status}">${label(role.status)}</span>
+       <span class="muted tiny">${role.estimate??'시간 미입력'}${role.estimate==null?'':'시간'}</span>
+      </div>
+      <div class="row">
+       ${role.member_id===mine()||owner?roleStatusControl(role,`${task.title} · ${role.description||'담당 역할'}`):''}
+       ${owner?`<button class="small ghost" data-action="edit-role" data-id="${role.id}">편집</button>`:''}
+      </div>
+     </div>`).join(''):'<span class="muted tiny">미배정</span>'}</div>
+     ${owner?`<button class="small ghost" data-action="add-role" data-id="${task.id}">담당 역할 추가</button>`:''}
+    `}
+    <div class="row">
+     <button class="link small" data-action="comments" data-id="${task.id}">댓글</button>
+     <button class="link small" data-action="history" data-id="${task.id}">변경 이력</button>
+    </div>
+    ${collapsed?'':children.map((child,i)=>renderTask(child,depth+1,i,children.length)).join('')}
+   </div>`;
+  }
+  return tasks.filter(task=>!task.parent_id).map((task,i,roots)=>renderTask(task,0,i,roots.length)).join('');
+ }
+
+ function deadlineText(task){
+  if(task.status==='done')return '';
+  const days=Math.round((new Date(`${task.due_date}T12:00Z`)-new Date(`${dateNow()}T12:00Z`))/86400000);
+  if(days<0)return `<span class="pill late">${-days}일 지연</span>`;
+  if(days===0)return '<span class="pill review">오늘 마감</span>';
+  return `<span class="pill">${days}일 남음</span>`;
+ }
+
+ function tasksView(){
+  const mine=state.taskView==='mine';
+  return `<nav class="row task-view-nav" aria-label="과제 보기 방식">
+   <button type="button" class="${mine?'ghost':''}" data-action="show-task-view" data-view="all" aria-pressed="${!mine}">전체 과제</button>
+   <button type="button" class="${mine?'':'ghost'}" data-action="show-task-view" data-view="mine" aria-pressed="${mine}">내 할 일</button>
+  </nav>${mine?myTasksView():`
+   <div class="row between task-view-toolbar"><h2 id="task-tree-heading" tabindex="-1">전체 과제</h2><button data-action="add-task">새 과제</button></div>
+   <p class="muted tiny">담당 역할은 말단 과제에 배정합니다.</p>
+   ${state.tasks.tasks.length?taskTree():'<div class="card empty">아직 등록된 과제가 없습니다. 새 과제를 추가해 주세요.</div>'}
+  `}`;
+ }
+ function roleForm(role={},taskId=''){
+  return `<form id="role-form" data-id="${role.id||''}" data-task="${taskId||role.task_id||''}" data-version="${role.version||''}">
+   <label>담당자<select name="member_id"><option value="">미배정</option>
+    ${activeMembers().map(m=>`<option value="${m.id}" ${role.member_id===m.id?'selected':''}>${esc(m.nickname)}</option>`).join('')}
+   </select></label>
+   <label>구체적인 역할<input name="description" value="${esc(role.description||'')}" placeholder="예: 그래프 제작"></label>
+   <label>예상 소요 시간<input type="number" name="estimate" min="0" step="0.5" value="${esc(role.estimate??'')}"></label>
+   <button>저장</button>
+   ${role.id?`<button type="button" class="danger" data-action="delete-role" data-id="${role.id}" data-version="${role.version}">역할 삭제</button>`:''}
+  </form>`;
+ }
+
  function nextDeadlineView(){
   const today=dateNow(),groups=organizeMyRoles(state.tasks.tasks,state.tasks.roles,mine(),today);
   const next=groups.overdue[0]??groups.dated[0];
@@ -100,15 +206,139 @@ export function createTaskFeature(state,{mine,render,api,action,pid,refresh,save
    (control||$('#my-tasks-heading'))?.focus({preventScroll:true});
   }
  }
- function click(action,button){
-  if(action==='show-task-view'){showTaskView(button.dataset.view,button.dataset.roleId);return true;}
-  if(action==='toggle-completed-roles'){
+ function modalContent(modal){
+  if(modal.type==='task')return taskForm(modal.data,modal.parentId);
+  if(modal.type==='role')return roleForm(modal.data,modal.taskId);
+  if(modal.type==='comments')return `<div id="comments-list">불러오는 중…</div>
+   <form id="comment-form" data-id="${modal.taskId}"><label>댓글<textarea name="body" required></textarea></label><button>등록</button></form>`;
+  if(modal.type==='history')return '<div id="history-list">불러오는 중…</div>';
+  return '';
+ }
+
+ async function loadComments(taskId){
+  try{
+   const rows=await api(`/projects/${pid()}/comments/${taskId}`);
+   if(state.modal?.type!=='comments'||state.modal.taskId!==taskId)return;
+   $('#comments-list').innerHTML=rows.length
+    ?rows.map(row=>`<div class="list-item"><b>${esc(row.nickname)}</b> <small class="muted">${fmt(row.created_at)}</small><p>${esc(row.body)}</p></div>`).join('')
+    :'댓글이 없습니다.';
+  }catch(error){toast(error.message)}
+ }
+
+ async function loadHistory(taskId){
+  try{
+   const rows=await api(`/projects/${pid()}/audit`);
+   if(state.modal?.type!=='history'||state.modal.taskId!==taskId)return;
+   $('#history-list').innerHTML=rows.filter(row=>row.entity_id===taskId)
+    .map(row=>`<div class="list-item">${esc(row.nickname||'프로젝트')} · ${esc(row.action)} · ${fmt(row.created_at)}</div>`).join('')||'이력이 없습니다.';
+  }catch(error){toast(error.message)}
+ }
+
+ async function submit(form,data){
+  const {id,version,parent,task}=form.dataset;
+  if(form.id==='task-form'){
+   form.dataset.requestId ||= createRequestId();
+   const body={
+    ...data,parent_id:parent||null,estimate:data.estimate===''?null:Number(data.estimate),
+    requestId:form.dataset.requestId,...(data.lead_id!==undefined?{lead_id:data.lead_id||null}:{}),
+   };
+   const path=`/projects/${pid()}/tasks`;
+   let result;
+   if(id){
+    result=await action(()=>api(`${path}/${id}`,'PATCH',{...body,version:Number(version)}));
+   }else{
+    try{result=await action(()=>api(path,'POST',body));}
+    catch(error){
+     if(!error.data?.needsRoleMove||!confirm('상위 과제에 있는 기존 담당 역할을 새 하위 과제로 이동할까요?'))throw error;
+     result=await action(()=>api(path,'POST',{...body,move_roles:true}));
+    }
+   }
+   state.modal=null;
+   await refresh();
+   if(result?.warning)toast(result.warning);
+   return true;
+  }
+  if(form.id==='role-form'){
+   const body={...data,estimate:data.estimate===''?null:Number(data.estimate),member_id:data.member_id||null};
+   const path=`/projects/${pid()}/roles`;
+   if(id)await action(()=>api(`${path}/${id}`,'PATCH',{...body,version:Number(version)}));
+   else await action(()=>api(path,'POST',{...body,task_id:task}));
+   state.modal=null;
+   await refresh();
+   return true;
+  }
+  if(form.id==='comment-form'){
+   await action(()=>api(`/projects/${pid()}/comments`,'POST',{task_id:id,body:data.body}));
+   form.reset();
+   await loadComments(id);
+   return true;
+  }
+  return false;
+ }
+
+ async function click(a,x){
+  const {id}=x.dataset;
+  if(a==='show-task-view'){showTaskView(x.dataset.view,x.dataset.roleId);return true;}
+  if(a==='toggle-completed-roles'){
    state.showCompletedRoles=!state.showCompletedRoles;
    render();
    $('[data-action="toggle-completed-roles"]')?.focus({preventScroll:true});
    return true;
   }
+  if(a==='add-task'){openModal({type:'task',title:'새 과제'},x);return true;}
+  if(a==='add-child'){openModal({type:'task',title:'하위 과제 추가',parentId:id},x);return true;}
+  if(a==='edit-task'){
+   openModal({type:'task',title:'과제 편집',data:state.tasks.tasks.find(task=>task.id===id)},x);
+   return true;
+  }
+  if(a==='toggle-task'){
+   if(state.collapsed.has(id))state.collapsed.delete(id);
+   else state.collapsed.add(id);
+   render();
+   return true;
+  }
+  if(a==='move-task'){
+   const task=state.tasks.tasks.find(item=>item.id===id);
+   const peers=state.tasks.tasks.filter(item=>item.parent_id===task.parent_id);
+   const index=peers.findIndex(item=>item.id===id)+Number(x.dataset.dir);
+   if(index<0||index>=peers.length)return true;
+   await action(()=>api(`/projects/${pid()}/tasks/reorder`,'POST',{id,position:index}));
+   await refresh();
+   return true;
+  }
+  if(a==='delete-task'){
+   const task=state.tasks.tasks.find(item=>item.id===id);
+   const hasChildren=state.tasks.tasks.some(item=>item.parent_id===id);
+   if(!confirm(`과제 “${task.title}”을 삭제할까요? ${hasChildren?'하위 과제와 역할도 함께 삭제됩니다.':''}`))return true;
+   try{
+    await action(()=>api(`/projects/${pid()}/tasks/${id}`,'DELETE',{version:task.version,confirm_descendants:true}));
+    await refresh();
+   }catch{}
+   return true;
+  }
+  if(a==='add-role'){openModal({type:'role',title:'담당 역할 추가',taskId:id},x);return true;}
+  if(a==='edit-role'){
+   openModal({type:'role',title:'담당 역할 편집',data:state.tasks.roles.find(role=>role.id===id)},x);
+   return true;
+  }
+  if(a==='delete-role'){
+   if(!confirm('담당 역할을 삭제할까요?'))return true;
+   await action(()=>api(`/projects/${pid()}/roles/${id}`,'DELETE',{version:Number(x.dataset.version)}));
+   state.modal=null;
+   await refresh();
+   return true;
+  }
+  if(a==='comments'){
+   openModal({type:'comments',title:'과제 댓글',taskId:id},x);
+   await loadComments(id);
+   return true;
+  }
+  if(a==='history'){
+   openModal({type:'history',title:'변경 이력',taskId:id},x);
+   await loadHistory(id);
+   return true;
+  }
   return false;
  }
- return {myTasksView,nextDeadlineView,changeStatus,click};
+ return {tasksView,deadlineText,nextDeadlineView,modalContent,changeStatus,submit,click};
 }

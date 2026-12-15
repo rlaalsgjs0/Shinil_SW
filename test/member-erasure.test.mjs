@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {existsSync,unlinkSync} from 'node:fs';
 import {openDb,DB_SCHEMA_VERSION} from '../db.mjs';
 import {startTestApp} from './support/http.mjs';
-import {eraseMembers,eraseInactiveMembers} from '../member-cleanup.mjs';
+import {eraseMembers,eraseInactiveMembers} from '../server/member-cleanup.mjs';
 
 async function fixture(){
  const db=openDb(':memory:'),{request,close}=await startTestApp(db);

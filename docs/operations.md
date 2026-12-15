@@ -1,14 +1,36 @@
 # 배포와 운영
 
-## 환경변수와 로컬 DB
+## 환경변수
+
+### Node.js 앱
 
 | 환경변수 | 기본값 | 용도 |
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP 포트 |
-| `DB_PATH` | `./data/teamtime.sqlite` | SQLite DB 파일 경로. 첫 실행 시 테이블 자동 생성 |
-| `COOKIE_SECURE` | `0` | HTTPS 배포 시 `1`로 설정하여 세션 쿠키에 Secure 속성 적용 |
+| `DB_PATH` | `./data/teamtime.sqlite` | SQLite DB 파일 경로. 첫 실행 시 테이블을 생성합니다. |
+| `COOKIE_SECURE` | `0` | HTTPS 배포에서는 `1`로 설정해 세션 쿠키에 `Secure` 속성을 붙입니다. |
+| `TRUSTED_PROXY_IP` | 미설정 | 접속 IP 헤더를 신뢰할 프록시 주소. Compose가 Caddy 주소로 설정합니다. |
 
-환경변수는 선택 사항입니다. 개발용 예시 데이터는 자동 생성되지 않습니다. 데이터는 `data/` 아래에 저장되며 Git에서 제외됩니다. 새 DB가 필요하면 서버를 종료하고 다른 `DB_PATH`를 지정하세요. 기존 DB는 안전하게 백업한 뒤 교체하세요.
+로컬 개발 DB는 기본적으로 `data/`에 저장되며 Git에서 제외됩니다. 새 DB로 실행하려면 별도 `DB_PATH`를 지정하세요. 기존 DB를 교체하기 전에는 백업을 만드세요.
+
+### Docker Compose
+
+| 환경변수 | 기본값 | 용도 |
+| --- | --- | --- |
+| `TEAMTIME_DOMAIN` | 필수 | Caddy가 HTTPS를 제공할 도메인 |
+| `TEAMTIME_DB_FILE` | `teamtime.sqlite` | `/data` 볼륨에서 앱이 열 DB 파일 이름 |
+| `TEAMTIME_PROXY_SUBNET` | `172.29.48.0/24` | Compose 네트워크 서브넷 |
+| `TEAMTIME_DYNAMIC_RANGE` | `172.29.48.128/25` | 컨테이너 주소 자동 할당 범위 |
+| `TEAMTIME_PROXY_IP` | `172.29.48.2` | Caddy 고정 주소. 같은 서브넷의 자동 할당 범위 밖에 둡니다. |
+
+### 자동 백업
+
+| 환경변수 | 기본값 | 용도 |
+| --- | --- | --- |
+| `TEAMTIME_BACKUP_DIR` | 필수 | 앱 서버 밖의 쓰기 가능한 백업 마운트 경로 |
+| `TEAMTIME_BACKUP_ALERT_COMMAND` | 미설정 | 실패 알림을 받을 실행 파일의 절대 경로 |
+
+백업 서비스에는 실행 중인 앱과 같은 Compose 환경을 적용합니다. 원격 마운트와 systemd 설정은 아래 ‘매일 자동 백업’을 참고하세요.
 
 ## 단일 서버에서 HTTPS로 운영
 
@@ -21,9 +43,18 @@ export TEAMTIME_DOMAIN=teamtime.example.com
 docker compose up -d --build
 ```
 
-업데이트할 때는 먼저 아래 절차로 백업하고 같은 Compose 프로젝트 이름을 사용해 `docker compose up -d --build`를 실행합니다. `docker compose down -v`는 SQLite와 인증서 볼륨을 삭제합니다.
+`docker compose down -v`는 SQLite와 인증서 볼륨을 삭제합니다.
 
 앱의 `GET /healthz`는 DB 읽기가 가능할 때 200, 실패하면 503을 반환합니다. Compose는 앱 상태를 확인한 후 Caddy를 시작합니다. 배포 뒤에는 도메인의 `https://<도메인>/healthz`도 외부에서 확인합니다.
+
+## 업데이트와 롤백
+
+1. 업데이트 전에 현재 앱 버전과 `TEAMTIME_DB_FILE`을 기록하고, ‘백업과 복원’ 절차로 현재 DB의 스냅샷을 앱 서버 밖에 보관합니다.
+2. 같은 Compose 프로젝트 이름을 사용해 새 버전에서 `docker compose up -d --build`를 실행합니다. 앱 시작 시 필요한 DB 마이그레이션이 적용됩니다.
+3. 도메인의 `/healthz`를 확인한 뒤 기존 프로젝트를 열어 시간표와 회의가 표시되는지 확인합니다.
+4. 이전 앱 버전으로 돌아가야 하면 그 버전의 코드 또는 이미지를 사용합니다. **업데이트 전 백업**을 이전 버전의 복원 명령으로 별도 DB 파일에 복원한 후 `TEAMTIME_DB_FILE`을 해당 파일로 지정하고 앱을 다시 시작합니다. 이전 앱이 지원하는 스키마 버전의 DB가 필요합니다. 업데이트 이후의 변경을 조사할 수 있도록 전환 전 DB 파일도 보관합니다.
+
+## 운영 작업
 
 ### 마감 알림
 

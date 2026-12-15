@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calendarSegments, layoutCalendarEvents, renderCalendar, calendarTime, SCHEDULE_COLORS } from '../public/calendar.js';
-import { slotState as intervalState } from '../logic.mjs';
+import { slotState as intervalState } from '../public/shared/availability.js';
 const slotState = (data, member, date, start) => intervalState(data, member, date, start, start + 30);
 
 const empty = () => ({ schedules: [], exceptions: [], confirmations: [], meetings: [] });
