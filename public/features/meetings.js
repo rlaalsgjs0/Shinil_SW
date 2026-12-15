@@ -1,7 +1,28 @@
-import { addDays, minutes as min, slotState, weekday as day } from '../shared/availability.js';
-import { $, esc, week, dateNow, hm } from '../view.js';
+import { addDays, calendarWeek, minutes as min, slotState, weekday as day } from '../shared/availability.js';
+import { $, esc, week, dateNow, hm, createRequestId, meetingGroup } from '../view.js';
 
-export function createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,toast,openModal}){
+const meetingViews=[
+ {key:'upcoming',label:'예정',empty:'진행 중이거나 예정된 회의가 없습니다.'},
+ {key:'past',label:'지난 회의',empty:'지난 회의가 없습니다.'},
+ {key:'cancelled',label:'취소',empty:'취소된 회의가 없습니다.'},
+];
+
+export function createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,toast,openModal}){
+ document.addEventListener('keydown',e=>{
+  if(!e.target.matches('[data-action="heat-cell"]'))return;
+  const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
+  const step=steps[e.key];
+  if(!step)return;
+  e.preventDefault();
+  const current=Number(e.target.dataset.slot),next=current+step;
+  if(Math.abs(step)===1&&Math.floor(current/7)!==Math.floor(next/7))return;
+  const target=$(`[data-action="heat-cell"][data-slot="${next}"]`);
+  if(!target)return;
+  e.target.tabIndex=-1;
+  target.tabIndex=0;
+  state.heatSlot=next;
+  target.focus();
+ });
  function submissionProgress(){
   const period=availabilityPeriod(),members=activeMembers(),missing=members.filter(m=>!submitted(m.id,period));
   const remind=missing.some(m=>m.id!==mine());
@@ -15,7 +36,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    </div>
   </section>`;
  }
- function selectedChecks(){return `<div class="row"><button class="small ghost" data-action="select-all">전체 선택</button><button class="small ghost" data-action="select-none">전체 해제</button></div><div class="member-checks">${activeMembers().map(m=>`<label><input type="checkbox" class="member-select" value="${m.id}" ${state.selected.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div>`}
+ function selectedChecks(){return `<div class="row"><button type="button" class="small ghost" data-action="select-all">전체 선택</button><button type="button" class="small ghost" data-action="select-none">전체 해제</button></div><div class="member-checks">${activeMembers().map(m=>`<label><input type="checkbox" class="member-select" value="${m.id}" ${state.selected.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div>`}
  function meetingStatus(meeting){
   return meeting.status==='cancelled'?'취소됨':meeting.version>1?'변경됨':'확정';
  }
@@ -33,12 +54,33 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
  function meetingShareForm(meeting){
   return `<label>공유 문구<textarea readonly>${esc(meetingShareText(meeting))}</textarea></label>`;
  }
+ function nextMeetingView(){
+  const now=state.meetingViewRenderedAt=Date.now();
+  const next=state.meetings.map(meeting=>({meeting,group:meetingGroup(meeting,now)}))
+   .filter(({group})=>group==='ongoing'||group==='upcoming')
+   .sort((a,b)=>a.meeting.start_at.localeCompare(b.meeting.start_at))[0];
+  return `<section class="card"><h2>다음 회의</h2>${next?`
+   ${next.group==='ongoing'?'<span class="pill available">진행 중</span>':''}
+   <button class="link dashboard-item" data-action="open-meeting" data-id="${esc(next.meeting.id)}">
+    <strong>${esc(next.meeting.title)}</strong>
+    <span class="tiny">${esc(meetingTime(next.meeting))}</span>
+   </button>`:'<p class="muted">진행 중이거나 예정된 회의가 없습니다.</p>'}
+  </section>`;
+ }
  function meetingsView(){
-  const renderMeeting=meeting=>{
+  const now=state.meetingViewRenderedAt=Date.now();
+  const view=meetingViews.find(item=>item.key===state.meetingView)??meetingViews[0];
+  const meetings=state.meetings.map(meeting=>({meeting,group:meetingGroup(meeting,now)}))
+   .filter(({group})=>group===view.key||(view.key==='upcoming'&&group==='ongoing'))
+   .sort((a,b)=>view.key==='upcoming'
+    ?a.meeting.start_at.localeCompare(b.meeting.start_at)
+    :b.meeting.start_at.localeCompare(a.meeting.start_at));
+  const renderMeeting=({meeting,group})=>{
    const cancelled=meeting.status==='cancelled',key=esc(meeting.id);
    const owner=state.me.role==='owner';
+   const status=group==='ongoing'?'진행 중':meetingStatus(meeting);
    return `<article id="meeting-${key}" class="list-item meeting-item" tabindex="-1">
-    <div class="row between"><h3>${esc(meeting.title)}</h3><span class="pill ${cancelled?'unknown':'available'}">${meetingStatus(meeting)}</span></div>
+    <div class="row between"><h3>${esc(meeting.title)}</h3><span class="pill ${cancelled?'unknown':'available'}">${status}</span></div>
     <p>${esc(meetingTime(meeting))}</p>
     ${meeting.agenda?`<p class="meeting-agenda">${esc(meeting.agenda)}</p>`:''}
     <p class="muted tiny">${meeting.attendees.map(member).map(esc).join(', ')}</p>
@@ -50,20 +92,72 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    </article>`;
   };
   return `<section class="card flow-card meetings-card"><h2>회의 일정</h2>
-   ${state.meetings.length?`<p class="muted tiny">가져온 캘린더 일정은 자동 갱신되지 않습니다. 시간 변경 시 최신 파일을 다시 공유하고, 취소 시 개인 캘린더에서도 삭제해 주세요.</p>${state.meetings.map(renderMeeting).join('')}`:'확정된 회의가 없습니다.'}
+   <nav class="row" aria-label="회의 목록 보기">
+    ${meetingViews.map(({key,label})=>`<button type="button" class="small ${key===view.key?'':'ghost'}" data-action="meeting-view" data-view="${key}" aria-pressed="${key===view.key}">${label}</button>`).join('')}
+   </nav>
+   ${meetings.length?`<p class="muted tiny">가져온 캘린더 일정은 자동 갱신되지 않습니다. 시간 변경 시 최신 파일을 다시 공유하고, 취소 시 개인 캘린더에서도 삭제해 주세요.</p>${meetings.map(renderMeeting).join('')}`:`<p class="muted">${view.empty}</p>`}
   </section>`;
  }
- function focusMeeting(id){
+ async function focusMeeting(id){
+  const meeting=state.meetings.find(item=>item.id===id);
+  if(!meeting)return;
+  const group=meetingGroup(meeting);
+  const meetingView=group==='ongoing'?'upcoming':group;
+  if(state.tab!=='team'){
+   if(!await navigateCalendar({tab:'team',meetingView}))return;
+  }else{
+   state.meetingView=meetingView;
+   render();
+  }
   document.getElementById(`meeting-${id}`)?.focus();
  }
- function teamView(){const start=addDays(state.heatDate,-day(state.heatDate)),selected=state.selected;const prefs=state.prefs||{};
+ function teamView(){const start=calendarWeek(state.heatDate).startDate,selected=state.selected;const prefs=state.prefs||{};
   const defaults=availabilityPeriod(),active=requestedPeriod();
   const suggestedRange=state.recommend?.options;
   const startDate=suggestedRange?.startDate??active?.start_date??(prefs.startDate>=dateNow()?prefs.startDate:defaults.start_date);
   const endDate=suggestedRange?.endDate??active?.end_date??(prefs.endDate>=dateNow()?prefs.endDate:defaults.end_date);
-  return `${state.me.role==='owner'?submissionProgress():''}<section class="card"><h2>팀원 선택</h2>${selectedChecks()}<p class="muted tiny">선택한 팀원만 히트맵과 회의 추천에 포함됩니다. 추천 대상: <b>${selected.length?selected.map(member).map(esc).join(', '):'선택 없음'}</b></p></section><section class="card" style="margin-top:16px"><h2>회의 시간 추천</h2>${selected.length?'':`<div class="alert">추천할 팀원을 한 명 이상 선택하세요.</div>`}<form id="recommend-form"><div class="form-row"><label>조회 시작<input type="date" name="startDate" value="${esc(startDate)}" required></label><label>조회 종료<input type="date" name="endDate" value="${esc(endDate)}" required></label><label>회의 길이<select name="duration">${[30,60,90,120,150,180].map(n=>`<option value="${n}" ${Number(prefs.duration||60)===n?'selected':''}>${n}분</option>`).join('')}</select></label><label>추천 개수<input type="number" name="topN" min="1" max="20" value="${esc(prefs.topN||5)}"></label><label>검색 시작<input type="time" name="from" step="1800" value="${hm(prefs.from??540)}"></label><label>검색 종료<input type="time" name="to" step="1800" value="${hm((prefs.to??1320)%1440)}"></label><label>추천 방식<select name="mode"><option value="all" ${prefs.mode!=='max'?'selected':''}>전원 참석</option><option value="max" ${prefs.mode==='max'?'selected':''}>최대 인원 참석</option></select></label></div><h3>필수 참석자</h3><div class="member-checks">${selected.map(id=>`<label><input type="checkbox" class="required-select" value="${id}" ${state.required.includes(id)?'checked':''}>${esc(member(id))}</label>`).join('')}</div><div class="row"><label class="check"><input type="checkbox" name="weekends" ${(prefs.weekends??true)?'checked':''}>주말 포함</label><label class="check"><input type="checkbox" name="includeAvoid" ${prefs.includeAvoid?'checked':''}>기피 시간 포함</label><label class="check"><input type="checkbox" name="overlap" ${prefs.overlap?'checked':''}>겹치는 후보도 보기</label></div><button ${selected.length?'':'disabled'}>추천 찾기</button>${state.me.role==='owner'?'<button type="button" class="ghost" data-action="request-availability">이 기간 입력 요청</button>':''}</form>${recommendResults()}</section>${meetingsView()}<section class="card" style="margin-top:16px"><div class="row between"><h2>주간 시간표</h2><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div><div class="row tiny muted">가능 인원이 많을수록 진해집니다. <span class="legend"></span></div><div class="scroll"><div class="heat-grid"><div class="head">시간</div>${Array.from({length:7},(_,i)=>`<div class="head">${week[day(addDays(start,i))]} ${addDays(start,i).slice(5)}</div>`).join('')}${Array.from({length:26},(_,i)=>{const n=540+i*30;return `<div>${hm(n)}</div>${Array.from({length:7},(_,j)=>{const d=addDays(start,j),states=selected.map(id=>slotState(state.schedules,id,d,n,n+30)),ok=states.filter(x=>x==='available').length,unknown=states.filter(x=>x==='unknown').length;return `<div class="heat" style="--intensity:${selected.length?(0.08+ok/selected.length*.7).toFixed(2):0}" data-action="heat-cell" data-date="${d}" data-min="${n}">가능 ${ok} / 선택 ${selected.length}<br>미입력 ${unknown}</div>`}).join('')}`}).join('')}</div></div></section>`}
+  return `${state.me.role==='owner'?submissionProgress():''}
+   <section class="card flow-card">
+    <h2>회의 시간 추천</h2>
+    <form id="recommend-form">
+     <fieldset class="recommend-attendees">
+      <legend>참석 대상</legend>
+      ${selectedChecks()}
+      <p class="muted tiny">${selected.length}명 선택 · 팀 시간표에도 같은 대상을 표시합니다.</p>
+     </fieldset>
+     <div class="form-row">
+      <label>조회 시작<input type="date" name="startDate" value="${esc(startDate)}" required></label>
+      <label>조회 종료<input type="date" name="endDate" value="${esc(endDate)}" required></label>
+      <label>회의 길이<select name="duration">${[30,60,90,120,150,180].map(n=>`<option value="${n}" ${Number(prefs.duration||60)===n?'selected':''}>${n}분</option>`).join('')}</select></label>
+     </div>
+     <details id="recommend-advanced" class="recommend-advanced" ${state.recommendAdvancedOpen?'open':''}>
+      <summary>고급 조건</summary>
+      <div class="form-row">
+       <label>검색 시작<input type="time" name="from" step="1800" value="${hm(prefs.from??540)}"></label>
+       <label>검색 종료<input type="time" name="to" step="1800" value="${hm((prefs.to??1320)%1440)}"></label>
+       <label>추천 방식<select name="mode"><option value="all" ${prefs.mode!=='max'?'selected':''}>전원 참석</option><option value="max" ${prefs.mode==='max'?'selected':''}>최대 인원 참석</option></select></label>
+       <label>추천 개수<input type="number" name="topN" min="1" max="20" value="${esc(prefs.topN||5)}"></label>
+      </div>
+      ${selected.length?`<fieldset class="recommend-attendees">
+       <legend>필수 참석자</legend>
+       <div class="member-checks">${selected.map(id=>`<label><input type="checkbox" class="required-select" value="${id}" ${state.required.includes(id)?'checked':''}>${esc(member(id))}</label>`).join('')}</div>
+      </fieldset>`:''}
+      <div class="row">
+       <label class="check"><input type="checkbox" name="weekends" ${(prefs.weekends??true)?'checked':''}>주말 포함</label>
+       <label class="check"><input type="checkbox" name="includeAvoid" ${prefs.includeAvoid?'checked':''}>기피 시간 포함</label>
+       <label class="check"><input type="checkbox" name="overlap" ${prefs.overlap?'checked':''}>겹치는 후보도 보기</label>
+      </div>
+     </details>
+     ${selected.length?'':'<p class="alert">추천할 팀원을 한 명 이상 선택하세요.</p>'}
+     <div class="row">
+      <button type="submit" ${selected.length?'':'disabled'}>추천 찾기</button>
+      ${state.me.role==='owner'?'<button type="button" class="ghost" data-action="request-availability">이 기간 입력 요청</button>':''}
+     </div>
+    </form>
+    ${recommendResults()}
+   </section>${meetingsView()}<section class="card" style="margin-top:16px"><div class="row between"><h2>주간 시간표</h2><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div><div class="row tiny muted">가능 인원이 많을수록 진해집니다. <span class="legend"></span></div><p id="heat-keyboard" class="muted tiny">방향키로 시간을 이동하고 Enter로 상세 상태를 확인할 수 있습니다.</p><div class="scroll heat-scroll"><div class="heat-grid" role="group" aria-label="팀 시간표" aria-describedby="heat-keyboard"><div class="head">시간</div>${Array.from({length:7},(_,i)=>`<div class="head">${week[day(addDays(start,i))]} ${addDays(start,i).slice(5)}</div>`).join('')}${Array.from({length:26},(_,i)=>{const n=540+i*30;return `<div>${hm(n)}</div>${Array.from({length:7},(_,j)=>{const d=addDays(start,j),states=selected.map(id=>slotState(state.schedules,id,d,n,n+30)),ok=states.filter(x=>x==='available').length,unknown=states.filter(x=>x==='unknown').length;return `<button type="button" class="heat" style="--intensity:${selected.length?(0.08+ok/selected.length*.7).toFixed(2):0}" data-action="heat-cell" data-date="${d}" data-min="${n}" data-slot="${i*7+j}" tabindex="${(state.heatSlot??0)===i*7+j?0:-1}" aria-label="${d.slice(5)} ${week[day(d)]}요일 ${hm(n)}, ${selected.length}명 중 ${ok}명 가능, 미입력 ${unknown}명" aria-haspopup="dialog">가능 ${ok} / 선택 ${selected.length}<br>미입력 ${unknown}</button>`}).join('')}`}).join('')}</div></div></section>`}
  function recommendResults(){
-  if(!state.recommend)return state.recommendNeedsRefresh?'<p class="alert" role="status">가능 시간 제출 상태가 변경됐어요. 회의 시간을 다시 검색해 주세요.</p>':'';
+  if(!state.recommend)return state.recommendNeedsRefresh?'<p class="alert" role="status">팀 일정이 변경됐어요. 회의 시간을 다시 검색해 주세요.</p>':'';
   const {items,options,unknownMembers}=state.recommend;
   const canExtend=options.endDate<addDays(options.startDate,60);
   const canShorten=options.duration>30;
@@ -88,7 +182,8 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    </div>`}</section>`;
  }
  async function searchMeetings(body){
-  state.recommend=await action(()=>api(`/projects/${pid()}/recommend`,'POST',body));
+  const result=await action(()=>api(`/projects/${pid()}/recommend`,'POST',body));
+  state.recommend={...result,selected:[...body.selected]};
   state.recommendNeedsRefresh=false;
   state.prefs=body;
   state.recommendDraft=null;
@@ -97,14 +192,21 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
  }
  async function submit(form,data){
   if(form.id==='recommend-form'){const body={...data,selected:state.selected,required:state.required,duration:Number(data.duration),topN:Number(data.topN),from:min(data.from),to:data.to==='00:00'?1440:min(data.to),upcoming:true,weekends:!!data.weekends,includeAvoid:!!data.includeAvoid,overlap:!!data.overlap};await searchMeetings(body);return true}
-  if(form.id==='meeting-form'){form.dataset.requestId ||= crypto.randomUUID();const r=state.recommend.items[Number(form.dataset.index)];const attendees=[...form.querySelectorAll('input[name=attendee]:checked')].map(x=>x.value);const body={...state.recommend.options,selected:[...r.attending,...r.unavailable,...r.unknown],date:r.date,start:r.start,end:r.end,attendees,title:data.title,agenda:data.agenda,requestId:form.dataset.requestId};let meetingId;try{({id:meetingId}=await action(()=>api(`/projects/${pid()}/meetings`,'POST',body)));}
+  if(form.id==='meeting-form'){form.dataset.requestId ||= createRequestId();const r=state.recommend.items[Number(form.dataset.index)];const attendees=[...form.querySelectorAll('input[name=attendee]:checked')].map(x=>x.value);const body={...state.recommend.options,selected:[...r.attending,...r.unavailable,...r.unknown],date:r.date,start:r.start,end:r.end,attendees,title:data.title,agenda:data.agenda,requestId:form.dataset.requestId};let meetingId;try{({id:meetingId}=await action(()=>api(`/projects/${pid()}/meetings`,'POST',body)));}
   catch(error){
-   if(error.status===409){state.modal=null;await searchMeetings({...state.recommend.options,selected:state.selected});toast(error.message);}
-   else throw error;
+   if(error.status!==409)throw error;
+   const search={...state.recommend.options,selected:state.recommend.selected};
+   state.meetingDraft={title:data.title,agenda:data.agenda};
+   state.modal=null;
+   state.recommend=null;
+   state.recommendNeedsRefresh=true;
+   render();
+   await searchMeetings(search);
+   toast('일정이 바뀌어 다시 검색했어요. 새 시간을 선택하면 제목과 안건을 이어서 쓸 수 있어요.');
    return true;
   }
-  state.modal=null;state.recommend=null;await refresh();focusMeeting(meetingId);toast('회의를 확정했어요.');return true}
-  if(form.id==='meeting-edit-form'){const attendees=[...form.querySelectorAll('input[name=attendee]:checked')].map(x=>x.value);if(!attendees.length)throw Error('참석 대상자를 한 명 이상 선택하세요.');if(data.end==='00:00'&&min(data.start)>0)data.end='24:00';if(min(data.end)<=min(data.start))throw Error('종료 시각은 시작 시각 이후여야 합니다.');await action(()=>api(`/projects/${pid()}/meetings/${form.dataset.id}`,'PATCH',{...data,attendees,version:Number(form.dataset.version)}));state.modal=null;await refresh();focusMeeting(form.dataset.id);return true}
+  state.modal=null;state.recommend=null;state.meetingDraft=null;await refresh();await focusMeeting(meetingId);toast('회의를 확정했어요.');return true}
+  if(form.id==='meeting-edit-form'){const attendees=[...form.querySelectorAll('input[name=attendee]:checked')].map(x=>x.value);if(!attendees.length)throw Error('참석 대상자를 한 명 이상 선택하세요.');if(data.end==='00:00'&&min(data.start)>0)data.end='24:00';if(min(data.end)<=min(data.start))throw Error('종료 시각은 시작 시각 이후여야 합니다.');await action(()=>api(`/projects/${pid()}/meetings/${form.dataset.id}`,'PATCH',{...data,attendees,version:Number(form.dataset.version)}));state.modal=null;await refresh();await focusMeeting(form.dataset.id);return true}
  }
  async function click(a,x){
   if(['remind-availability','request-availability','request-result-availability'].includes(a)){
@@ -137,11 +239,19 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   }
   if(a==='select-all'){state.selected=activeMembers().map(x=>x.id);state.recommend=null;render();return true}
   if(a==='select-none'){state.selected=[];state.required=[];state.recommend=null;render();return true}
-  if(a==='heat-cell'){openModal({type:'heat',title:'시간별 팀원 상태',date:x.dataset.date,min:Number(x.dataset.min)});return true}
-  if(a==='calendar-meeting'){
-   state.tab='team';
+  if(a==='heat-cell'){
+   state.heatSlot=Number(x.dataset.slot);
+   openModal({type:'heat',title:'시간별 팀원 상태',date:x.dataset.date,min:Number(x.dataset.min)},x);
+   return true;
+  }
+  if(a==='meeting-view'){
+   state.meetingView=x.dataset.view;
    render();
-   focusMeeting(x.dataset.id);
+   $(`[data-action="meeting-view"][aria-pressed="true"]`)?.focus();
+   return true;
+  }
+  if(a==='calendar-meeting'||a==='open-meeting'){
+   await focusMeeting(x.dataset.id);
    return true;
   }
   if(a==='copy-meeting'){
@@ -151,16 +261,16 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     await navigator.clipboard.writeText(meetingShareText(meeting));
     toast('회의 정보를 복사했어요.');
    }catch{
-    openModal({type:'meeting-share',title:'회의 정보 복사',data:meeting});
+    openModal({type:'meeting-share',title:'회의 정보 복사',data:meeting},x);
     const field=document.querySelector('[role="dialog"] textarea');
     field?.focus();
     field?.select();
    }
    return true;
   }
-  if(a==='confirm-meeting'){openModal({type:'meeting',title:'회의 확정',index:Number(x.dataset.index)});return true}
-  if(a==='edit-meeting'){openModal({type:'meeting-edit',title:'회의 수정',data:state.meetings.find(m=>m.id===x.dataset.id)});return true}
-  if(a==='cancel-meeting'){if(!confirm('이 회의를 취소할까요? 참석자의 시간표에 추가된 회의 점유도 제거됩니다.'))return true;await action(()=>api(`/projects/${pid()}/meetings/${x.dataset.id}`,'PATCH',{version:Number(x.dataset.version),cancel:true}));await refresh();focusMeeting(x.dataset.id);return true}
+  if(a==='confirm-meeting'){openModal({type:'meeting',title:'회의 확정',index:Number(x.dataset.index)},x);return true}
+  if(a==='edit-meeting'){openModal({type:'meeting-edit',title:'회의 수정',data:state.meetings.find(m=>m.id===x.dataset.id)},x);return true}
+  if(a==='cancel-meeting'){if(!confirm('이 회의를 취소할까요? 참석자의 시간표에 추가된 회의 점유도 제거됩니다.'))return true;await action(()=>api(`/projects/${pid()}/meetings/${x.dataset.id}`,'PATCH',{version:Number(x.dataset.version),cancel:true}));await refresh();await focusMeeting(x.dataset.id);return true}
  }
- return {teamView,submissionProgress,meetingShareForm,submit,click};
+ return {teamView,submissionProgress,meetingShareForm,nextMeetingView,submit,click};
 }

@@ -1,9 +1,48 @@
-import { all, one, run, id, now, audit, notify, tx, mutateOnce } from './storage.mjs';
+import { createHash } from 'node:crypto';
+import { all, one, run, id, now, audit, notify, tx, mutateOnce, meetingsWithAttendees } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
 import { addDays, hasConfirmedPeriod, weekPeriod } from '../public/shared/availability.js';
 
-export function scheduleData(db,p){const meetings=all(db,"SELECT * FROM meetings WHERE project_id=? AND status='confirmed'",p).map(x=>({...x,attendees:all(db,'SELECT member_id FROM meeting_attendees WHERE meeting_id=?',x.id).map(a=>a.member_id)}));return {schedules:all(db,'SELECT * FROM schedules WHERE project_id=?',p),exceptions:all(db,'SELECT e.* FROM date_exceptions e JOIN members m ON m.id=e.member_id WHERE m.project_id=?',p),confirmations:all(db,'SELECT c.* FROM availability_confirmations c JOIN members m ON m.id=c.member_id WHERE m.project_id=?',p),meetings};}
+export function scheduleData(db,projectId,range,{ownId=null,submission=range}={}){
+  const {startDate,endDate}=range??{};
+  const previous=range?addDays(startDate,-1):null;
+  const schedules=all(db,`
+    SELECT * FROM schedules WHERE project_id=?
+    ${range?"AND (kind<>'date' OR date BETWEEN ? AND ? OR (date=? AND end_min>1440) OR member_id=?)":''}
+    ORDER BY rowid
+  `,projectId,...(range?[startDate,endDate,previous,ownId]:[]));
+  const exceptions=all(db,`
+    SELECT e.* FROM date_exceptions e JOIN members m ON m.id=e.member_id WHERE m.project_id=?
+    ${range?'AND (e.date BETWEEN ? AND ? OR e.member_id=?)':''}
+  `,projectId,...(range?[previous,endDate,ownId]:[]));
+  const confirmations=all(db,`
+    SELECT c.* FROM availability_confirmations c JOIN members m ON m.id=c.member_id WHERE m.project_id=?
+    ${range?'AND ((c.start_date<=? AND c.end_date>=?) OR (c.start_date<=? AND c.end_date>=?) OR c.member_id=?)':''}
+    ORDER BY c.rowid
+  `,projectId,...(range?[endDate,startDate,submission.endDate,submission.startDate,ownId]:[]));
+  return {schedules,exceptions,confirmations,meetings:meetingsWithAttendees(db,projectId,{confirmedOnly:true,range})};
+}
+
+function queryRange(query,startKey,endKey){
+  const startDate=query.get(startKey),endDate=query.get(endKey);
+  if(startDate===null&&endDate===null)return undefined;
+  if(!dateOK(startDate)||!dateOK(endDate)||endDate<startDate||
+     (Date.parse(endDate)-Date.parse(startDate))/86400000>90){
+    fail(400,'조회 기간은 1~91일로 설정하세요.');
+  }
+  return {startDate,endDate};
+}
+
+export function availabilityRevision({schedules,exceptions,confirmations,meetings}){
+  const rows=[
+    schedules.map(s=>[s.member_id,s.kind,s.day,s.date,s.start_min,s.end_min,s.status]),
+    exceptions.map(e=>[e.member_id,e.date]),
+    confirmations.map(c=>[c.member_id,c.start_date,c.end_date]),
+    meetings.map(m=>[m.start_at,m.end_at,[...m.attendees].sort()]),
+  ];
+  return createHash('sha256').update(JSON.stringify(rows.map(group=>group.map(row=>JSON.stringify(row)).sort()))).digest('hex');
+}
 function validateSchedule(b){const kind=b.kind;if(!['weekly','date','sleep','avoid'].includes(kind))fail(400,'일정 종류가 올바르지 않습니다.');const start=int(b.start_min,0,1439,'시작 시간'),end=int(b.end_min,1,2880,'종료 시간');if(end<=start||end-start>1440)fail(400,'종료 시간은 시작 시간 이후여야 합니다.');const day=kind==='date'?null:int(b.day,0,6,'요일');const date=kind==='date'?required(b.date,'날짜'):null;if(date&&!dateOK(date))fail(400,'날짜가 올바르지 않습니다.');const status=kind==='sleep'?'unavailable':kind==='avoid'?'avoid':b.status;if(!['available','unavailable','avoid'].includes(status))fail(400,'시간 상태가 올바르지 않습니다.');return {kind,start,end,day,date,status,title:String(b.title||'').slice(0,100),color:/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#64748b',share:b.share_title?1:0};}
 function validateScheduleList(b){
  if(b.kind==='date'||b.days===undefined)return [validateSchedule(b)];
@@ -46,8 +85,22 @@ function cancelConfirmations(db,memberId,start,end){
   return {cancelled_days:cancelled.size};
 }
 
-export function handleSchedules({db, res, method, suffix, projectId, m, p, b}){
-  if(method==='GET'&&suffix==='schedules'){const data=scheduleData(db,projectId);data.schedules=data.schedules.map(s=>s.member_id===m.id||s.share_title?s:{...s,title:''});return json(res,200,data);}
+export function handleSchedules({db, res, method, suffix, projectId, m, p, b, query}){
+  if(method==='GET'&&suffix==='schedules'){
+    const range=queryRange(query,'start_date','end_date');
+    const recommendation=queryRange(query,'recommend_start','recommend_end');
+    const ownId=query.get('include_own')==='1'?m.id:null;
+    const today=new Date().toLocaleDateString('en-CA',{timeZone:p.timezone});
+    const requested=range?one(db,'SELECT start_date,end_date FROM availability_requests WHERE project_id=? AND end_date>=?',projectId,today):null;
+    const period=requested??weekPeriod(today);
+    const submission={startDate:period.start_date,endDate:period.end_date};
+    const data=scheduleData(db,projectId,range,{ownId,submission});
+    const revision=availabilityRevision(data);
+    data.schedules=data.schedules.map(s=>s.member_id===m.id||s.share_title?s:{...s,title:''});
+    if(!recommendation)return json(res,200,{...data,revision});
+    const recommendRevision=availabilityRevision(scheduleData(db,projectId,recommendation));
+    return json(res,200,{...data,revision,recommendRevision});
+  }
   if(method==='POST'&&suffix==='schedules'){
    return mutateOnce(db,res,`schedule:${m.id}`,b.requestId,201,()=>{
     const ids=validateScheduleList(b).map(s=>insertSchedule(db,projectId,m.id,s,b.preserve_weekly===true));
@@ -96,7 +149,14 @@ export function handleSchedules({db, res, method, suffix, projectId, m, p, b}){
   }
   if(method==='POST'&&suffix==='exceptions'){if(!dateOK(b.date))fail(400,'날짜가 올바르지 않습니다.');run(db,'INSERT OR IGNORE INTO date_exceptions VALUES (?,?)',m.id,b.date);return json(res,200,{ok:true});}
   if(method==='POST'&&suffix==='schedules/copy-week'){if(!dateOK(b.targetStart))fail(400,'대상 주 시작일이 올바르지 않습니다.');const target=b.targetStart,source=addDays(target,-7);if(new Date(`${target}T12:00:00Z`).getUTCDay()!==1)fail(400,'월요일을 선택하세요.');let count=0;tx(db,()=>{for(let i=0;i<7;i++){const from=addDays(source,i),to=addDays(target,i),rows=all(db,"SELECT * FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,from);run(db,"DELETE FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,to);run(db,'DELETE FROM date_exceptions WHERE member_id=? AND date=?',m.id,to);if(one(db,'SELECT 1 FROM date_exceptions WHERE member_id=? AND date=?',m.id,from))run(db,'INSERT OR IGNORE INTO date_exceptions VALUES (?,?)',m.id,to);for(const s of rows){run(db,'INSERT INTO schedules VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id(),projectId,m.id,'date',null,to,s.start_min,s.end_min,s.status,s.title,s.color,s.share_title,1,now());count++;}}audit(db,projectId,m.id,'schedule',m.id,'week_copied',`${source} → ${target}`);});return json(res,200,{count});}
-  if(method==='DELETE'&&suffix.startsWith('exceptions/')){run(db,'DELETE FROM date_exceptions WHERE member_id=? AND date=?',m.id,suffix.split('/')[1]);run(db,"DELETE FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,suffix.split('/')[1]);return json(res,200,{ok:true});}
+  if(method==='DELETE'&&suffix.startsWith('exceptions/')){
+    const date=suffix.split('/')[1];
+    tx(db,()=>{
+      run(db,'DELETE FROM date_exceptions WHERE member_id=? AND date=?',m.id,date);
+      run(db,"DELETE FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,date);
+    });
+    return json(res,200,{ok:true});
+  }
   if(suffix==='confirmations'&&['POST','DELETE'].includes(method)){
     const {start_date:start,end_date:end}=b;
     if(!dateOK(start)||!dateOK(end)||start>end||end>addDays(start,90))fail(400,'확인 기간을 1~91일로 입력하세요.');

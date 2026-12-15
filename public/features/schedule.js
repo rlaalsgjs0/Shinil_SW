@@ -1,8 +1,8 @@
-import { addDays, minutes as min, slotState, weekday as day } from '../shared/availability.js';
+import { addDays, calendarWeek, minutes as min, slotState, weekday as day } from '../shared/availability.js';
 import { renderCalendar, SCHEDULE_COLORS, calendarTime } from '../calendar.js';
-import { $, esc, week, dateNow, hm, label } from '../view.js';
+import { $, esc, week, dateNow, hm, label, createRequestId } from '../view.js';
 
-export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted}){
+export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,navigateCalendar,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted}){
  function scheduleForm(s={}){
   const kind=s.kind||'weekly',start=hm(s.start_min??540),end=hm((s.end_min??600)%1440);
   const selectedDays=s.days||[s.day??day(state.mobileDay)],isDate=kind==='date',fixedStatus=['sleep','avoid'].includes(kind);
@@ -100,7 +100,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   </section>`;
  }
  function mineView(){
-  const my=state.schedules.schedules.filter(s=>s.member_id===mine()),date=state.mobileDay,start=addDays(date,-((day(date)+6)%7));
+  const my=state.schedules.schedules.filter(s=>s.member_id===mine()),date=state.mobileDay,start=calendarWeek(date,1).startDate;
   const calendarOptions={data:state.schedules,memberId:mine(),getStatus:(date,minute)=>scheduleStatus(mine(),date,minute),selectionMode:state.scheduleSelectionMode,selectedScheduleIds:new Set(Object.keys(state.selectedSchedules)),selectionBusy:state.scheduleDeleting};
   return `${state.joinRecoveryCode?`<details class="card flow-card">
    <summary>다른 기기에서도 접속하려면 복구 코드를 보관하세요</summary>
@@ -124,14 +124,14 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   </form>`;
  }
  let dragStart=null,suppressSlotClickUntil=0;
- document.addEventListener('pointerdown',e=>{const slot=e.target.closest('.calendar-hour');if(slot&&!state.scheduleSelectionMode&&e.pointerType==='mouse'&&e.button===0)dragStart={date:slot.dataset.date,min:Number(slot.dataset.min)}});
+ document.addEventListener('pointerdown',e=>{const slot=e.target.closest('.calendar-hour');if(slot&&!state.scheduleSelectionMode&&e.pointerType==='mouse'&&e.button===0)dragStart={slot,date:slot.dataset.date,min:Number(slot.dataset.min)}});
  document.addEventListener('pointercancel',()=>{dragStart=null});
- document.addEventListener('pointerup',e=>{if(!dragStart)return;const start=dragStart;dragStart=null;const slot=document.elementFromPoint(e.clientX,e.clientY)?.closest('.calendar-hour');if(slot&&slot.dataset.date===start.date&&Number(slot.dataset.min)!==start.min){const a=Math.min(start.min,Number(slot.dataset.min)),b=Math.max(start.min,Number(slot.dataset.min))+60;suppressSlotClickUntil=Date.now()+500;openModal({type:'schedule',title:'시간 등록',data:{kind:'date',date:start.date,start_min:a,end_min:b,status:'unavailable'}})}});
+ document.addEventListener('pointerup',e=>{if(!dragStart)return;const start=dragStart;dragStart=null;const slot=document.elementFromPoint(e.clientX,e.clientY)?.closest('.calendar-hour');if(slot&&slot.dataset.date===start.date&&Number(slot.dataset.min)!==start.min){const a=Math.min(start.min,Number(slot.dataset.min)),b=Math.max(start.min,Number(slot.dataset.min))+60;suppressSlotClickUntil=Date.now()+500;openModal({type:'schedule',title:'시간 등록',data:{kind:'date',date:start.date,start_min:a,end_min:b,status:'unavailable'}},start.slot)}});
  async function submit(form,data){
   if(form.id==='quick-busy-form'){
    const start=min(data.start),end=min(data.end);
    if(start===end)throw Error('시작과 종료를 서로 다른 시간으로 선택하세요.');
-   form.dataset.requestId ||= crypto.randomUUID();
+   form.dataset.requestId ||= createRequestId();
    await action(()=>api(`/projects/${pid()}/schedules`,'POST',{
     kind:'date',date:data.date,start_min:start,end_min:end<start?end+1440:end,
     status:'unavailable',title:'막힌 시간',color:SCHEDULE_COLORS.unavailable,
@@ -145,7 +145,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    const days=[...form.querySelectorAll('input[name=days]:checked')].map(x=>Number(x.value));
    if(data.kind!=='date'&&!days.length)throw Error('반복할 요일을 한 개 이상 선택하세요.');
    const status=data.kind==='sleep'?'unavailable':data.kind==='avoid'?'avoid':data.status;
-   form.dataset.requestId ||= crypto.randomUUID();
+   form.dataset.requestId ||= createRequestId();
    const body={kind:data.kind,days,date:data.kind==='date'?data.date:null,start_min:from,end_min:to,status,title:data.title,color:SCHEDULE_COLORS[status],share_title:!!data.share_title,requestId:form.dataset.requestId};
    if(form.dataset.id){const old=state.schedules.schedules.find(x=>x.id===form.dataset.id);await action(()=>api(`/projects/${pid()}/schedules/${old.id}`,'PATCH',{...body,version:old.version,preserve_weekly:old.kind!=='date'}))}
    else await action(()=>api(`/projects/${pid()}/schedules`,'POST',{...body,preserve_weekly:!data.replace_weekly}));
@@ -157,7 +157,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    const key=`${data.start_date}:${data.end_date}`;
    if(form.dataset.cancelRange!==key){
     form.dataset.cancelRange=key;
-    form.dataset.requestId=crypto.randomUUID();
+    form.dataset.requestId=createRequestId();
    }
    const {cancelled_days:days}=await action(()=>api(`/projects/${pid()}/confirmations`,'DELETE',{
     ...data,requestId:form.dataset.requestId,
@@ -171,17 +171,17 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   if(form.id==='exception-form'){await action(()=>api(`/projects/${pid()}/exceptions`,'POST',data));await refresh();return true}
  }
  async function click(a,x){
-  if(a==='open-availability'){state.tab='mine';state.mobileDay=availabilityPeriod().start_date;render();return true}
-  if(a==='availability-day'){state.mobileDay=x.dataset.date;render();return true}
+  if(a==='open-availability'){await navigateCalendar({tab:'mine',mobileDay:availabilityPeriod().start_date});return true}
+  if(a==='availability-day'){await navigateCalendar({mobileDay:x.dataset.date});return true}
   if(a==='schedule-details'){$('#schedule-details')?.scrollIntoView();return true}
   if(a==='quick-busy'){
-   openModal({type:'quick-busy',title:'막힌 시간 추가',date:x.dataset.date});
+   openModal({type:'quick-busy',title:'막힌 시간 추가',date:x.dataset.date},x);
    return true;
   }
-  if(a==='pick-slot'){if(state.scheduleSelectionMode||Date.now()<suppressSlotClickUntil)return true;const n=Number(x.dataset.min);openModal({type:'schedule',title:'시간 등록',data:{kind:'date',date:x.dataset.date,start_min:n,end_min:n+Number(x.dataset.step||60),status:'unavailable'}});return true}
-  if(a==='add-schedule'){if(state.scheduleSelectionMode||state.scheduleDeleting)return true;openModal({type:'schedule',title:'일정 등록'});return true}
-  if(a==='schedule-navigate'){state.mobileDay=addDays(state.mobileDay,Number(x.dataset.offset));render();return true}
-  if(a==='schedule-today'){state.mobileDay=dateNow();render();return true}
+  if(a==='pick-slot'){if(state.scheduleSelectionMode||Date.now()<suppressSlotClickUntil)return true;const n=Number(x.dataset.min);openModal({type:'schedule',title:'시간 등록',data:{kind:'date',date:x.dataset.date,start_min:n,end_min:n+Number(x.dataset.step||60),status:'unavailable'}},x);return true}
+  if(a==='add-schedule'){if(state.scheduleSelectionMode||state.scheduleDeleting)return true;openModal({type:'schedule',title:'일정 등록'},x);return true}
+  if(a==='schedule-navigate'){await navigateCalendar({mobileDay:addDays(state.mobileDay,Number(x.dataset.offset))});return true}
+  if(a==='schedule-today'){await navigateCalendar({mobileDay:dateNow()});return true}
   if(a==='schedule-days'){for(const input of x.closest('form').querySelectorAll('input[name=days]'))input.checked=x.dataset.mode==='all'||(x.dataset.mode==='weekdays'&&Number(input.value)>0&&Number(input.value)<6);return true}
   if(a==='toggle-schedule-selection'){
    if(state.scheduleDeleting)return true;
@@ -199,7 +199,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    const schedules=items.map(item=>state.schedules.schedules.find(s=>s.id===item.id)).filter(Boolean);
    const details=schedules.map(s=>`• ${s.title||({'sleep':'취침','avoid':'기피'}[s.kind]||'이름 없음')} · ${s.kind==='date'?s.date:week[s.day]+'요일 매주 반복'} · ${hm(s.start_min)}~${s.end_min===1440?'24:00':hm(s.end_min%1440)}${s.end_min>1440?' (다음 날)':''}`).join('\n');
    if(!confirm(`선택한 일정 ${items.length}개를 삭제할까요?\n\n${details}\n\n반복 일정은 해당 요일의 모든 주에서 삭제됩니다. 날짜 예외와 빈 시간 확인 범위는 유지됩니다.`))return true;
-   state.scheduleDeleteRequest ||= {items,requestId:crypto.randomUUID()};state.scheduleDeleting=true;render();
+   state.scheduleDeleteRequest ||= {items,requestId:createRequestId()};state.scheduleDeleting=true;render();
    try{
     const result=await action(()=>api(`/projects/${pid()}/schedules/bulk-delete`,'POST',state.scheduleDeleteRequest));
     state.schedules.schedules=state.schedules.schedules.filter(s=>!state.selectedSchedules[s.id]);state.selectedSchedules={};state.scheduleDeleteRequest=null;state.scheduleSelectionMode=false;
@@ -210,7 +210,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    }finally{state.scheduleDeleting=false;render()}
    return true;
   }
-  if(a==='edit-schedule'){if(state.scheduleSelectionMode){toggleScheduleSelection(x.dataset.id);return true}openModal({type:'schedule',title:'일정 수정',data:state.schedules.schedules.find(s=>s.id===x.dataset.id)});return true}
+  if(a==='edit-schedule'){if(state.scheduleSelectionMode){toggleScheduleSelection(x.dataset.id);return true}openModal({type:'schedule',title:'일정 수정',data:state.schedules.schedules.find(s=>s.id===x.dataset.id)},x);return true}
   if(a==='delete-schedule'){if(!confirm('이 일정을 삭제할까요?'))return true;await action(()=>api(`/projects/${pid()}/schedules/${x.dataset.id}`,'DELETE',{version:Number(x.dataset.version)}));state.modal=null;await refresh();return true}
   if(a==='delete-exception'){if(!confirm('날짜 예외와 해당 날짜 일정을 삭제할까요?'))return true;await action(()=>api(`/projects/${pid()}/exceptions/${x.dataset.date}`,'DELETE',{}));await refresh();return true}
  }

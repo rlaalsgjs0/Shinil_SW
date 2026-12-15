@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openDb} from '../db.mjs';
 import {startTestApp} from './support/http.mjs';
-import {addDays,slotState as intervalState} from '../logic.mjs';
+import {addDays,recommend,slotState as intervalState} from '../logic.mjs';
 const slotState=(data,member,date,start)=>intervalState(data,member,date,start,start+30);
 
 test('여러 요일을 원자적으로 저장·수정하고 다른 세션에서 조회하며 재시도 중복을 방지',async()=>{
@@ -42,6 +42,41 @@ test('여러 요일을 원자적으로 저장·수정하고 다른 세션에서 
   const moved=await request(path+'/'+edited.data.ids[1],'PATCH',{days:[4],version:1},member.cookie);assert.equal(moved.status,200);
   data=(await request(path,'GET',undefined,owner.cookie)).data;
   assert.equal(slotState(data,memberId,'2026-10-13',570),'unknown');assert.equal(slotState(data,memberId,'2026-10-15',570),'available');
+ }finally{await close();db.close()}
+});
+
+test('날짜 예외와 해당 날짜의 본인 일정을 함께 삭제하고 실패 시 모두 복원한다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const owner=await request('/projects','POST',{name:'날짜 예외 삭제',nickname:'방장'});
+  const member=await request('/join','POST',{code:owner.data.inviteCode,nickname:'조원'});
+  const project=`/projects/${owner.data.projectId}`;
+  const schedules=`${project}/schedules`;
+  const date='2026-10-12',otherDate=addDays(date,1);
+  const exception=`${project}/exceptions/${date}`;
+  const body={kind:'date',date,start_min:540,end_min:600,status:'unavailable'};
+  const mine=await request(schedules,'POST',body,member.cookie);
+  const second=await request(schedules,'POST',{...body,start_min:600,end_min:660},member.cookie);
+  const theirSchedule=await request(schedules,'POST',body,owner.cookie);
+  const anotherDay=await request(schedules,'POST',{...body,date:otherDate},member.cookie);
+  for(const result of [mine,second,theirSchedule,anotherDay])assert.equal(result.status,201);
+  const memberId=(await request('/me','GET',undefined,member.cookie)).data.id;
+  const getSchedules=async()=>(await request(schedules,'GET',undefined,member.cookie)).data;
+  const before=await getSchedules();
+  assert.ok(before.exceptions.some(e=>e.member_id===memberId&&e.date===date));
+
+  db.exec(`CREATE TEMP TRIGGER fail_schedule_delete BEFORE DELETE ON schedules
+   BEGIN SELECT RAISE(ABORT,'test schedule deletion failure'); END;`);
+  assert.equal((await request(exception,'DELETE',{},member.cookie)).status,500);
+  assert.deepEqual(await getSchedules(),before);
+  db.exec('DROP TRIGGER fail_schedule_delete');
+
+  assert.equal((await request(exception,'DELETE',{},member.cookie)).status,200);
+  const after=await getSchedules();
+  assert.deepEqual(after.exceptions,before.exceptions.filter(e=>e.member_id!==memberId||e.date!==date));
+  assert.deepEqual(after.schedules,before.schedules.filter(s=>s.id!==mine.data.id&&s.id!==second.data.id));
+  assert.equal((await request(exception,'DELETE',{},member.cookie)).status,200);
+  assert.deepEqual(await getSchedules(),after);
  }finally{await close();db.close()}
 });
 
@@ -183,5 +218,67 @@ test('겹친 제출 중 선택한 날짜만 취소하고 일정·확정 회의·
   const final=(await request(path+'/schedules','GET',undefined,owner.cookie)).data;
   assert.ok(final.confirmations.every(entry=>entry.member_id!==memberId));
   assert.equal(final.confirmations.filter(entry=>entry.member_id===ownerId).length,1);
+ }finally{await close();db.close()}
+});
+
+test('기간 조회는 자정 경계와 기존 추천 결과를 보존하고 개인 일정 관리에는 전체 본인 일정을 포함한다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const owner=await request('/projects','POST',{name:'기간 조회',nickname:'방장'});
+  const teammate=await request('/join','POST',{code:owner.data.inviteCode,nickname:'조원'});
+  const projectId=owner.data.projectId;
+  const root=`/projects/${projectId}`,path=root+'/schedules';
+  const ownerId=(await request('/me','GET',undefined,owner.cookie)).data.id;
+  const teammateId=(await request('/me','GET',undefined,teammate.cookie)).data.id;
+  const start='2026-12-14',end=addDays(start,1),previous=addDays(start,-1);
+  async function add(session,body){
+   const response=await request(path,'POST',body,session.cookie);
+   assert.equal(response.status,201);
+   return response.data.id;
+  }
+  const dated={kind:'date',date:previous,start_min:1380,end_min:1500,status:'unavailable'};
+  const overnight=await add(teammate,dated);
+  const irrelevantPrevious=await add(teammate,{...dated,start_min:660,end_min:720,preserve_weekly:true});
+  const remote=await add(teammate,{...dated,date:'2026-03-01'});
+  const ownRemote=await add(owner,{...dated,date:'2026-03-01'});
+  const recurring=await add(teammate,{kind:'weekly',day:0,start_min:1380,end_min:1560,status:'unavailable'});
+  for(const session of [owner,teammate]){
+   assert.equal((await request(root+'/confirmations','POST',{start_date:previous,end_date:end},session.cookie)).status,201);
+  }
+  const insertMeeting=db.prepare('INSERT INTO meetings VALUES (?,?,?,?,?,?,?,?,?,?)');
+  const insertAttendee=db.prepare('INSERT INTO meeting_attendees VALUES (?,?)');
+  for(const [id,from,to] of [
+   ['past',previous+'T21:00:00',start+'T00:00:00'],
+   ['crossing',previous+'T23:30:00',start+'T00:30:00'],
+   ['future',addDays(end,1)+'T09:00:00',addDays(end,1)+'T10:00:00'],
+  ]){
+   insertMeeting.run(id,projectId,id,'',from,to,'confirmed',1,ownerId,'today');
+   insertAttendee.run(id,ownerId);
+  }
+  const query=`?start_date=${start}&end_date=${end}`;
+  const full=(await request(path,'GET',undefined,owner.cookie)).data;
+  const scoped=(await request(path+query,'GET',undefined,owner.cookie)).data;
+  assert.deepEqual(scoped.schedules.map(s=>s.id),[overnight,recurring]);
+  assert.deepEqual(scoped.meetings.map(m=>m.id),['crossing']);
+  assert.ok(scoped.exceptions.some(e=>e.member_id===teammateId&&e.date===previous));
+  assert.ok(full.schedules.some(s=>s.id===remote));
+  assert.ok(full.schedules.some(s=>s.id===irrelevantPrevious));
+  const mine=(await request(path+query+'&include_own=1','GET',undefined,owner.cookie)).data;
+  assert.ok(mine.schedules.some(s=>s.id===ownRemote));
+  assert.equal(mine.schedules.some(s=>s.id===remote),false);
+  for(const id of [ownerId,teammateId]){
+   for(const date of [start,end]){
+    for(let time=0;time<1440;time+=30){
+     assert.equal(slotState(scoped,id,date,time),slotState(full,id,date,time));
+    }
+   }
+  }
+  const options={startDate:start,endDate:end,selected:[ownerId,teammateId],required:[],duration:30,from:0,to:180,topN:6,mode:'all',weekends:true};
+  const result=await request(root+'/recommend','POST',options,owner.cookie);
+  assert.equal(result.status,200);
+  assert.deepEqual(result.data.items,recommend(full,options.selected,options));
+  const compare=await request(path+query+`&recommend_start=${start}&recommend_end=${end}`,'GET',undefined,owner.cookie);
+  assert.equal(compare.data.recommendRevision,result.data.revision);
+  assert.equal((await request(path+`?start_date=${start}`,'GET',undefined,owner.cookie)).status,400);
  }finally{await close();db.close()}
 });

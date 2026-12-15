@@ -1,6 +1,10 @@
 export const isoDate = d => new Date(d).toISOString().slice(0,10);
 export const addDays = (date,n) => isoDate(new Date(`${date}T12:00:00Z`).getTime()+n*86400000);
 export const weekday = date => new Date(`${date}T12:00:00Z`).getUTCDay();
+export function calendarWeek(date,firstDay=0){
+  const startDate=addDays(date,-((weekday(date)-firstDay+7)%7));
+  return {startDate,endDate:addDays(startDate,6)};
+}
 export const minutes = time => { const [h,m]=String(time).split(':').map(Number); return h*60+m; };
 export const hhmm = n => n===1440?'24:00':`${String(Math.floor(n/60)%24).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 export function weekPeriod(today){

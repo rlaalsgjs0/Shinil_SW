@@ -8,7 +8,7 @@ import { handleProjects } from './server/projects.mjs';
 import { handleSchedules } from './server/schedules.mjs';
 import { handleTasks } from './server/tasks.mjs';
 import { handleMeetings } from './server/meetings.mjs';
-import { handleActivity } from './server/activity.mjs';
+import { generateDueReminders, handleActivity } from './server/activity.mjs';
 import { fail, json, readBody } from './server/http.mjs';
 import { one } from './server/storage.mjs';
 
@@ -25,9 +25,9 @@ function servePublic(path,res){
   return res.end(data);
 }
 
-export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_IP}={}){
+export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_IP,dueReminderIntervalMs=60_000}={}){
   const rate=createRateLimiter(trustedProxyIp);
-  return http.createServer(async(req,res)=>{
+  const server=http.createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost'),path=url.pathname,method=req.method;
       if(method==='GET'&&path==='/healthz'){
@@ -50,7 +50,7 @@ export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_
       const m=needMember(db,req,projectId);
       const p=one(db,'SELECT * FROM projects WHERE id=?',projectId);
       if(!p)fail(404,'프로젝트를 찾을 수 없습니다.');
-      const context={db,res,method,projectId,suffix,m,p,b};
+      const context={db,res,method,projectId,suffix,m,p,b,query:url.searchParams};
       for(const handler of projectHandlers)if(handler(context))return;
       fail(404,'요청을 찾을 수 없습니다.');
     }catch(error){
@@ -59,6 +59,17 @@ export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_
       if(status===500)console.error(error);
     }
   });
+  let reminderTimer;
+  function runDueReminders(){
+    try{generateDueReminders(db);}
+    catch(error){console.error('마감 알림 생성에 실패했습니다.',error);}
+  }
+  server.on('listening',()=>{
+    runDueReminders();
+    reminderTimer=setInterval(runDueReminders,dueReminderIntervalMs).unref();
+  });
+  server.on('close',()=>clearInterval(reminderTimer));
+  return server;
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){

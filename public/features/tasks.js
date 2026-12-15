@@ -39,11 +39,25 @@ export function organizeMyRoles(tasks,roles,memberId,today){
 }
 
 export function createTaskFeature(state,{mine,render,api,action,pid,refresh,save}){
+ function nextDeadlineView(){
+  const today=dateNow(),groups=organizeMyRoles(state.tasks.tasks,state.tasks.roles,mine(),today);
+  const next=groups.overdue[0]??groups.dated[0];
+  if(!next)return '<section class="card"><h2>내 마감</h2><p class="muted">마감일이 있는 미완료 역할이 없습니다.</p></section>';
+  const {role,task}=next;
+  const status=task.due_date<today?'기한 초과':task.due_date===today?'오늘 마감':'마감 예정';
+  return `<section class="card"><h2>내 마감</h2>
+   <span class="pill ${task.due_date<today?'late':'review'}">${status}</span>
+   <button class="link dashboard-item" data-action="show-task-view" data-view="mine" data-role-id="${esc(role.id)}">
+    <strong>${esc(task.title)}${role.description?` · ${esc(role.description)}`:''}</strong>
+    <span class="tiny">마감 ${esc(task.due_date)}</span>
+   </button>
+  </section>`;
+ }
  function myTasksView(){
   const today=dateNow(),groups=organizeMyRoles(state.tasks.tasks,state.tasks.roles,mine(),today);
   const section=(title,items)=>items.length?`<section class="card my-task-group"><h3>${title}</h3><ul>${items.map(({role,task,path})=>{
    const name=role.description||'담당 역할';
-   return `<li class="list-item my-task-item">
+  return `<li class="list-item my-task-item" id="my-role-${esc(role.id)}" tabindex="-1">
     <div><p class="muted tiny">${path.map(esc).join(' › ')}</p><h4>${esc(name)}</h4>
     <p class="tiny">${task.due_date?`마감 ${esc(task.due_date)}${task.due_date===today&&role.status!=='done'?' · 오늘 마감':''}`:'마감일 없음'}</p></div>
     <label>역할 상태${roleStatusControl(role,`${task.title} · ${name}`)}</label>
@@ -58,12 +72,13 @@ export function createTaskFeature(state,{mine,render,api,action,pid,refresh,save
    ${state.showCompletedRoles?section('완료한 역할',groups.done):''}
   </section>`;
  }
- function showTaskView(view){
+ function showTaskView(view,roleId){
   state.tab='tasks';
   state.taskView=view;
   state.modal=null;
   render();
-  $(view==='mine'?'#my-tasks-heading':'#task-tree-heading')?.focus();
+  const roleItem=roleId&&document.getElementById(`my-role-${roleId}`);
+  (roleItem||$(view==='mine'?'#my-tasks-heading':'#task-tree-heading'))?.focus();
  }
  async function changeStatus(select){
   const roleId=select.dataset.id;
@@ -86,7 +101,7 @@ export function createTaskFeature(state,{mine,render,api,action,pid,refresh,save
   }
  }
  function click(action,button){
-  if(action==='show-task-view'){showTaskView(button.dataset.view);return true;}
+  if(action==='show-task-view'){showTaskView(button.dataset.view,button.dataset.roleId);return true;}
   if(action==='toggle-completed-roles'){
    state.showCompletedRoles=!state.showCompletedRoles;
    render();
@@ -95,5 +110,5 @@ export function createTaskFeature(state,{mine,render,api,action,pid,refresh,save
   }
   return false;
  }
- return {myTasksView,changeStatus,click};
+ return {myTasksView,nextDeadlineView,changeStatus,click};
 }
