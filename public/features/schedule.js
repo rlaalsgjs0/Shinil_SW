@@ -107,7 +107,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    <p>복구 코드는 본인만 사용해 주세요. 페이지를 새로고침하면 다시 표시되지 않습니다.</p>
    <div class="recovery"><code>${esc(state.joinRecoveryCode)}</code></div>
    <button class="ghost" data-copy="${esc(state.joinRecoveryCode)}">개인 복구 코드 복사</button>
-  </details>`:''}${availabilityView(my)}<div class="schedule-layout" id="schedule-details"><section class="card schedule-sidebar"><h2>시간 입력</h2>${scheduleForm()}<hr><h3>등록한 일정</h3><div class="list">${scheduleList(my)}</div></section>
+  </details>`:''}${availabilityView(my)}<div class="schedule-layout" id="schedule-details"><section class="card schedule-sidebar"><h2 tabindex="-1" id="schedule-input-heading">시간 입력</h2>${scheduleForm()}<hr><h3>등록한 일정</h3><div class="list">${scheduleList(my)}</div></section>
   <div class="stack schedule-main"><section class="card"><div class="row between"><h2>내 시간표</h2><button class="small" data-action="add-schedule" ${state.scheduleSelectionMode?'disabled':''}>일정 추가</button></div><p class="muted tiny">00:00~24:00 전체를 1시간 눈금으로 보여 줍니다. 일정 막대를 누르면 수정할 수 있고, 빈 시간은 클릭하거나 같은 날에서 드래그해 등록할 수 있습니다.</p>
   ${scheduleSelectionControls()}<div class="calendar-legend"><span><i class="available"></i>가능</span><span><i class="unavailable"></i>불가능·취침</span><span><i class="avoid"></i>기피</span><span><i class="unknown"></i>미입력</span></div>
   <div class="calendar-desktop"><div class="row between calendar-controls"><div class="row"><button class="small ghost" data-action="schedule-navigate" data-offset="-7">이전 주</button><button class="small ghost" data-action="schedule-today">오늘</button><button class="small ghost" data-action="schedule-navigate" data-offset="7">다음 주</button></div><label>기준 날짜<input id="personal-week" type="date" value="${date}"></label></div>${renderCalendar({...calendarOptions,dates:Array.from({length:7},(_,i)=>addDays(start,i))})}</div>
@@ -173,7 +173,10 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
  async function click(a,x){
   if(a==='open-availability'){await navigateCalendar({tab:'mine',mobileDay:availabilityPeriod().start_date});return true}
   if(a==='availability-day'){await navigateCalendar({mobileDay:x.dataset.date});return true}
-  if(a==='schedule-details'){$('#schedule-details')?.scrollIntoView();return true}
+  if(a==='schedule-details'){
+   $('#schedule-input-heading')?.focus();
+   return true;
+  }
   if(a==='quick-busy'){
    openModal({type:'quick-busy',title:'막힌 시간 추가',date:x.dataset.date},x);
    return true;

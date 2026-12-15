@@ -24,7 +24,22 @@ function canPoll(){
 function toast(text){$('#toast').innerHTML=`<div>${esc(text)}</div>`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').innerHTML='',4500)}
 function save(text,error=false){state.save=text;const x=$('#save-status');if(x){x.textContent=text;x.className=`save-status${error?' error':''}`}}
 async function api(path,method='GET',body){const opts={method,credentials:'same-origin',headers:{}};if(body!==undefined){opts.headers['content-type']='application/json';opts.body=JSON.stringify(body)}let r;try{r=await fetch(API_BASE+path,opts)}catch{throw Error('네트워크 연결에 실패했습니다. 다시 시도하세요.')}let data;try{data=await r.json()}catch{throw Error('서버 응답을 읽지 못했습니다. 다시 시도하세요.')}if(!r.ok)throw Object.assign(Error(data.error||'요청에 실패했습니다.'),{status:r.status,data});return data}
-async function action(fn){pendingActions++;save('저장 중…');try{const x=await fn();save('저장 완료');return x}catch(e){save('저장 실패 · 다시 시도하세요',true);toast(e.message);e.reported=true;throw e}finally{pendingActions--}}
+async function action(fn,{pending='저장 중…',success='저장 완료',failure='저장 실패 · 다시 시도하세요',notifyError=true}={}){
+ pendingActions++;
+ save(pending);
+ try{
+  const result=await fn();
+  save(success);
+  return result;
+ }catch(error){
+  save(failure,true);
+  if(notifyError){
+   toast(error.message);
+   error.reported=true;
+  }
+  throw error;
+ }finally{pendingActions--;}
+}
 const pid=()=>state.me?.project_id;
 function calendarSchedulePath(projectId,view){
  const {tab,mobileDay,heatDate,recommend}=view;
@@ -85,7 +100,7 @@ async function navigatePage(changes,{record=true}={}){
  loadVersion++;
  Object.assign(state,changes);
  if(record)recordView();
- render();
+ render({focusPage:true});
  if(changed){
   pendingActions++;
   try{await load({viewOnly:true});}
@@ -105,7 +120,7 @@ async function navigateCalendar(changes,{record=true}={}){
   Object.assign(state,changes,{schedules},Object.fromEntries(resources.map((key,index)=>[key,values[index]])));
   if(state.recommend===next.recommend)checkRecommendation(schedules);
   if(record&&changes.tab)recordView();
-  render();
+  render({focusPage:Boolean(changes.tab)});
   return true;
  }catch(error){
   if(version===loadVersion){render();toast(error.message);}
@@ -142,7 +157,7 @@ async function load({background=false,viewOnly=false}={}){
   meetingGroup(meeting,state.meetingViewRenderedAt)!==meetingGroup(meeting,now));
  if(background&&!meetingGroupChanged&&(!schedules||!state.recommend||state.recommend.revision===schedules.recommendRevision)&&Object.entries(snapshot).every(([key,value])=>JSON.stringify(state[key])===JSON.stringify(value)))return;
  if(state.me?.id!==me.id||state.project?.id!==p){
-  Object.assign(state,{selectionInitialized:false,selected:[],required:[],recommend:null,recommendNeedsRefresh:false,meetingDraft:null,modal:null,invite:null,recommendDraft:null,recommendAdvancedOpen:false,taskView:'all',meetingView:'upcoming',showCompletedRoles:false});
+  Object.assign(state,{selectionInitialized:false,selected:[],required:[],recommend:null,recommendError:null,recommendNeedsRefresh:false,meetingDraft:null,modal:null,invite:null,recommendDraft:null,recommendAdvancedOpen:false,taskView:'all',meetingView:'upcoming',showCompletedRoles:false});
  }
  const priorProject=state.project?.id;
  Object.assign(state,snapshot);
@@ -166,11 +181,14 @@ async function load({background=false,viewOnly=false}={}){
 const member=id=>{const m=state.project?.members.find(x=>x.id===id);return m?m.nickname:'미배정'};
 const mine=()=>state.me?.id;
 const activeMembers=()=>state.project.members.filter(x=>x.active);
-function nav(){const links=[['dashboard','대시보드'],['mine','내 시간표'],['team','팀 시간표'],['tasks','과제·역할'],['progress','진행 현황'],['settings','설정']];return links.map(([key,title])=>`<button data-tab="${key}" class="${state.tab===key?'active':''}">${title}</button>`).join('')}
-function render(){const app=$('#app'),heatScroll=app.querySelector('.heat-scroll')?.scrollLeft,calendarScroll=[...app.querySelectorAll('.calendar-scroll')].map(el=>({top:el.scrollTop,left:el.scrollLeft}));if(!state.me||inviteCode()){
+function nav(){const links=[['dashboard','대시보드'],['mine','내 시간표'],['team','팀 시간표'],['tasks','과제·역할'],['progress','진행 현황'],['settings','설정']];return links.map(([key,title])=>`<button data-tab="${key}" class="${state.tab===key?'active':''}" ${state.tab===key?'aria-current="page"':''}>${title}</button>`).join('')}
+function render({focusPage=false}={}){
+ const pageHadFocus=document.activeElement?.id==='page-title';
+ if(DEMO_MODE)$('#demo-banner').inert=Boolean(state.modal);
+ const app=$('#app'),heatScroll=app.querySelector('.heat-scroll')?.scrollLeft,calendarScroll=[...app.querySelectorAll('.calendar-scroll')].map(el=>({top:el.scrollTop,left:el.scrollLeft}));if(!state.me||inviteCode()){
  app.innerHTML=DEMO_MODE?'<div class="auth"><section class="card"><h2>시연 다시 열기</h2><p>이 브라우저에서 시연 세션을 확인할 수 없습니다. 미리보기 주소를 새 탭에서 열거나 시연을 다시 시작해 주세요.</p><a class="button-link" href="/demo">시연 다시 시작</a></section></div>':authView();
  return;
-}app.innerHTML=`<div class="app-shell" ${state.modal?'inert':''}><aside class="sidebar"><div><div class="brand">${esc(APP_NAME)}</div><div class="project-name">${esc(state.project?.name||'')}</div></div><nav class="nav">${nav()}</nav><div class="side-foot">${esc(state.me.nickname)} · ${state.me.role==='owner'?'방장':'조원'}<br><button class="link" data-action="logout" style="color:#cbdcfb">로그아웃</button></div></aside><main class="main"><header class="page"><h1>${({dashboard:'대시보드',mine:'내 시간표',team:'팀 시간표와 회의',tasks:'과제와 역할',progress:'진행 현황',settings:'프로젝트 설정'})[state.tab]}</h1><span id="save-status" class="save-status">${esc(state.save)}</span></header>${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}</main></div><nav class="bottom-nav" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;if(state.recommendDraft){
+}app.innerHTML=`<div class="app-shell" ${state.modal?'inert':''}><aside class="sidebar"><div><div class="brand">${esc(APP_NAME)}</div><div class="project-name">${esc(state.project?.name||'')}</div></div><nav class="nav">${nav()}</nav><div class="side-foot">${esc(state.me.nickname)} · ${state.me.role==='owner'?'방장':'조원'}<br><button class="link" data-action="logout" style="color:#cbdcfb">로그아웃</button></div></aside><main class="main"><header class="page"><h1 id="page-title" tabindex="-1">${({dashboard:'대시보드',mine:'내 시간표',team:'팀 시간표와 회의',tasks:'과제와 역할',progress:'진행 현황',settings:'프로젝트 설정'})[state.tab]}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span></header>${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}</main></div><nav class="bottom-nav" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;if(state.recommendDraft){
  const form=app.querySelector('#recommend-form');
  if(form)for(const [name,value] of Object.entries(state.recommendDraft)){
   const input=form.elements.namedItem(name);
@@ -182,6 +200,7 @@ app.querySelectorAll('.calendar-scroll').forEach((el,i)=>{if(calendarScroll[i]){
  const heat=app.querySelector('.heat-scroll');
  if(heat&&heatScroll!==undefined)heat.scrollLeft=heatScroll;
  if(state.modal)$('#modal-title')?.focus();
+ else if(focusPage||pageHadFocus)$('#page-title')?.focus({preventScroll:!focusPage});
 }
 function progressBar(value){return value===null?'<span class="muted">등록된 과제 없음</span>':`<div class="row"><b>${Math.round(value*100)}%</b><div class="progress" style="flex:1"><span style="width:${Math.round(value*100)}%"></span></div></div>`}
 function deadlines(){const today=dateNow();return state.tasks.tasks.filter(t=>t.due_date&&t.status!=='done'&&!state.tasks.tasks.some(x=>x.parent_id===t.id)).map(t=>({...t,days:Math.round((new Date(`${t.due_date}T12:00Z`)-new Date(`${today}T12:00Z`))/86400000)}))}
@@ -191,7 +210,10 @@ function accountSettingsView(){
  const candidates=activeMembers().filter(member=>member.id!==mine());
  return `<section class="card"><h2>계정과 권한</h2>
   <p class="muted tiny">새 기기에서 접속할 때 개인 복구 코드를 사용합니다.</p>
-  <button type="button" class="ghost" data-action="rotate-recovery">복구 코드 재발급</button>
+  <div class="row">
+   <button type="button" class="ghost" data-action="rotate-recovery">복구 코드 재발급</button>
+   ${DEMO_MODE?'':'<button type="button" class="ghost mobile-logout" data-action="logout">로그아웃</button>'}
+  </div>
   ${state.me.role==='owner'?`<h3>방장 권한 위임</h3>${candidates.length?`
    <form id="ownership-form" data-version="${state.project.version}">
     <label>새 방장<select name="member_id" required>
