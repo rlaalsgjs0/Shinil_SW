@@ -13,20 +13,22 @@ import { fail, json, readBody } from './server/http.mjs';
 import { one } from './server/storage.mjs';
 
 const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings,handleActivity];
-const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','shared/availability.js','view.js','features/schedule.js','features/meetings.js','features/tasks.js']);
+const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','shared/availability.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','demo.html','demo.js','navigation.js','shared/meeting-recommendation.js']);
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
 
 function servePublic(path,res){
   if(path.startsWith('/api/'))fail(404,'요청을 찾을 수 없습니다.');
-  const file=path==='/'?'index.html':path.slice(1);
+  const file=path==='/'?'index.html':path==='/demo'?'demo.html':path.slice(1);
   if(!publicFiles.has(file))fail(404,'파일을 찾을 수 없습니다.');
   const data=readFileSync(new URL(`./public/${file}`,import.meta.url));
   res.writeHead(200,{'content-type':contentTypes[extname(file)],'cache-control':'no-cache'});
   return res.end(data);
 }
 
-export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_IP,dueReminderIntervalMs=60_000}={}){
+export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_IP,dueReminderIntervalMs=60_000,betaCode=process.env.TEAMTIME_BETA_CODE,requireBetaCode=process.env.TEAMTIME_REQUIRE_BETA_CODE==='1'}={}){
   const rate=createRateLimiter(trustedProxyIp);
+  const betaEnabled=requireBetaCode||Boolean(betaCode);
+  const projectAccess={required:betaEnabled,code:betaCode};
   const server=http.createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost'),path=url.pathname,method=req.method;
@@ -43,7 +45,7 @@ export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_
         if(origin&&new URL(origin).host!==req.headers.host)fail(403,'요청 출처를 확인할 수 없습니다.');
       }
       const b=await readBody(req);
-      if(handleAccess({db,req,res,path,method,b,rate}))return;
+      if(handleAccess({db,req,res,path,method,b,rate,projectAccess}))return;
       const projectMatch=path.match(/^\/api\/projects\/([^/]+)(?:\/(.*))?$/);
       if(!projectMatch)return servePublic(path,res);
       const [,projectId,suffix='']=projectMatch;

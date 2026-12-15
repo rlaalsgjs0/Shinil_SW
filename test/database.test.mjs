@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -174,4 +174,61 @@ test('버전 1을 올릴 때 프로젝트와 멤버를 유지하고 초대·복�
     if(db?.isOpen)db.close();
     rmSync(directory, { recursive:true, force:true });
   }
+});
+
+test('복원 사본에 멤버 삭제를 재적용하고 예전 세션은 폐기할 수 있다',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'teamtime-restore-erasures-'));
+ const source=join(directory,'source.sqlite'),output=join(directory,'restored.sqlite');
+ const manifest=join(directory,'erasures.json');
+ const db=openDb(source);
+ try{
+  db.exec(`
+    INSERT INTO projects(id,name,invite_hash,created_at) VALUES ('p','팀','hash','today');
+    INSERT INTO members(id,project_id,nickname,role,recovery_hash,created_at) VALUES
+      ('owner','p','방장','owner','owner-hash','today'),('left','p','조원','member','member-hash','today');
+    INSERT INTO sessions VALUES ('old-session','owner','2099-01-01');
+    INSERT INTO schedules VALUES ('owner-schedule','p','owner','weekly',1,NULL,540,600,'available','수업','#112233',0,1,'today');
+    INSERT INTO schedules VALUES ('erased-schedule','p','left','weekly',1,NULL,540,600,'available','개인 일정','#112233',0,1,'today');
+    INSERT INTO meetings(id,project_id,title,start_at,end_at,created_by,updated_at)
+      VALUES ('meeting','p','회의','2026-12-15T10:00:00','2026-12-15T11:00:00','owner','today');
+    INSERT INTO meeting_attendees VALUES ('meeting','owner'),('meeting','left');
+  `);
+  writeFileSync(manifest,JSON.stringify([{project_id:'p',member_ids:['left','already-gone']}]));
+  const result=cli('restore',source,output,'--erasures',manifest,'--revoke-sessions');
+  assert.equal(result.status,0,result.stderr);
+  const restored=openDb(output);
+  try{
+   assert.equal(restored.prepare('SELECT name FROM projects').get().name,'팀');
+   assert.equal(restored.prepare('SELECT id FROM schedules').get().id,'owner-schedule');
+   assert.equal(restored.prepare('SELECT title,status FROM meetings').get().status,'confirmed');
+   assert.equal(restored.prepare('SELECT member_id FROM meeting_attendees').get().member_id,'owner');
+   assert.equal(restored.prepare("SELECT id FROM members WHERE id='left'").get(),undefined);
+   assert.equal(restored.prepare('SELECT token_hash FROM sessions').get(),undefined);
+  }finally{restored.close();}
+  assert.ok(db.prepare("SELECT id FROM members WHERE id='left'").get());
+  assert.ok(db.prepare('SELECT token_hash FROM sessions').get());
+ }finally{
+  db.close();
+  rmSync(directory,{recursive:true,force:true});
+ }
+});
+
+test('백업 최신성 점검은 미완료 파일을 제외하고 오래된 백업을 보고한다',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'teamtime-backup-freshness-'));
+ const check=fileURLToPath(new URL('../scripts/check-backup.mjs',import.meta.url));
+ const stamp=offset=>new Date(Date.now()-offset).toISOString().replace(/:(?=\d)|\.\d{3}/g,'');
+ const run=()=>spawnSync(process.execPath,[check],{
+  encoding:'utf8',env:{...process.env,TEAMTIME_BACKUP_DIR:directory,TEAMTIME_BACKUP_MAX_AGE_HOURS:'26',TEAMTIME_BACKUP_ALERT_COMMAND:''},
+ });
+ try{
+  writeFileSync(join(directory,'.teamtime-unfinished'),'partial');
+  writeFileSync(join(directory,`teamtime-${stamp(48*3_600_000)}.sqlite`),'sample');
+  const stale=run();
+  assert.equal(stale.status,1);
+  assert.match(stale.stderr,/older than/);
+  writeFileSync(join(directory,`teamtime-${stamp(3_600_000)}.sqlite`),'sample');
+  const fresh=run();
+  assert.equal(fresh.status,0,fresh.stderr);
+  assert.match(fresh.stdout,/Last completed backup/);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

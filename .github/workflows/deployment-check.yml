@@ -30,6 +30,7 @@ jobs:
         env:
           TEAMTIME_PUBLIC_URL: ${{ vars.TEAMTIME_PUBLIC_URL }}
           STAGING_URL: ${{ vars.TEAMTIME_STAGING_URL }}
+          TEAMTIME_STAGING_BETA_CODE: ${{ secrets.TEAMTIME_STAGING_BETA_CODE }}
           WRITE_TEST: ${{ inputs.write_test }}
         run: |
           if [ "$WRITE_TEST" = true ]; then

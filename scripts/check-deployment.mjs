@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import { addDays } from '../public/shared/availability.js';
 
 const [address, mode, ...extra] = process.argv.slice(2);
 const writeTest = mode === '--write-test';
@@ -70,10 +71,15 @@ async function checkReadOnly(base) {
 
 async function checkWriteFlow(base) {
   const name = `배포 검사 ${randomUUID().slice(0, 8)}`;
+  const policy=await readJson(await request(base,'팀 생성 정책','/api/service'),'팀 생성 정책');
+  const betaCode=process.env.TEAMTIME_STAGING_BETA_CODE;
+  if(policy.creation==='closed'||(policy.creation==='beta'&&!betaCode)){
+    throw new Error('스테이징 팀 생성을 허용하고 TEAMTIME_STAGING_BETA_CODE를 설정하세요.');
+  }
   const created = await request(base, '프로젝트 생성', '/api/projects', {
-    status: 201, method: 'POST', body: { name, nickname: '검사 방장', requestId: randomUUID() },
+    status: 201, method: 'POST', body: { name, nickname: '검사 방장', requestId: randomUUID(), beta_code:betaCode },
   });
-  sessionCookie(created, base, '프로젝트 생성');
+  const ownerCookie=sessionCookie(created, base, '프로젝트 생성');
   const project = await readJson(created, '프로젝트 생성');
   if (!project?.projectId || !project?.inviteCode) throw new Error('프로젝트 생성 실패: 참여에 필요한 정보가 없습니다.');
   const projectPath = `/api/projects/${encodeURIComponent(project.projectId)}`;
@@ -88,7 +94,7 @@ async function checkWriteFlow(base) {
     throw new Error('조원 세션 확인 실패: 참여한 프로젝트 또는 권한이 다릅니다.');
   }
 
-  const date = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+  const date=addDays(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'}),1);
   const path = projectPath + '/schedules';
   const saved = await request(base, '일정 저장', path, {
     status: 201, method: 'POST', cookie, body: {
@@ -103,6 +109,37 @@ async function checkWriteFlow(base) {
     throw new Error('일정 재조회 실패: 저장한 조원 일정이 응답에 없습니다.');
   }
   console.log('초대 참여, 일정 저장 및 재조회 통과');
+
+  const owner=await readJson(await request(base,'방장 확인','/api/me',{cookie:ownerCookie}),'방장 확인');
+  const period={start_date:date,end_date:date};
+  await (await request(base,'시간 제출 요청',projectPath+'/availability/remind',{
+    method:'POST',body:period,cookie:ownerCookie,
+  })).body?.cancel();
+  for(const session of [ownerCookie,cookie]){
+    await (await request(base,'가능 시간 제출',projectPath+'/confirmations',{
+      status:201,method:'POST',body:period,cookie:session,
+    })).body?.cancel();
+  }
+  const selected=[owner.id,participant.id];
+  const options={selected,startDate:date,endDate:date,duration:60,from:540,to:660,weekends:true};
+  const recommendations=await readJson(await request(base,'회의 추천',projectPath+'/recommend',{
+    method:'POST',body:options,cookie:ownerCookie,
+  }),'회의 추천');
+  const candidate=recommendations.items?.find(item=>item.start==='10:00'&&item.attending.length===2);
+  if(!candidate)throw new Error('회의 추천 실패: 두 사람이 가능한 후보가 없습니다.');
+  const meeting=await readJson(await request(base,'회의 확정',projectPath+'/meetings',{
+    status:201,method:'POST',cookie:ownerCookie,body:{
+      ...options,date,start:candidate.start,end:candidate.end,attendees:selected,title:name,requestId:randomUUID(),
+    },
+  }),'회의 확정');
+  if(!meeting.id)throw new Error('회의 확정 실패: 회의 ID가 없습니다.');
+  const file=await request(base,'캘린더 다운로드',`${projectPath}/meetings/${encodeURIComponent(meeting.id)}/calendar.ics`,{cookie});
+  if(!/^text\/calendar\b/i.test(file.headers.get('content-type')??'')||
+    !((await file.text()).includes(`SUMMARY:${name}`))){
+    throw new Error('캘린더 다운로드 실패: 확정한 회의가 파일에 없습니다.');
+  }
+  console.log('시간 제출 요청, 조원 제출, 회의 추천·확정, 캘린더 다운로드 통과');
+
 }
 
 try {

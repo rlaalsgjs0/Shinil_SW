@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>팀타임 데모</title>
+ <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+ <main class="demo-page">
+  <header class="row between demo-header"><h1>팀타임 데모</h1><a href="/">팀타임으로 돌아가기</a></header>
+  <section class="card">
+   <h2>가상 발표팀의 회의 시간을 정해 보세요</h2>
+   <p>가상 팀원 두 명과 함께 체험합니다. 여기서 바꾼 일정은 브라우저에만 표시됩니다.</p>
+   <form id="demo-form">
+    <div class="form-row">
+     <label>나의 막힌 시간<select name="busy">
+      <option value="">없음</option><option value="540">09:00–10:00</option>
+      <option value="600">10:00–11:00</option><option value="660">11:00–12:00</option>
+     </select></label>
+     <label>회의 길이<select name="duration"><option value="30">30분</option><option value="60" selected>60분</option></select></label>
+    </div>
+    <button>회의 시간 추천</button>
+   </form>
+  </section>
+  <section class="card"><h2>가상 팀 시간표</h2><p id="demo-date"></p><ul id="demo-schedules"></ul></section>
+  <section class="card" id="demo-results" aria-live="polite" hidden></section>
+ </main>
+ <script type="module" src="/demo.js"></script>
+</body>
+</html>

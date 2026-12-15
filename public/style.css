@@ -90,3 +90,12 @@
 
 .heat { border-radius: 0; font-weight: 400; }
 .heat:focus-visible { outline: 2px solid #174f9d; outline-offset: -2px; }
+
+.demo-entry, .demo-header { margin-bottom: 16px; }
+.demo-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.demo-entry h2, .demo-entry p, .demo-header h1 { margin: 0; }
+.demo-entry p { margin-top: 6px; }
+.button-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 9px; background: #244bc0; color: white; font-weight: 700; text-decoration: none; }
+.demo-page { margin: 24px auto; max-width: 660px; padding: 0 16px; }
+.demo-page > .card { margin-bottom: 16px; }
+.demo-page li + li { margin-top: 6px; }

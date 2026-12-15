@@ -1,0 +1,10 @@
+[Unit]
+Description=Check freshness of the latest completed Teamtime backup
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/teamtime
+EnvironmentFile=/etc/teamtime/backup.env
+ExecStart=/usr/bin/env node /opt/teamtime/scripts/check-backup.mjs

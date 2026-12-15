@@ -1,19 +1,20 @@
 import { calendarWeek, hasConfirmedPeriod, slotState, weekPeriod } from './shared/availability.js';
 import { APP_NAME } from './config.js';
-import { $, esc, priorityText, dateNow, hm, week, fmt, label, createRequestId, meetingGroup } from './view.js';
+import { viewFromHash, viewHash } from './navigation.js';
+import { $, esc, priorityText, dateNow, hm, week, fmt, label, meetingGroup } from './view.js';
+import { createAccessFeature, inviteCode } from './features/access.js';
 import { createScheduleFeature } from './features/schedule.js';
 import { createMeetingFeature } from './features/meetings.js';
 import { createTaskFeature } from './features/tasks.js';
 document.title=APP_NAME;
-const inviteCode=()=>new URLSearchParams(location.hash.slice(1)).get('invite')||'';
 const requestedPeriod=()=>{
  const request=state.project?.availability_request;
  return request?.end_date>=dateNow()?request:null;
 };
 const availabilityPeriod=()=>requestedPeriod()||weekPeriod(dateNow());
 const submitted=(id,period=availabilityPeriod())=>hasConfirmedPeriod(state.schedules.confirmations,id,period);
-const state={me:null,project:null,tab:'dashboard',taskView:'all',meetingView:'upcoming',showCompletedRoles:false,schedules:null,tasks:null,meetings:null,notifications:null,prefs:{},selected:[],required:[],selectionInitialized:false,heatDate:dateNow(),mobileDay:dateNow(),recommend:null,recommendNeedsRefresh:false,meetingDraft:null,createResult:null,modal:null,save:'',scheduleSelectionMode:false,selectedSchedules:{},scheduleDeleting:false,scheduleDeleteRequest:null,collapsed:new Set(),filter:{}};
-let toastTimer, invitePreview, loadVersion=0, polling=false, pendingActions=0;
+const state={me:null,project:null,creation:'closed',tab:'dashboard',taskView:'all',meetingView:'upcoming',showCompletedRoles:false,schedules:null,tasks:null,meetings:null,notifications:null,prefs:{},selected:[],required:[],selectionInitialized:false,heatDate:dateNow(),mobileDay:dateNow(),recommend:null,recommendNeedsRefresh:false,meetingDraft:null,createResult:null,modal:null,save:'',scheduleSelectionMode:false,selectedSchedules:{},scheduleDeleting:false,scheduleDeleteRequest:null,collapsed:new Set(),filter:{}};
+let toastTimer, loadVersion=0, polling=false, pendingActions=0;
 const editedForms=new WeakSet();
 function canPoll(){
  return !document.hidden&&state.me&&!inviteCode()&&!state.modal&&!state.scheduleDeleting&&!pendingActions&&
@@ -43,15 +44,67 @@ function checkRecommendation(schedules){
   state.recommendNeedsRefresh=true;
  }
 }
-async function navigateCalendar(changes){
+const backgroundResources={
+ dashboard:['schedules','tasks','meetings','notifications'],
+ mine:['schedules'],
+ team:['schedules','meetings','prefs'],
+ tasks:['tasks'],
+ progress:['tasks'],
+ settings:[],
+};
+const resourcePaths={tasks:'/tasks',meetings:'/meetings',notifications:'/notifications',prefs:'/preferences'};
+
+function recordView(overrides={},replace=false){
+ const hash=viewHash({...state,...overrides});
+ if(location.hash===hash)return;
+ if(replace)history.replaceState(null,'',hash);
+ else history.pushState(null,'',hash);
+}
+async function applyLocation(){
+ if(inviteCode()){loadVersion++;await loadInvite();return;}
+ if(!state.me){render();return;}
+ const route=viewFromHash(location.hash)||{tab:'dashboard'};
+ const {meetingId,projectId,...changes}=route;
+ if(meetingId&&projectId!==pid()){
+  await navigatePage({tab:'dashboard',modal:null},{record:false});
+  toast('다른 프로젝트의 회의 링크입니다. 해당 팀 계정으로 접속해 주세요.');
+  return;
+ }
+ if(changes.tab==='mine'||changes.tab==='team'){
+  if(changes.tab==='mine'&&state.tab!=='mine'&&requestedPeriod())changes.mobileDay=requestedPeriod().start_date;
+  if(!await navigateCalendar({...changes,modal:null},{record:false}))return;
+ }else{
+  await navigatePage({...changes,modal:null},{record:false});
+ }
+ if(meetingId&&!await meetingFeature.focusMeeting(meetingId,{record:false})){
+  toast('이 프로젝트에서 해당 회의를 찾을 수 없어요.');
+ }
+}
+async function navigatePage(changes,{record=true}={}){
+ const changed=state.tab!==changes.tab;
+ loadVersion++;
+ Object.assign(state,changes);
+ if(record)recordView();
+ render();
+ if(changed){
+  pendingActions++;
+  try{await load({viewOnly:true});}
+  finally{pendingActions--;}
+ }
+}
+async function navigateCalendar(changes,{record=true}={}){
  const version=++loadVersion;
  const next={...state,...changes};
  pendingActions++;
  try{
-  const schedules=await api(calendarSchedulePath(pid(),next));
+  const root=`/projects/${pid()}`;
+  const scheduled=api(calendarSchedulePath(pid(),next));
+  const resources=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team')?['meetings','prefs']:[];
+  const [schedules,...values]=await Promise.all([scheduled,...resources.map(key=>api(root+resourcePaths[key]))]);
   if(version!==loadVersion)return false;
-  Object.assign(state,changes,{schedules});
+  Object.assign(state,changes,{schedules},Object.fromEntries(resources.map((key,index)=>[key,values[index]])));
   if(state.recommend===next.recommend)checkRecommendation(schedules);
+  if(record&&changes.tab)recordView();
   render();
   return true;
  }catch(error){
@@ -59,7 +112,7 @@ async function navigateCalendar(changes){
   return false;
  }finally{pendingActions--}
 }
-async function load({background=false}={}){
+async function load({background=false,viewOnly=false}={}){
  const version=++loadVersion,me=await api('/me');
  const canApply=()=>version===loadVersion&&(!background||canPoll());
  if(!canApply())return;
@@ -68,7 +121,10 @@ async function load({background=false}={}){
  const root=`/projects/${p}`;
  const projectRequest=api(root);
  const view={...state};
- const schedulesRequest=(async()=>{
+ const sameAccount=state.me?.id===me.id&&state.project?.id===p;
+ const resources=sameAccount&&(background||viewOnly)?backgroundResources[view.tab]:['schedules',...Object.keys(resourcePaths)];
+ const fetchResource=async key=>{
+  if(key!=='schedules')return api(root+resourcePaths[key]);
   if(view.tab==='mine'&&state.project?.id!==p){
    const incoming=await projectRequest;
    const today=dateNow();
@@ -76,16 +132,15 @@ async function load({background=false}={}){
    view.mobileDay=period?.end_date>=today?period.start_date:today;
   }
   return api(calendarSchedulePath(p,view));
- })();
- const [project,schedules,tasks,meetings,notifications,prefs]=await Promise.all([
-  projectRequest,schedulesRequest,...['/tasks','/meetings','/notifications','/preferences'].map(suffix=>api(root+suffix)),
- ]);
+ };
+ const [project,...values]=await Promise.all([projectRequest,...resources.map(fetchResource)]);
  if(!canApply())return;
- const snapshot={me,project,schedules,tasks,meetings,notifications,prefs};
+ const snapshot={me,project,...Object.fromEntries(resources.map((key,index)=>[key,values[index]]))};
+ const {meetings,schedules}=snapshot;
  const now=Date.now();
- const meetingGroupChanged=['team','dashboard'].includes(state.tab)&&state.meetingViewRenderedAt&&meetings.some(meeting=>
+ const meetingGroupChanged=meetings&&state.meetingViewRenderedAt&&meetings.some(meeting=>
   meetingGroup(meeting,state.meetingViewRenderedAt)!==meetingGroup(meeting,now));
- if(background&&!meetingGroupChanged&&(!state.recommend||state.recommend.revision===schedules.recommendRevision)&&Object.entries(snapshot).every(([key,value])=>JSON.stringify(state[key])===JSON.stringify(value)))return;
+ if(background&&!meetingGroupChanged&&(!schedules||!state.recommend||state.recommend.revision===schedules.recommendRevision)&&Object.entries(snapshot).every(([key,value])=>JSON.stringify(state[key])===JSON.stringify(value)))return;
  if(state.me?.id!==me.id||state.project?.id!==p){
   Object.assign(state,{selectionInitialized:false,selected:[],required:[],recommend:null,recommendNeedsRefresh:false,meetingDraft:null,modal:null,invite:null,recommendDraft:null,recommendAdvancedOpen:false,taskView:'all',meetingView:'upcoming',showCompletedRoles:false});
  }
@@ -94,6 +149,7 @@ async function load({background=false}={}){
  if(priorProject!==p&&state.tab==='mine')state.mobileDay=view.mobileDay;
  const active=new Set(project.members.filter(member=>member.active).map(member=>member.id));
  if(!state.selectionInitialized){
+  const {prefs}=state;
   state.selected=prefs.selected?.length?prefs.selected:[...active];
   state.required=prefs.required||[];
   state.selectionInitialized=true;
@@ -104,7 +160,7 @@ async function load({background=false}={}){
   state.recommend=null;
   state.recommendNeedsRefresh=true;
  }
- if(state.recommend===view.recommend)checkRecommendation(schedules);
+ if(schedules&&state.recommend===view.recommend)checkRecommendation(schedules);
  render();
 }
 const member=id=>{const m=state.project?.members.find(x=>x.id===id);return m?m.nickname:'미배정'};
@@ -123,37 +179,6 @@ app.querySelectorAll('.calendar-scroll').forEach((el,i)=>{if(calendarScroll[i]){
  const heat=app.querySelector('.heat-scroll');
  if(heat&&heatScroll!==undefined)heat.scrollLeft=heatScroll;
  if(state.modal)$('#modal-title')?.focus();
-}
-function authView(){
- const invite=inviteCode();
- if(invite&&!state.createResult)return inviteView(invite);
- return `<div class="auth"><div class="auth-head"><h1>${esc(APP_NAME)}</h1><p class="muted">팀 프로젝트의 시간과 역할을 한곳에서 맞춰 보세요.</p></div>${state.createResult?`<div class="card success"><h2>접속 정보 보관</h2><p>개인 복구 코드는 새 기기에서 본인 계정을 찾는 데 사용합니다. 남에게 공개하지 마세요. 새로고침 전 안전한 곳에 저장하세요.</p><div class="recovery"><b>복구 코드</b><br><code>${esc(state.createResult.recoveryCode)}</code></div><div class="row" style="margin-top:12px"><button data-copy="${esc(state.createResult.recoveryCode)}">복구 코드 복사</button><button data-action="enter">프로젝트로 이동</button></div>${state.createResult.inviteCode?`<p>초대 코드는 팀원이 참여할 때만 사용합니다.</p><div class="recovery"><b>초대 코드</b><br><code>${esc(state.createResult.inviteCode)}</code></div><div class="row" style="margin-top:12px"><button class="ghost" data-copy="${esc(state.createResult.inviteCode)}">코드 복사</button><button class="ghost" data-copy="${esc(location.origin+'/#invite='+encodeURIComponent(state.createResult.inviteCode))}">초대 링크 복사</button></div>`:''}</div>`:`<div class="auth-grid"><section class="card"><h2>새 프로젝트 만들기</h2><form id="create-form"><label>프로젝트 이름<input name="name" required maxlength="100" placeholder="예: 캡스톤 디자인"></label><label>내 닉네임<input name="nickname" required maxlength="40" placeholder="팀에서 사용할 이름"></label><label>설명 (선택)<textarea name="description" placeholder="프로젝트 목표를 적어 주세요"></textarea></label><label>목표 종료일 (선택)<input type="date" name="goal_date"></label><button>프로젝트 생성</button></form></section><div class="stack"><section class="card"><h2>초대 코드로 참여</h2><form id="join-form"><label>초대 코드<input name="code" required value="${esc(invite)}" autocomplete="off"></label><label>내 닉네임<input name="nickname" required maxlength="40"></label><button>참여하기</button></form></section><section class="card"><h2>기존 계정 복구</h2><p class="muted tiny">닉네임만으로는 계정에 접속할 수 없습니다.</p><form id="recover-form"><label>개인 복구 코드<input name="code" required autocomplete="off"></label><button class="ghost">복구하기</button></form></section></div></div>`}</div>`}
-function inviteView(code){
- const preview=invitePreview?.code===code?invitePreview:null;
- const heading=preview?.name?`${esc(preview.name)} 초대`:'프로젝트 초대';
- return `<main class="auth auth-invite"><section class="card stack">
-  <div><p class="muted">${esc(APP_NAME)}</p><h1>${heading}</h1>
-  <p>프로젝트에 참여하고 이번 주 가능 시간을 제출해 회의 시간을 정하세요.</p></div>
-  ${!preview?'<p role="status">초대 확인 중…</p>':preview.error?
-    `<p role="alert">${esc(preview.error)}</p>`:preview.alreadyMember?
-    '<button data-action="leave-invite" data-tab-target="mine">이번 주 가능 시간 입력</button>':
-    `<form id="join-form"><input type="hidden" name="code" value="${esc(code)}">
-    <label>내 닉네임<input name="nickname" required maxlength="40" autocomplete="nickname"></label>
-    <button>참여하고 시간 입력</button></form>`}
-  <button class="ghost" data-action="leave-invite">${state.me?'내 프로젝트로 돌아가기':'다른 코드로 참여 또는 계정 복구'}</button>
- </section></main>`;
-}
-async function loadInvite(){
- const code=inviteCode();
- if(!code)return;
- invitePreview=null;
- render();
- let preview;
- try{preview=await api('/invite/preview','POST',{code});}
- catch(error){preview={error:error.message};}
- if(inviteCode()!==code)return;
- invitePreview={code,...preview};
- render();
 }
 function progressBar(value){return value===null?'<span class="muted">등록된 과제 없음</span>':`<div class="row"><b>${Math.round(value*100)}%</b><div class="progress" style="flex:1"><span style="width:${Math.round(value*100)}%"></span></div></div>`}
 function deadlines(){const today=dateNow();return state.tasks.tasks.filter(t=>t.due_date&&t.status!=='done'&&!state.tasks.tasks.some(x=>x.parent_id===t.id)).map(t=>({...t,days:Math.round((new Date(`${t.due_date}T12:00Z`)-new Date(`${today}T12:00Z`))/86400000)}))}
@@ -232,33 +257,6 @@ document.addEventListener('keydown',e=>{
  }
 });
 async function refresh(){await load()}
-const accessRequestIds=new Map();
-async function accessRequestId(path,data){
- const payload=JSON.stringify([path,data.code.trim(),data.nickname?.trim()??null]);
- const now=Date.now();
- for(const [oldKey,value] of accessRequestIds)if(value.expires<=now)accessRequestIds.delete(oldKey);
- if(!crypto.subtle){
-  // On HTTP, keep retries in memory without storing the raw code in sessionStorage.
-  const entry=accessRequestIds.get(payload)??{id:createRequestId(),expires:now+600000};
-  accessRequestIds.set(payload,entry);
-  return entry.id;
- }
- const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
- const key='teamtime-access:'+Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
- let entry=accessRequestIds.get(key);
- try{
-  const stored=JSON.parse(sessionStorage.getItem('teamtime-access-requests')||'{}');
-  for(const [oldKey,value] of Object.entries(stored))if(value.expires<=now)delete stored[oldKey];
-  entry=stored[key]??entry;
-  if(!entry||entry.expires<=now)entry={id:createRequestId(),expires:now+600000};
-  stored[key]=entry;
-  sessionStorage.setItem('teamtime-access-requests',JSON.stringify(stored));
- }catch{
-  if(!entry||entry.expires<=now)entry={id:createRequestId(),expires:now+600000};
- }
- accessRequestIds.set(key,entry);
- return entry.id;
-}
 document.addEventListener('toggle',e=>{
  const details=e.target;
  if(details.id==='recommend-advanced'&&details.isConnected)state.recommendAdvancedOpen=details.open;
@@ -269,11 +267,7 @@ document.addEventListener('invalid',e=>{
 },true);
 document.addEventListener('submit',async e=>{const form=e.target;if(!form.id)return;e.preventDefault();const data=formData(form),button=form.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;try{
  if(await scheduleFeature.submit(form,data)||await meetingFeature.submit(form,data)||await taskFeature.submit(form,data))return;
- if(form.id==='create-form'){form.dataset.requestId ||= createRequestId();const x=await action(()=>api('/projects','POST',{...data,requestId:form.dataset.requestId}));state.createResult=x;state.me=null;render();return}
- if(form.id==='join-form'){const x=await action(async()=>api('/join','POST',{...data,requestId:await accessRequestId('/join',data)}));state.joinRecoveryCode=x.recoveryCode;state.tab='mine';state.mobileDay=dateNow();
-  history.replaceState(null,'',location.pathname+location.search);
-  await load();return}
- if(form.id==='recover-form'){const x=await action(async()=>api('/recover','POST',{...data,requestId:await accessRequestId('/recover',data)}));state.createResult=x;state.me=null;render();return}
+ if(await accessFeature.submit(form,data))return;
  if(form.id==='ownership-form'){
   const recipient=activeMembers().find(member=>member.id===data.member_id);
   if(!recipient||!confirm(`${recipient.nickname} 님에게 방장 권한을 넘길까요? 완료되면 현재 계정은 조원이 됩니다.`))return;
@@ -286,7 +280,7 @@ document.addEventListener('submit',async e=>{const form=e.target;if(!form.id)ret
   return;
  }
  if(form.id==='project-form'){await action(()=>api(`/projects/${pid()}`,'PATCH',{...data,goal_date:data.goal_date||null,invite_open:!!data.invite_open,version:state.project.version}));await refresh();return}
- }catch(err){if(form.id==='join-form'&&err.status===404){form.querySelector('.invite-error')?.remove();form.insertAdjacentHTML('afterbegin',`<div class="alert error invite-error">초대 코드가 잘못되었거나 참여가 중단되었습니다. 방장에게 새 코드를 요청하세요.</div>`)}if(!err.reported){save('저장 실패 · 다시 시도하세요',true);toast(err.message)}}finally{if(button)button.disabled=false}});
+ }catch(err){if(!err.reported){save('저장 실패 · 다시 시도하세요',true);toast(err.message)}}finally{if(button)button.disabled=false}});
 document.addEventListener('change',async e=>{const x=e.target;rememberEdit(e);if(x.classList.contains('schedule-select-checkbox')){toggleScheduleSelection(x.dataset.id,x.checked);return}if(x.id==='schedule-kind'){syncScheduleForm(x.closest('form'));return}if(x.classList.contains('member-select')){state.selected=[...document.querySelectorAll('.member-select:checked')].map(x=>x.value);state.required=state.required.filter(id=>state.selected.includes(id));state.recommend=null;render()}else if(x.classList.contains('required-select')){
  state.required=[...document.querySelectorAll('.required-select:checked')].map(x=>x.value);
  state.recommend=null;$('#recommend-results')?.remove();
@@ -297,16 +291,9 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  const changes={tab:next,modal:null};
  if(next==='mine'&&state.tab!=='mine'&&requestedPeriod())changes.mobileDay=requestedPeriod().start_date;
  await navigateCalendar(changes);
- }else{loadVersion++;state.tab=next;state.modal=null;render();}return}const copy=e.target.closest('[data-copy]');if(copy){try{await navigator.clipboard.writeText(copy.dataset.copy);toast('복사했습니다.')}catch{toast('복사할 수 없습니다. 텍스트를 직접 선택해 주세요.')}return}const x=e.target.closest('[data-action]');if(!x)return;const a=x.dataset.action;try{
+ }else{try{await navigatePage({tab:next,modal:null});}catch(err){toast(err.message);}}return}const copy=e.target.closest('[data-copy]');if(copy){try{await navigator.clipboard.writeText(copy.dataset.copy);toast('복사했습니다.')}catch{toast('복사할 수 없습니다. 텍스트를 직접 선택해 주세요.')}return}const x=e.target.closest('[data-action]');if(!x)return;const a=x.dataset.action;try{
  if(await taskFeature.click(a,x)||await scheduleFeature.click(a,x)||await meetingFeature.click(a,x))return;
- if(a==='enter'){
-  state.createResult=null;await load();return;
- }
- if(a==='leave-invite'){
-  history.replaceState(null,'',location.pathname+location.search);
-  if(x.dataset.tabTarget){state.tab=x.dataset.tabTarget;state.mobileDay=dateNow();}
-  await load();return;
- }
+ if(await accessFeature.click(a,x))return;
  if(a==='logout'){await api('/logout','POST',{});Object.assign(state,{me:null,project:null,createResult:null,joinRecoveryCode:null,modal:null,tab:'dashboard',taskView:'all',meetingView:'upcoming',showCompletedRoles:false,recommend:null,recommendNeedsRefresh:false,meetingDraft:null,recommendDraft:null,recommendAdvancedOpen:false,invite:null,selectionInitialized:false,selected:[],required:[],scheduleSelectionMode:false,selectedSchedules:{},scheduleDeleteRequest:null});render();return}
  if(a==='close-modal'){closeModal();return}
  if(a==='filter-mine'){state.filter.members=[mine()];state.filter.unassigned=false;render();return}
@@ -340,15 +327,17 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  }
  if(a==='load-audit'){const rows=await api(`/projects/${pid()}/audit`),el=$('#audit-list');if(el)el.innerHTML=rows.length?rows.map(r=>`<div class="list-item tiny">${esc(r.nickname||'프로젝트')} · ${esc(r.entity)} ${esc(r.action)} · ${fmt(r.created_at)}</div>`).join(''):'이력이 없습니다.';return}
  }catch(err){toast(err.message)}});
+const accessFeature=createAccessFeature(state,{api,action,render,load,applyLocation,recordView});
+const {authView,loadInvite}=accessFeature;
 const scheduleFeature=createScheduleFeature(state,{api,action,pid,mine,render,refresh,navigateCalendar,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted});
 const {mineView,scheduleForm,quickBusyForm,syncScheduleForm,toggleScheduleSelection}=scheduleFeature;
-const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,toast,openModal});
+const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal});
 const {teamView,submissionProgress,meetingShareForm,meetingEditForm}=meetingFeature;
-const taskFeature=createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal});
+const taskFeature=createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView});
 const {tasksView,deadlineText}=taskFeature;
 
-window.addEventListener('hashchange',()=>{if(inviteCode())loadInvite();else render();});
-load().then(loadInvite).catch(e=>{$('#app').innerHTML=`<div class="auth"><div class="card error"><h2>${e.status===403?'접근 권한이 없습니다':'불러오지 못했습니다'}</h2><p>${esc(e.message)}</p><button onclick="location.reload()">다시 시도</button></div></div>`});
+window.addEventListener('hashchange',()=>{applyLocation().catch(error=>toast(error.message));});
+api('/service').then(({creation})=>{state.creation=creation;return load();}).then(applyLocation).catch(e=>{$('#app').innerHTML=`<div class="auth"><div class="card error"><h2>${e.status===403?'접근 권한이 없습니다':'불러오지 못했습니다'}</h2><p>${esc(e.message)}</p><button onclick="location.reload()">다시 시도</button></div></div>`});
 setInterval(async()=>{
  if(polling||!canPoll())return;
  polling=true;

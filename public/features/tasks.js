@@ -38,7 +38,7 @@ export function organizeMyRoles(tasks,roles,memberId,today){
  return groups;
 }
 
-export function createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal}){
+export function createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView}){
  function taskForm(task={},parentId=''){
   return `<form id="task-form" data-id="${task.id||''}" data-version="${task.version||''}" data-parent="${parentId}">
    <label>제목<input name="title" value="${esc(task.title||'')}" required maxlength="150"></label>
@@ -182,6 +182,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   state.tab='tasks';
   state.taskView=view;
   state.modal=null;
+  recordView();
   render();
   const roleItem=roleId&&document.getElementById(`my-role-${roleId}`);
   (roleItem||$(view==='mine'?'#my-tasks-heading':'#task-tree-heading'))?.focus();
