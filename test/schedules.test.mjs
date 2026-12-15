@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openDb} from '../db.mjs';
 import {startTestApp} from './support/http.mjs';
-import {slotState as intervalState} from '../logic.mjs';
+import {addDays,slotState as intervalState} from '../logic.mjs';
 const slotState=(data,member,date,start)=>intervalState(data,member,date,start,start+30);
 
 test('여러 요일을 원자적으로 저장·수정하고 다른 세션에서 조회하며 재시도 중복을 방지',async()=>{
@@ -85,5 +85,47 @@ test('일괄 삭제는 본인 일정의 최신 버전만 전부 삭제하고 오
   const after=(await rows()).data;
   assert.deepEqual(after.exceptions,before.exceptions);assert.deepEqual(after.confirmations,before.confirmations);assert.equal(after.meetings.length,before.meetings.length);
   assert.equal(after.schedules.length,1);assert.equal(after.schedules[0].id,foreign.data.id);
+ }finally{await close();db.close()}
+});
+
+test('방장이 요청한 회의 기간에만 제출 현황을 계산하고 미제출 조원에게 한 번만 알린다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const owner=await request('/projects','POST',{name:'다음 회의',nickname:'방장'});
+  const join=nickname=>request('/join','POST',{code:owner.data.inviteCode,nickname});
+  const completed=await join('사전 제출'),pending=await join('미제출');
+  const path=`/projects/${owner.data.projectId}`;
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
+  const start=addDays(today,7),end=addDays(start,8);
+  const period={start_date:start,end_date:end};
+  assert.equal((await request(path,'GET',undefined,pending.cookie)).data.availability_request,null);
+  assert.equal((await request(path+'/availability/remind','POST',period,pending.cookie)).status,403);
+  assert.equal((await request(path+'/availability/remind','POST',{...period,end_date:addDays(start,61)},owner.cookie)).status,400);
+
+  const confirm=(body,cookie)=>request(path+'/confirmations','POST',body,cookie);
+  await confirm({start_date:start,end_date:addDays(start,4)},completed.cookie);
+  await confirm({start_date:addDays(start,5),end_date:end},completed.cookie);
+  await confirm({start_date:today,end_date:addDays(today,6)},pending.cookie);
+
+  assert.deepEqual((await request(path+'/availability/remind','POST',period,owner.cookie)).data,{count:1});
+  assert.deepEqual((await request(path,'GET',undefined,pending.cookie)).data.availability_request,period);
+  assert.deepEqual((await request(path+'/availability/remind','POST',period,owner.cookie)).data,{count:0});
+  assert.equal((await request(path+'/notifications','GET',undefined,completed.cookie)).data.length,0);
+  const notices=(await request(path+'/notifications','GET',undefined,pending.cookie)).data;
+  assert.equal(notices.length,1);
+  assert.ok(notices[0].body.includes(`${start} ~ ${end}`));
+
+  assert.equal((await confirm(period,pending.cookie)).status,201);
+  assert.deepEqual((await request(path+'/availability/remind','POST',{},owner.cookie)).data,{count:0});
+  const selected=[];
+  for(const cookie of [completed.cookie,pending.cookie])selected.push((await request('/me','GET',undefined,cookie)).data.id);
+  const results=await request(path+'/recommend','POST',{selected,startDate:start,endDate:end,weekends:true},owner.cookie);
+  assert.equal(results.status,200);
+  assert.ok(results.data.items.length>0);
+  assert.ok(results.data.items.every(item=>item.date>=start&&item.date<=end&&item.attending.length===2));
+
+  const updated={start_date:addDays(end,1),end_date:addDays(end,2)};
+  assert.deepEqual((await request(path+'/availability/remind','POST',updated,owner.cookie)).data,{count:2});
+  assert.deepEqual((await request(path,'GET',undefined,pending.cookie)).data.availability_request,updated);
  }finally{await close();db.close()}
 });

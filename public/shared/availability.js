@@ -3,6 +3,18 @@ export const addDays = (date,n) => isoDate(new Date(`${date}T12:00:00Z`).getTime
 export const weekday = date => new Date(`${date}T12:00:00Z`).getUTCDay();
 export const minutes = time => { const [h,m]=String(time).split(':').map(Number); return h*60+m; };
 export const hhmm = n => n===1440?'24:00':`${String(Math.floor(n/60)%24).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
+export function weekPeriod(today){
+  return {start_date:today,end_date:addDays(today,(7-weekday(today))%7)};
+}
+
+export function hasConfirmedPeriod(confirmations,memberId,{start_date:start,end_date:end}){
+  const personal=confirmations.filter(item=>item.member_id===memberId);
+  for(let date=start;date<=end;date=addDays(date,1)){
+    if(!personal.some(item=>item.start_date<=date&&item.end_date>=date))return false;
+  }
+  return true;
+}
+
 export function intersects(start, end, from, to) {
   return start < to && end > from;
 }

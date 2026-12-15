@@ -2,7 +2,7 @@ import { addDays, minutes as min, slotState, weekday as day } from '../shared/av
 import { renderCalendar, SCHEDULE_COLORS, calendarTime } from '../calendar.js';
 import { $, esc, week, dateNow, hm, label } from '../view.js';
 
-export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,toast,save,openModal,weekDates,submittedWeek}){
+export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted}){
  function scheduleForm(s={}){
   const kind=s.kind||'weekly',start=hm(s.start_min??540),end=hm((s.end_min??600)%1440);
   const selectedDays=s.days||[s.day??day(state.mobileDay)],isDate=kind==='date',fixedStatus=['sleep','avoid'].includes(kind);
@@ -46,19 +46,29 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   state.scheduleDeleteRequest=null;render();
  }
  function availabilityView(my){
-  const dates=weekDates(),start=dates[0],end=dates.at(-1),submitted=submittedWeek(mine());
-  const selected=dates.includes(state.mobileDay)?state.mobileDay:start;
+  const {start_date:start,end_date:end}=availabilityPeriod();
+  const confirmed=submitted(mine());
+  const selected=state.mobileDay>=start&&state.mobileDay<=end?state.mobileDay:start;
   const daily=my.filter(s=>s.kind==='date'&&s.date===selected);
+  const elapsed=(Date.parse(selected)-Date.parse(start))/86400000;
+  const first=addDays(start,Math.floor(elapsed/7)*7);
+  const last=addDays(first,6);
+  const dates=[];
+  for(let date=first;date<=last&&date<=end;date=addDays(date,1))dates.push(date);
   return `<section class="card flow-card availability">
-   <div class="row between"><h2>이번 주 가능 시간</h2><span class="pill ${submitted?'available':'unknown'}">${submitted?'제출 완료':'미제출'}</span></div>
-   <p>${start.slice(5)} ~ ${end.slice(5)} · 막힌 시간을 먼저 등록하고, 남은 빈 시간을 가능으로 제출하세요.</p>
-   <div class="availability-days" aria-label="이번 주 날짜">${dates.map(date=>`<button type="button" class="${date===selected?'':'ghost'}" data-action="availability-day" data-date="${date}" aria-pressed="${date===selected}">${week[day(date)]} <span>${date.slice(5)}</span></button>`).join('')}</div>
+   <div class="row between"><h2>${requestedPeriod()?'요청받은 가능 시간':'이번 주 가능 시간'}</h2><span class="pill ${confirmed?'available':'unknown'}">${confirmed?'제출 완료':'미제출'}</span></div>
+   <p><b>${start} ~ ${end}</b> · 막힌 시간을 먼저 등록하고, 남은 빈 시간을 가능으로 제출하세요.</p>
+   ${first>start||last<end?`<div class="row between">
+    <button type="button" class="small ghost" data-action="availability-day" data-date="${addDays(first,-7)}" ${first===start?'disabled':''}>이전 7일</button>
+    <button type="button" class="small ghost" data-action="availability-day" data-date="${addDays(first,7)}" ${last>=end?'disabled':''}>다음 7일</button>
+   </div>`:''}
+   <div class="availability-days" aria-label="요청 기간 날짜">${dates.map(date=>`<button type="button" class="${date===selected?'':'ghost'}" data-action="availability-day" data-date="${date}" aria-pressed="${date===selected}">${week[day(date)]} <span>${date.slice(5)}</span></button>`).join('')}</div>
    <div class="row between">
     <b>${selected.slice(5)} (${week[day(selected)]})</b>
     <button class="ghost" data-action="quick-busy" data-date="${selected}" ${state.scheduleSelectionMode?'disabled':''}>막힌 시간 추가</button>
    </div>
    ${daily.length?`<div class="list">${scheduleList(daily)}</div>`:''}
-   ${submitted?'<p class="muted">시간표를 수정하면 이번 주 제출 시간에도 바로 반영됩니다.</p>':`<form id="week-submit-form">
+   ${confirmed?'<p class="muted">시간표를 수정하면 이 기간의 가능 시간에도 바로 반영됩니다.</p>':`<form id="week-submit-form">
     <input type="hidden" name="start_date" value="${start}"><input type="hidden" name="end_date" value="${end}">
     <label class="check"><input type="checkbox" required>이 기간에 더 등록할 막힌 시간이 없어요.</label>
     <button>${my.length?'빈 시간을 가능으로 제출':'막힌 시간 없이 제출'}</button>
@@ -118,12 +128,12 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    else await action(()=>api(`/projects/${pid()}/schedules`,'POST',{...body,preserve_weekly:!data.replace_weekly}));
    state.modal=null;await refresh();return true
   }
-  if(form.id==='confirm-form'||form.id==='week-submit-form'){await action(()=>api(`/projects/${pid()}/confirmations`,'POST',data));await refresh();if(form.id==='week-submit-form')toast('이번 주 가능 시간을 제출했어요.');return true}
+  if(form.id==='confirm-form'||form.id==='week-submit-form'){await action(()=>api(`/projects/${pid()}/confirmations`,'POST',data));await refresh();if(form.id==='week-submit-form')toast('가능 시간을 제출했어요.');return true}
   if(form.id==='copy-week-form'){if(day(data.targetStart)!==1)throw Error('대상 주의 월요일을 선택하세요.');if(!confirm('대상 주의 기존 날짜 예외 일정을 대체하고 이전 주를 복사할까요?'))return true;const result=await action(()=>api(`/projects/${pid()}/schedules/copy-week`,'POST',data));toast(`${result.count}개 일정을 복사했습니다.`);await refresh();return true}
   if(form.id==='exception-form'){await action(()=>api(`/projects/${pid()}/exceptions`,'POST',data));await refresh();return true}
  }
  async function click(a,x){
-  if(a==='open-availability'){state.tab='mine';state.mobileDay=dateNow();render();return true}
+  if(a==='open-availability'){state.tab='mine';state.mobileDay=availabilityPeriod().start_date;render();return true}
   if(a==='availability-day'){state.mobileDay=x.dataset.date;render();return true}
   if(a==='schedule-details'){$('#schedule-details')?.scrollIntoView();return true}
   if(a==='quick-busy'){

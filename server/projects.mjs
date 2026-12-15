@@ -3,7 +3,7 @@ import { one, run, audit, all } from './storage.mjs';
 import { fail, required, dateOK, json } from './http.mjs';
 import { owner, secret, hash } from './auth.mjs';
 
-function projectView(db,p,m){return {id:p.id,name:p.name,description:p.description,goal_date:p.goal_date,timezone:p.timezone,invite_open:p.invite_open,version:p.version,member:{id:m.id,nickname:m.nickname,role:m.role},members:all(db,'SELECT id,nickname,role,active,created_at FROM members WHERE project_id=? AND active=1 ORDER BY created_at',p.id),inactive_member_count:m.role==='owner'?one(db,"SELECT COUNT(*) n FROM members WHERE project_id=? AND active=0 AND role!='owner'",p.id).n:0};}
+function projectView(db,p,m){return {id:p.id,name:p.name,description:p.description,goal_date:p.goal_date,timezone:p.timezone,invite_open:p.invite_open,version:p.version,availability_request:one(db,'SELECT start_date,end_date FROM availability_requests WHERE project_id=?',p.id)??null,member:{id:m.id,nickname:m.nickname,role:m.role},members:all(db,'SELECT id,nickname,role,active,created_at FROM members WHERE project_id=? AND active=1 ORDER BY created_at',p.id),inactive_member_count:m.role==='owner'?one(db,"SELECT COUNT(*) n FROM members WHERE project_id=? AND active=0 AND role!='owner'",p.id).n:0};}
 export function memberIn(db,p,id){if(!id)return null;const m=one(db,'SELECT * FROM members WHERE id=? AND project_id=? AND active=1',id,p);if(!m)fail(400,'유효한 팀원을 선택하세요.');return m;}
 
 export function handleProjects({db, res, method, suffix, projectId, m, p, b}){

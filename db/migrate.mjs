@@ -1,8 +1,9 @@
 import initialSchema from './migrations/001-initial-schema.mjs';
 import projectRequests from './migrations/002-project-requests.mjs';
 import accessRequests from './migrations/003-access-requests.mjs';
+import availabilityRequests from './migrations/004-availability-requests.mjs';
 
-const migrations=[initialSchema,projectRequests,accessRequests];
+const migrations=[initialSchema,projectRequests,accessRequests,availabilityRequests];
 export const DB_SCHEMA_VERSION=migrations.length;
 
 export function migrate(db) {

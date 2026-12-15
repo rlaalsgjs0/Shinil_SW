@@ -1,7 +1,7 @@
 import { all, one, run, id, now, audit, notify, tx, mutateOnce } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
-import { addDays } from '../logic.mjs';
+import { addDays, hasConfirmedPeriod, weekPeriod } from '../public/shared/availability.js';
 
 export function scheduleData(db,p){const meetings=all(db,"SELECT * FROM meetings WHERE project_id=? AND status='confirmed'",p).map(x=>({...x,attendees:all(db,'SELECT member_id FROM meeting_attendees WHERE meeting_id=?',x.id).map(a=>a.member_id)}));return {schedules:all(db,'SELECT * FROM schedules WHERE project_id=?',p),exceptions:all(db,'SELECT e.* FROM date_exceptions e JOIN members m ON m.id=e.member_id WHERE m.project_id=?',p),confirmations:all(db,'SELECT c.* FROM availability_confirmations c JOIN members m ON m.id=c.member_id WHERE m.project_id=?',p),meetings};}
 function validateSchedule(b){const kind=b.kind;if(!['weekly','date','sleep','avoid'].includes(kind))fail(400,'일정 종류가 올바르지 않습니다.');const start=int(b.start_min,0,1439,'시작 시간'),end=int(b.end_min,1,2880,'종료 시간');if(end<=start||end-start>1440)fail(400,'종료 시간은 시작 시간 이후여야 합니다.');const day=kind==='date'?null:int(b.day,0,6,'요일');const date=kind==='date'?required(b.date,'날짜'):null;if(date&&!dateOK(date))fail(400,'날짜가 올바르지 않습니다.');const status=kind==='sleep'?'unavailable':kind==='avoid'?'avoid':b.status;if(!['available','unavailable','avoid'].includes(status))fail(400,'시간 상태가 올바르지 않습니다.');return {kind,start,end,day,date,status,title:String(b.title||'').slice(0,100),color:/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#64748b',share:b.share_title?1:0};}
@@ -81,14 +81,32 @@ export function handleSchedules({db, res, method, suffix, projectId, m, p, b}){
   if(method==='POST'&&suffix==='availability/remind'){
     owner(m);
     const today=new Date().toLocaleDateString('en-CA',{timeZone:p.timezone});
-    const daysUntilSunday=(7-new Date(`${today}T12:00:00Z`).getUTCDay())%7;
-    const sunday=addDays(today,daysUntilSunday);
-    const confirmations=scheduleData(db,projectId).confirmations;
-    const targets=all(db,'SELECT id FROM members WHERE project_id=? AND active=1 AND id<>?',projectId,m.id)
-      .filter(({id})=>Array.from({length:daysUntilSunday+1},(_,i)=>addDays(today,i))
-        .some(date=>!confirmations.some(c=>c.member_id===id&&c.start_date<=date&&c.end_date>=date)));
-    const count=tx(db,()=>targets.reduce((total,{id})=>total+Number(
-      notify(db,id,`availability:${sunday}`,'방장이 이번 주 가능 시간 제출을 요청했어요. 내 시간표에서 제출해 주세요.').changes),0));
+    const current=one(db,'SELECT start_date,end_date FROM availability_requests WHERE project_id=?',projectId);
+    const explicit=b.start_date!==undefined||b.end_date!==undefined;
+    const period=explicit?{start_date:b.start_date,end_date:b.end_date}:
+      current?.end_date>=today?current:weekPeriod(today);
+    const {start_date:start,end_date:end}=period;
+    if(!dateOK(start)||!dateOK(end)||start>end||end<today||end>addDays(start,60)){
+      fail(400,'오늘 이후 날짜가 포함된 1~61일의 요청 기간을 선택하세요.');
+    }
+
+    const count=tx(db,()=>{
+      if(explicit){
+        run(db,`
+          INSERT INTO availability_requests(project_id,start_date,end_date) VALUES (?,?,?)
+          ON CONFLICT(project_id) DO UPDATE SET start_date=excluded.start_date,end_date=excluded.end_date
+        `,projectId,start,end);
+      }
+      const confirmations=all(db,`
+        SELECT c.* FROM availability_confirmations c JOIN members m ON m.id=c.member_id
+        WHERE m.project_id=? AND c.start_date<=? AND c.end_date>=?
+      `,projectId,end,start);
+      const targets=all(db,'SELECT id FROM members WHERE project_id=? AND active=1 AND id<>?',projectId,m.id)
+        .filter(member=>!hasConfirmedPeriod(confirmations,member.id,period));
+      const message=`방장이 ${start} ~ ${end} 가능 시간 제출을 요청했어요. 내 시간표에서 제출해 주세요.`;
+      return targets.reduce((total,member)=>total+Number(
+        notify(db,member.id,`availability:${start}:${end}`,message).changes),0);
+    });
     return json(res,200,{count});
   }
 }
