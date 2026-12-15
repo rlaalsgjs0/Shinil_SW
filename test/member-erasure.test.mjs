@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {existsSync,unlinkSync} from 'node:fs';
-import {openDb} from '../db.mjs';
+import {openDb,DB_SCHEMA_VERSION} from '../db.mjs';
 import {createApp} from '../server.mjs';
 import {eraseMembers,eraseInactiveMembers} from '../member-cleanup.mjs';
 
@@ -124,6 +124,7 @@ test('기존 DB의 필수 작성자 필드를 전환할 때 과제 트리·역�
   db.prepare('INSERT INTO meetings VALUES (?,?,?,?,?,?,?,?,?,?)').run('meeting','p','Legacy meeting','','2026-10-12T09:00:00','2026-10-12T10:00:00','confirmed',1,'old',time);
   db.prepare('INSERT INTO meeting_attendees VALUES (?,?)').run('meeting','owner');db.close();
   db=openDb(filename);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version,DB_SCHEMA_VERSION);
   assert.equal(db.prepare('PRAGMA table_info(tasks)').all().find(x=>x.name==='creator_id').notnull,0);
   assert.equal(db.prepare('PRAGMA table_info(meetings)').all().find(x=>x.name==='created_by').notnull,0);
   assert.equal(db.prepare('SELECT parent_id FROM tasks WHERE id=?').get('leaf').parent_id,'root');

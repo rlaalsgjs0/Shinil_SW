@@ -2,10 +2,82 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
+export const DB_SCHEMA_VERSION = 3;
+
 export function openDb(path = process.env.DB_PATH || './data/teamtime.sqlite') {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON;');
+  try {
+    db.exec('PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA busy_timeout=5000;');
+    migrate(db);
+    db.exec('PRAGMA journal_mode=WAL;');
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
+function migrate(db) {
+  const { user_version: version } = db.prepare('PRAGMA user_version').get();
+  if (version > DB_SCHEMA_VERSION) {
+    throw new Error(`Unsupported Teamtime database version ${version}. This app supports up to ${DB_SCHEMA_VERSION}.`);
+  }
+  if (version === DB_SCHEMA_VERSION) return;
+
+  // Rebuilding referenced tables requires disabling FK enforcement outside the transaction.
+  db.exec('PRAGMA foreign_keys=OFF;');
+  try {
+    db.exec('BEGIN IMMEDIATE;');
+    const { user_version: lockedVersion } = db.prepare('PRAGMA user_version').get();
+    if (lockedVersion > DB_SCHEMA_VERSION) {
+      throw new Error(`Unsupported Teamtime database version ${lockedVersion}.`);
+    }
+    if (lockedVersion === 0) {
+      initializeSchema(db);
+      migrateNullableAuthors(db);
+      db.exec("DELETE FROM idempotency WHERE scope='create'");
+      if (db.prepare('PRAGMA foreign_key_check').get()) {
+        throw new Error('Teamtime migration failed foreign key validation');
+      }
+      db.exec('PRAGMA user_version=1;');
+    }
+    if (lockedVersion < 2) {
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS projects_open_invite_hash ON projects(invite_hash) WHERE invite_open=1;
+        CREATE INDEX IF NOT EXISTS members_active_recovery_hash ON members(recovery_hash) WHERE active=1;
+        CREATE TABLE IF NOT EXISTS project_requests(
+          key_hash TEXT PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+          payload_hash TEXT NOT NULL,
+          retry_until INTEGER NOT NULL
+        );
+        PRAGMA user_version=2;
+      `);
+    }
+    if (lockedVersion < 3) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS access_requests(
+          key_hash TEXT PRIMARY KEY,
+          payload_hash TEXT NOT NULL,
+          member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+          retry_until INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS access_requests_expiry ON access_requests(retry_until);
+        PRAGMA user_version=3;
+      `);
+    }
+    db.exec('COMMIT;');
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK;');
+    throw error;
+  } finally {
+    db.exec('PRAGMA foreign_keys=ON;');
+  }
+}
+
+function initializeSchema(db) {
   db.exec(`
   CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY,name TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',goal_date TEXT,timezone TEXT NOT NULL DEFAULT 'Asia/Seoul',invite_hash TEXT NOT NULL,invite_open INTEGER NOT NULL DEFAULT 1,version INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS members(id TEXT PRIMARY KEY,project_id TEXT NOT NULL REFERENCES projects(id),nickname TEXT NOT NULL COLLATE NOCASE,role TEXT NOT NULL CHECK(role IN ('owner','member')),recovery_hash TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL,UNIQUE(project_id,nickname));
@@ -26,9 +98,6 @@ export function openDb(path = process.env.DB_PATH || './data/teamtime.sqlite') {
   CREATE INDEX IF NOT EXISTS tasks_project ON tasks(project_id);
   CREATE INDEX IF NOT EXISTS notifications_member ON notifications(member_id);
   `);
-  migrateNullableAuthors(db);
-  db.exec("DELETE FROM idempotency WHERE scope='create'");
-  return db;
 }
 
 // Existing databases require nullable author references before a member can
@@ -36,19 +105,13 @@ export function openDb(path = process.env.DB_PATH || './data/teamtime.sqlite') {
 function migrateNullableAuthors(db) {
   const changes=[['tasks','creator_id'],['meetings','created_by']].filter(([table,column])=>db.prepare(`PRAGMA table_info(${table})`).all().find(x=>x.name===column)?.notnull);
   if(!changes.length)return;
-  db.exec('PRAGMA foreign_keys=OFF; BEGIN IMMEDIATE;');
-  try {
-    for(const [table,column] of changes){
-      const sql=db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?").get(table).sql;
-      const indexes=db.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL").all(table);
-      const migrated=`${table}_author_migration`;
-      const create=sql.replace(new RegExp(`CREATE TABLE(?: IF NOT EXISTS)? [\"\x60]?${table}[\"\x60]?`,'i'),`CREATE TABLE ${migrated}`).replace(new RegExp(`${column} TEXT NOT NULL`,'i'),`${column} TEXT`);
-      if(create===sql||create.includes(`${column} TEXT NOT NULL`))throw Error('Author migration could not recognize table definition');
-      db.exec(`${create}; INSERT INTO ${migrated} SELECT * FROM ${table}; DROP TABLE ${table}; ALTER TABLE ${migrated} RENAME TO ${table};`);
-      for(const index of indexes)db.exec(index.sql);
-    }
-    if(db.prepare('PRAGMA foreign_key_check').all().length)throw Error('Author migration failed foreign key validation');
-    db.exec('COMMIT;');
-  }catch(error){db.exec('ROLLBACK;');throw error;}
-  finally{db.exec('PRAGMA foreign_keys=ON;');}
+  for(const [table,column] of changes){
+    const sql=db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?").get(table).sql;
+    const indexes=db.prepare("SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL").all(table);
+    const migrated=`${table}_author_migration`;
+    const create=sql.replace(new RegExp(`CREATE TABLE(?: IF NOT EXISTS)? [\"\x60]?${table}[\"\x60]?`,'i'),`CREATE TABLE ${migrated}`).replace(new RegExp(`${column} TEXT NOT NULL`,'i'),`${column} TEXT`);
+    if(create===sql||create.includes(`${column} TEXT NOT NULL`))throw Error('Author migration could not recognize table definition');
+    db.exec(`${create}; INSERT INTO ${migrated} SELECT * FROM ${table}; DROP TABLE ${table}; ALTER TABLE ${migrated} RENAME TO ${table};`);
+    for(const index of indexes)db.exec(index.sql);
+  }
 }

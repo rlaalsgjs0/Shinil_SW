@@ -1,0 +1,5 @@
+{$TEAMTIME_DOMAIN} {
+	reverse_proxy app:3000 {
+		header_up X-Teamtime-Client-IP {remote_host}
+	}
+}

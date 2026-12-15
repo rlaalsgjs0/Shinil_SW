@@ -23,7 +23,7 @@ export function calendarSegments(data, memberId, date) {
     });
   }
   for (const item of data.schedules.filter(item => item.member_id === memberId)) {
-    const enabled = source => ['sleep', 'avoid'].includes(item.kind) || item.kind === (hasException(source) ? 'date' : 'weekly');
+    const enabled = source => item.kind !== 'weekly' || !hasException(source);
     const matches = source => item.kind === 'date' ? item.date === source : item.day === weekday(source);
     if (enabled(date) && matches(date)) append(item, item.start_min, item.end_min, false);
     if (item.end_min > 1440 && enabled(previous) && matches(previous)) append(item, item.start_min - 1440, item.end_min - 1440, true);

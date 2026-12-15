@@ -21,10 +21,10 @@ export function progress(tasks, roles, rootId = null) {
 function intersects(a,b,c,d){return a<d && b>c;}
 function intervals(s,date,exceptions) {
   const previous=addDays(date,-1),currentException=exceptions.some(e=>e.member_id===s.member_id&&e.date===date),previousException=exceptions.some(e=>e.member_id===s.member_id&&e.date===previous);
-  const allowed=(source,except)=>['sleep','avoid'].includes(s.kind)||s.kind===(except?'date':'weekly');
+  const allowed=except=>s.kind!=='weekly'||!except;
   const out=[];
-  if(allowed(date,currentException)&&(s.kind==='date'?s.date===date:s.day===weekday(date)))out.push([s.start_min,s.end_min]);
-  if(s.end_min>1440&&allowed(previous,previousException)&&(s.kind==='date'?s.date===previous:s.day===weekday(previous)))out.push([s.start_min-1440,s.end_min-1440]);
+  if(allowed(currentException)&&(s.kind==='date'?s.date===date:s.day===weekday(date)))out.push([s.start_min,s.end_min]);
+  if(s.end_min>1440&&allowed(previousException)&&(s.kind==='date'?s.date===previous:s.day===weekday(previous)))out.push([s.start_min-1440,s.end_min-1440]);
   return out;
 }
 function covers(intervals,from,to){let edge=from;for(const [a,b] of intervals.sort((x,y)=>x[0]-y[0])){if(a>edge)break;edge=Math.max(edge,b);if(edge>=to)return true;}return false;}
@@ -54,12 +54,13 @@ export function windowState(data,memberId,date,from,duration,includeAvoid=false)
   return {status:'available',avoided};
 }
 export function recommend(data, selected, opts) {
-  const {startDate,endDate,duration=60,from=540,to=1320,topN=5,weekends=false,includeAvoid=false,mode='all',required=[],overlap=false}=opts;
+  const {startDate,endDate,duration=60,from=540,to=1320,topN=5,weekends=false,includeAvoid=false,mode='all',required=[],overlap=false,notBefore=''}=opts;
   if(!selected.length) return [];
   const result=[];
   for(let date=startDate;date<=endDate;date=addDays(date,1)){
     const day=weekday(date); if(!weekends&&(day===0||day===6)) continue;
     for(let n=from;n+duration<=to;n+=30){
+      if(`${date}T${hhmm(n)}:00`<notBefore)continue;
       const states=selected.map(id=>({id,...windowState(data,id,date,n,duration,includeAvoid)}));
       const attending=states.filter(s=>s.status==='available').map(s=>s.id);
       if(!attending.length||required.some(id=>!attending.includes(id))||(mode==='all'&&attending.length!==selected.length)) continue;

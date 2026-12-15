@@ -7,9 +7,13 @@ test('두 세션의 협업, 권한, 충돌, 회의 재검사',async()=>{
  const db=openDb(':memory:'),server=createApp(db);await new Promise(r=>server.listen(0,r));const base=`http://127.0.0.1:${server.address().port}`;
  async function request(path,method='GET',body,cookie=''){const r=await fetch(base+'/api'+path,{method,headers:{...(body?{'content-type':'application/json'}:{}),...(cookie?{cookie}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]||''}}
  try{
-  const created=await request('/projects','POST',{name:'팀 A',nickname:'방장',requestId:'create-a'});assert.equal(created.status,201);const owner=created.cookie,p=created.data.projectId;
-  const repeated=await request('/projects','POST',{name:'팀 A',nickname:'방장',requestId:'create-a'});assert.equal(repeated.data.projectId,p);
+  const created=await request('/projects','POST',{name:'팀 A',nickname:'방장',requestId:'e28b1b03-8823-4b21-9d45-ad22ec518add'});assert.equal(created.status,201);const owner=created.cookie,p=created.data.projectId;
+  const repeated=await request('/projects','POST',{name:'팀 A',nickname:'방장',requestId:'e28b1b03-8823-4b21-9d45-ad22ec518add'});assert.equal(repeated.data.projectId,p);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM idempotency WHERE scope='create'").get().n,0);
+  const invite=await request('/invite/preview','POST',{code:created.data.inviteCode});
+  assert.deepEqual(invite.data,{name:'팀 A',alreadyMember:false});
+  assert.equal((await request('/invite/preview','POST',{code:'invalid'})).status,404);
+  assert.equal((await request('/invite/preview','POST',{code:created.data.inviteCode},owner)).data.alreadyMember,true);
   const join=await request('/join','POST',{code:created.data.inviteCode,nickname:'조원'});assert.equal(join.status,201);const member=join.cookie;
   assert.equal((await request('/join','POST',{code:created.data.inviteCode,nickname:'조원'})).status,409);
   assert.equal((await request('/recover','POST',{code:'조원'})).status,404);
@@ -19,6 +23,10 @@ test('두 세션의 협업, 권한, 충돌, 회의 재검사',async()=>{
   assert.equal((await request(`/projects/${p}`,'GET',undefined,member)).status,401);
   const other=await request('/projects','POST',{name:'팀 B',nickname:'방장'});assert.equal((await request(`/projects/${other.data.projectId}`,'GET',undefined,activeMember)).status,403);
   const projectResponse=(await request(`/projects/${p}`,'GET',undefined,owner)).data;assert.equal('recovery_hash' in projectResponse.member,false);assert.equal('invite_hash' in projectResponse,false);const members=projectResponse.members,ownerId=members.find(x=>x.role==='owner').id,memberId=members.find(x=>x.role==='member').id;
+  const dates={start_date:'2026-10-13',end_date:'2026-10-13'};
+  const submitted=await request(`/projects/${p}/confirmations`,'POST',dates,owner);
+  assert.equal(submitted.status,201);
+  assert.equal((await request(`/projects/${p}/confirmations`,'POST',dates,owner)).data.id,submitted.data.id);
   const sched={kind:'weekly',day:1,start_min:540,end_min:660,status:'available',title:'비밀 수업'};
   const s=await request(`/projects/${p}/schedules`,'POST',sched,activeMember);assert.equal(s.status,201);
   const visible=(await request(`/projects/${p}/schedules`,'GET',undefined,owner)).data;assert.equal(visible.schedules.find(x=>x.id===s.data.id).title,'');
@@ -45,6 +53,15 @@ test('두 세션의 협업, 권한, 충돌, 회의 재검사',async()=>{
   const meeting=await request(`/projects/${p}/meetings`,'POST',{...options,date:'2026-10-12',start:'09:00',end:'10:00',attendees:[ownerId,memberId],title:'회의'},owner);assert.equal(meeting.status,409);
   assert.equal((await request(`/projects/${p}/schedules/${blocked.data.id}`,'DELETE',{version:1},activeMember)).status,200);
   assert.equal((await request(`/projects/${p}/exceptions/2026-10-12`,'DELETE',{},activeMember)).status,200);
+  const overlay=await request(`/projects/${p}/schedules`,'POST',{
+   kind:'date',date:'2026-10-12',start_min:660,end_min:690,status:'unavailable',preserve_weekly:true
+  },activeMember);
+  const withOverlay=(await request(`/projects/${p}/schedules`,'GET',undefined,owner)).data;
+  assert.equal(withOverlay.exceptions.length,0);
+  assert.equal(withOverlay.schedules.some(x=>x.id===overlay.data.id),true);
+  assert.equal((await request(`/projects/${p}/recommend`,'POST',options,owner)).data.items.length,2);
+  const required={...options,required:[memberId],date:'2026-10-12',start:'09:00',end:'10:00',attendees:[ownerId],title:'회의'};
+  assert.equal((await request(`/projects/${p}/meetings`,'POST',required,owner)).status,400);
   const meetingBody={...options,date:'2026-10-12',start:'09:00',end:'10:00',attendees:[ownerId,memberId],title:'회의',requestId:'meeting-a'};
   const confirmed=await request(`/projects/${p}/meetings`,'POST',meetingBody,owner);assert.equal(confirmed.status,201);
   assert.equal((await request(`/projects/${p}/meetings`,'POST',meetingBody,owner)).data.id,confirmed.data.id);

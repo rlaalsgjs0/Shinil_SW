@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up the Teamtime database
+Requires=docker.service
+After=docker.service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/teamtime
+EnvironmentFile=/etc/teamtime/backup.env
+ExecStart=/opt/teamtime/scripts/backup-production.sh

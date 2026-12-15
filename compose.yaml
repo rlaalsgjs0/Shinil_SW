@@ -1,0 +1,45 @@
+services:
+  app:
+    build: .
+    environment:
+      COOKIE_SECURE: "1"
+      TRUSTED_PROXY_IP: ${TEAMTIME_PROXY_IP:-172.29.48.2}
+      DB_PATH: /data/${TEAMTIME_DB_FILE:-teamtime.sqlite}
+    volumes:
+      - teamtime-db:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz',{signal:AbortSignal.timeout(3000)}).then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      TEAMTIME_DOMAIN: ${TEAMTIME_DOMAIN:?Set TEAMTIME_DOMAIN}
+      NO_PROXY: app,localhost,127.0.0.1
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      default:
+        ipv4_address: ${TEAMTIME_PROXY_IP:-172.29.48.2}
+volumes:
+  teamtime-db:
+  caddy-data:
+  caddy-config:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${TEAMTIME_PROXY_SUBNET:-172.29.48.0/24}
+          ip_range: ${TEAMTIME_DYNAMIC_RANGE:-172.29.48.128/25}

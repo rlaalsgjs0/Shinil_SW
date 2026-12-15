@@ -34,3 +34,19 @@
 .schedule-selection-panel p{margin:0 0 10px}.schedule-selection-panel .tiny{color:#53647e}
 .calendar-event.selected{outline:3px solid #244bc0;outline-offset:-3px;box-shadow:0 0 0 1px white inset}
 .schedule-list-selected{border-color:#244bc0;background:#edf3ff}.schedule-select-checkbox{accent-color:#244bc0}
+
+.auth-invite { max-width: 460px; }
+.auth-invite h1 { margin: 0 0 8px; }
+.flow-card { margin-bottom: 16px; }
+.flow-card summary { cursor: pointer; font-weight: 600; }
+.availability { display: grid; gap: 12px; }
+.availability h2, .availability p { margin: 0; }
+.availability-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 6px; }
+.availability-days button { min-height: 44px; padding: 6px; }
+.availability-days span { white-space: nowrap; }
+.availability .link { justify-self: start; padding: 8px 0; }
+.recommend-results { margin-top: 20px; scroll-margin-top: 12px; }
+.recommend-results > .alert p { margin-top: 0; }
+@media (max-width: 850px) {
+  .auth-invite button, .availability form button, .recommend-results article button { min-height: 44px; width: 100%; }
+}
