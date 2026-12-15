@@ -442,7 +442,7 @@ input, select, textarea { accent-color: var(--accent); }
   padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
   background: var(--surface); border-top: 1px solid var(--edge);
  }
- .bottom-nav button { min-height: var(--control-height); padding: var(--space-1) 1px; background: transparent; color: var(--muted); font-size: .75rem; line-height: 1.2; word-break: keep-all; }
+ .bottom-nav button { min-width: 0; width: 100%; min-height: var(--control-height); padding: var(--space-1) 2px; background: transparent; color: var(--muted); font-size: .75rem; line-height: 1.2; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
  .auth-workspace { grid-template-columns: 1fr; gap: 18px; }
  .auth-head { padding-block: var(--space-2); }
  .auth-brand { margin-bottom: var(--space-4); }
