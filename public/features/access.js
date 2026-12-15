@@ -70,8 +70,8 @@ export function createAccessFeature(state,{api,action,render,load,applyLocation,
  function accessForms(invite){
   const {creation}=state;
   return `<section class="card demo-entry">
-   <div><h2>팀타임 데모</h2><p>가상 팀의 데이터가 채워진 실제 팀타임 화면을 체험해 보세요.</p></div>
-   <a class="button-link" href="/demo">데모 체험</a>
+   <div><h2>시연 모드</h2><p>가상 팀의 데이터가 채워진 실제 팀타임 화면을 체험해 보세요.</p></div>
+   <a class="button-link" href="/demo">시연 모드 시작</a>
   </section>
   <div class="auth-grid">
    <section class="card">

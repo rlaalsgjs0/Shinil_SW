@@ -40,7 +40,7 @@ def verify_browser(browser, base, width):
             browser_page.on("pageerror", lambda exc: errors.append(str(exc)))
 
         page.goto(base)
-        page.get_by_role("link", name="데모 체험").click()
+        page.get_by_role("link", name="시연 모드 시작").click()
         expect(page.locator("#demo-banner")).to_be_visible()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
         expect(page.get_by_text("캠퍼스 길찾기 개선", exact=True).first).to_be_attached()
