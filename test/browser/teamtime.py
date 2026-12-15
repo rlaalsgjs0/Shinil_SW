@@ -1,0 +1,142 @@
+import os
+import subprocess
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[2]
+BETA_CODE = "test-only-browser-beta-code"
+START_SERVER = """
+import { openDb } from './db.mjs';
+import { createApp } from './server.mjs';
+const app = createApp(openDb(':memory:'), {requireBetaCode:true, betaCode:process.env.FIXTURE_BETA_CODE});
+app.listen(0, '127.0.0.1', () => console.log('http://localhost:' + app.address().port));
+"""
+
+
+def post(page, url, data):
+    response = page.request.post(url, data=data)
+    assert response.ok, f"{response.status} {response.text()}"
+    return response.json()
+
+
+def create_project(page, base, name):
+    return post(page, f"{base}/api/projects", {
+        "name": name, "nickname": "방장", "beta_code": BETA_CODE,
+    })
+
+
+def verify_browser(browser, base, width):
+    mobile = width == 390
+    with browser.new_context(viewport={"width": width, "height": 900}, is_mobile=mobile,
+                             has_touch=mobile, permissions=["clipboard-read", "clipboard-write"]) as owner, \
+         browser.new_context() as guest_context, browser.new_context() as other_context:
+        page = owner.new_page()
+        guest = guest_context.new_page()
+        other = other_context.new_page()
+        errors = []
+        for browser_page in (page, guest, other):
+            browser_page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+        page.goto(base)
+        page.get_by_role("link", name="데모 체험").click()
+        page.get_by_role("button", name="회의 시간 추천").click()
+        expect(page.locator("#demo-results")).to_contain_text("3명 참석 가능")
+        page.get_by_role("link", name="팀타임으로 돌아가기").click()
+        form = page.locator("#create-form")
+        form.locator("[name=beta_code]").fill("invalid")
+        form.locator("[name=name]").fill("기존 업무 팀")
+        form.locator("[name=nickname]").fill("방장")
+        form.get_by_role("button", name="프로젝트 생성").click()
+        expect(page.locator("#toast")).to_contain_text("팀 생성 코드를 확인")
+        form.locator("[name=beta_code]").fill(BETA_CODE)
+        form.get_by_role("button", name="프로젝트 생성").click()
+        expect(page.get_by_role("heading", name="접속 정보 보관")).to_be_visible()
+        recovery = page.get_by_role("button", name="복구 코드 복사").get_attribute("data-copy")
+        page.get_by_role("button", name="프로젝트로 이동").click()
+        expect(page.locator("header.page h1")).to_have_text("대시보드")
+
+        me = page.request.get(f"{base}/api/me").json()
+        project_id = me["project_id"]
+        project_url = f"{base}/api/projects/{project_id}"
+        day = "2099-11-25"
+        post(page, project_url + "/confirmations", {"start_date": day, "end_date": day})
+        meeting = post(page, project_url + "/meetings", {
+            "title": "공유 링크 검증 회의", "date": day, "start": "09:00", "end": "09:30",
+            "from": 540, "to": 570, "duration": 30, "startDate": day, "endDate": day,
+            "weekends": True, "selected": [me["id"]],
+        })
+        other_team = create_project(other, base, "다른 업무 팀")
+
+        page.locator("button[data-tab=tasks]:visible").click()
+        page.get_by_role("button", name="내 할 일", exact=True).click()
+        expect(page).to_have_url(base + "/#tab=tasks&view=mine")
+        page.reload()
+        mine = page.get_by_role("button", name="내 할 일", exact=True)
+        expect(mine).to_have_attribute("aria-pressed", "true")
+        page.go_back()
+        expect(page.get_by_role("button", name="전체 과제", exact=True)).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        page.go_forward()
+        expect(mine).to_have_attribute("aria-pressed", "true")
+
+        page.locator("button[data-tab=team]:visible").click()
+        card = page.locator("#meeting-" + meeting["id"])
+        expect(card).to_be_visible()
+        card.get_by_role("button", name="회의 정보 복사").click()
+        expect(page.locator("#toast")).to_contain_text("회의 정보를 복사")
+        link = page.evaluate("navigator.clipboard.readText()").split("팀타임 회의: ")[1]
+        assert link == f"{base}/#tab=team&project={project_id}&meeting={meeting['id']}"
+        page.goto(link)
+        expect(card).to_be_focused()
+        page.reload()
+        expect(card).to_be_focused()
+
+        other.goto(link)
+        expect(other.locator("#toast")).to_contain_text("다른 프로젝트")
+        expect(other.get_by_text("공유 링크 검증 회의")).to_have_count(0)
+        guest.goto(link)
+        expect(guest.locator(".auth-head [role=status]")).to_contain_text("해당 팀 계정")
+
+        page.goto(f"{base}/#invite={other_team['inviteCode']}")
+        expect(page.get_by_text("기존 업무 팀", exact=False)).to_be_visible()
+        page.get_by_label("내 닉네임").fill("새 조원")
+        join = page.get_by_role("button", name="참여하고 시간 입력")
+        join.click()
+        assert page.request.get(f"{base}/api/me").json()["project_id"] == project_id
+        page.get_by_role("checkbox", name="새 팀으로 전환합니다.").check()
+        join.click()
+        expect(page.locator("header.page h1")).to_have_text("내 시간표")
+        assert page.request.get(f"{base}/api/me").json()["project_id"] == other_team["projectId"]
+
+        guest.locator("#recover-form [name=code]").fill(recovery)
+        guest.get_by_role("button", name="복구하기").click()
+        guest.get_by_role("button", name="프로젝트로 이동").click()
+        expect(guest.locator("#meeting-" + meeting["id"])).to_be_focused()
+        assert not errors, errors
+        print(f"Chromium {width}px: demo, beta access, navigation, meeting links, invite switch and recovery passed.")
+
+
+def main():
+    server = subprocess.Popen(
+        ["node", "--input-type=module", "-e", START_SERVER], cwd=ROOT,
+        stdout=subprocess.PIPE, text=True,
+        env={**os.environ, "FIXTURE_BETA_CODE": BETA_CODE, "COOKIE_SECURE": "0"},
+    )
+    try:
+        base = server.stdout.readline().strip()
+        if not base.startswith("http://localhost:"):
+            raise RuntimeError("Teamtime browser test server failed to start")
+        with sync_playwright() as playwright:
+            with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
+                for width in (390, 1440):
+                    verify_browser(browser, base, width)
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    main()
