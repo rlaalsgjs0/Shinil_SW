@@ -9,3 +9,5 @@
 .tt-kanban{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:12px;overflow-x:auto}.tt-kanban article{margin-bottom:8px}.tt-kanban article button{margin:4px}
 
 .tt-dialog{width:min(560px,calc(100% - 32px));max-height:85vh;box-sizing:border-box;border:1px solid var(--tt-border);border-radius:var(--tt-radius);background:var(--tt-surface);color:var(--tt-text);padding:24px}.tt-dialog::backdrop{background:rgb(0 0 0 / 45%)}.tt-dialog-body{margin-block:16px;overflow-wrap:anywhere}
+
+.tt-version-switch{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tt-version-switch a{padding:5px 9px;border-radius:6px}.tt-version-switch a[aria-current="page"]{font-weight:700;border:1px solid currentColor;text-decoration:none}
