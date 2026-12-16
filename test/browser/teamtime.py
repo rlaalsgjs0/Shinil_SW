@@ -248,7 +248,7 @@ def verify_workspace(browser, base, width):
             ("meetings", None),
             ("tasks", "과제 추가"),
             ("settings", "프로젝트 설정"),
-            ("activity", "내 알림"),
+            ("activity", "프로젝트 활동 기록"),
         ):
             page.goto(url + "#" + route)
             expect(page.get_by_text("데이터를 불러오는 중", exact=True)).to_have_count(0)
