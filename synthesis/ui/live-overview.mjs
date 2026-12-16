@@ -1,0 +1,7 @@
+import {projectMetrics} from './project-data.mjs';
+export function renderLiveOverview(root,data,view){
+ root.replaceChildren();const el=(tag,t='',cls='')=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;return n;};
+ root.append(el('p','기존 프로젝트 데이터 · 읽기 전용','tt-muted'));
+ if(view==='dashboard'){const grid=el('div','','tt-grid');root.append(grid);const m=projectMetrics(data);for(const [label,value] of [['팀원',m.members],['과제',m.tasks],['진행률',m.progress==null?'미산정':Math.round(m.progress*100)+'%'],['확정 회의',m.meetings]]){const card=el('section','','tt-card tt-card-body');card.append(el('h3',label),el('strong',String(value)));grid.append(card);}return;}
+ const names=new Map(data.project.members.map(m=>[m.id,m.nickname]));const list=el('ul');root.append(list);const visited=new Set();function append(parent,t){if(visited.has(t.id))return;visited.add(t.id);const item=el('li',t.title+' · '+(t.progress==null?'미산정':Math.round(t.progress*100)+'%'));parent.append(item);for(const role of data.roles.filter(r=>r.task_id===t.id))item.append(el('p',(names.get(role.member_id)??'미지정')+' · '+role.status+' · '+(role.description??'')));const children=data.tasks.filter(x=>x.parent_id===t.id);if(children.length){const sub=el('ul');item.append(sub);for(const child of children)append(sub,child);}}for(const t of data.tasks.filter(t=>!t.parent_id))append(list,t);for(const t of data.tasks)if(!visited.has(t.id))append(list,t);
+}
