@@ -1,3 +1,4 @@
+import {taskOrder} from './task-graph.mjs';
 import { all, one, run, id, now, audit, notify, tx, mutateOnce } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
@@ -26,7 +27,8 @@ function taskBundle(db,member){
     if(!children.has(task.parent_id))children.set(task.parent_id,[]);
     children.get(task.parent_id).push(task);
   }
-  return {tasks:tasks.map(t=>{
+  const executionOrder=taskOrder(tasks,tasks.filter(t=>t.parent_id).map(t=>({task_id:t.id,predecessor_id:t.parent_id})));
+  return {executionOrder,tasks:tasks.map(t=>{
     const rs=roles.filter(r=>r.task_id===t.id);
     const hasChildren=children.has(t.id);
     const canManage=canManageTask(member,t);
