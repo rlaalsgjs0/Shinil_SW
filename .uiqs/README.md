@@ -26,3 +26,13 @@ sh .uiqs/check.sh check
 - [개선 후 평가](evaluation.json) · [개선 후 엔진 결과](evidence/final-result.json)
 - [항목별 결과와 남은 검증](report.md)
 - [브라우저 스크린샷 전후 비교](evidence/comparison.pdf)
+
+## 후보 버전 호환성 검증
+
+정식 고정 버전을 변경하지 않고 UIQS 개발 커밋을 검증할 수 있습니다.
+
+```sh
+UIQS_REVISION=26e3ca1906ee5d05c9a654196426ebf3c0ded106 sh .uiqs/check.sh evaluate
+```
+
+위 SHA는 통합 PR #7의 검증 후보이며 정식 승인 버전이 아닙니다. 후보 검증 결과는 기존 승인 증거와 분리하고, UIQS 통합 CI와 호환성 검증을 마친 뒤에만 기본 고정 버전을 변경합니다. 이 명령은 기존 평가 JSON의 엔진 호환성을 확인하며 새 브라우저 평가를 실행하지 않습니다.
