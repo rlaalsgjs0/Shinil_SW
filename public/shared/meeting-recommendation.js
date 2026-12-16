@@ -1,4 +1,5 @@
-import { addDays, weekday, hhmm, intersects, slotState } from './availability.js';
+import {areIntervalsOverlapping} from './date-fns-overlap.js';
+import { addDays, weekday, hhmm, slotState } from './availability.js';
 
 export function windowState(data,memberId,date,from,duration,includeAvoid=false) {
   return windowStatus(n=>slotState(data,memberId,date,n,n+30),from,duration,includeAvoid);
@@ -39,6 +40,6 @@ export function recommend(data, selected, opts) {
   }
   result.sort((a,b)=>b.attending.length-a.attending.length||a.avoidCount-b.avoidCount||a.date.localeCompare(b.date)||a.startMin-b.startMin);
   const picked=[];
-  for(const r of result){if(!overlap&&picked.some(p=>p.date===r.date&&intersects(p.startMin,p.endMin,r.startMin,r.endMin)))continue;picked.push(r);if(picked.length>=topN)break;}
+  for(const r of result){if(!overlap&&picked.some(p=>p.date===r.date&&areIntervalsOverlapping({start:p.startMin,end:p.endMin},{start:r.startMin,end:r.endMin})))continue;picked.push(r);if(picked.length>=topN)break;}
   return picked;
 }
