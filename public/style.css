@@ -228,7 +228,7 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
  line-height: 1.35;
 }
 .modal header h2 { margin: 0; }
-.modal header button { min-width: var(--control-height); flex: 0 0 auto; }
+.modal header button { min-width: var(--control-height); min-height: var(--control-height); flex: 0 0 auto; }
 :where(.card, .modal, .task, .result) > p { margin-block: 0 var(--space-3); }
 :where(.card, .modal, .task, .result) > p:last-child { margin-block-end: 0; }
 :where(.list-item, .task, .meeting-item) { overflow-wrap: anywhere; }
@@ -584,3 +584,6 @@ form label > :is(input:not([type=checkbox],[type=radio],[type=color]),select,tex
 @media (prefers-reduced-motion: reduce) {
  *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+/* Form actions use the shared target size; calendar grid controls remain compact. */
+form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.heat,.slot) { min-height: var(--control-height); }
