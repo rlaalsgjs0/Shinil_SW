@@ -161,7 +161,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
  }
  function myTasksView(){
   const today=dateNow(),groups=organizeMyRoles(state.tasks.tasks,state.tasks.roles,mine(),today);
-  const section=(title,items)=>items.length?`<section class="card my-task-group"><h3>${title}</h3><ul>${items.map(({role,task,path})=>{
+  const section=(title,items)=>items.length?`<section class="card my-task-group"><h3>${title} <span class="pill">${items.length}개</span></h3><ul>${items.map(({role,task,path})=>{
    const name=role.description||'담당 역할';
   return `<li class="list-item my-task-item" id="my-role-${esc(role.id)}" tabindex="-1">
     <div><p class="muted tiny">${path.map(esc).join(' › ')}</p><h4>${esc(name)}</h4>
@@ -173,6 +173,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   return `<section class="my-tasks" aria-labelledby="my-tasks-heading">
    <div class="row between my-tasks-heading"><h2 id="my-tasks-heading" tabindex="-1">내 할 일</h2>
    ${groups.done.length?`<button class="ghost" type="button" data-action="toggle-completed-roles" aria-pressed="${state.showCompletedRoles}">${state.showCompletedRoles?'완료한 역할 숨기기':'완료한 역할 보기'} (${groups.done.length})</button>`:''}</div>
+   <p class="muted" role="status">미완료 ${remaining}개 · 완료 ${groups.done.length}개</p>
    ${remaining?section('기한 초과',groups.overdue)+section('마감 예정',groups.dated)+section('마감일 없음',groups.undated):
     `<p class="card empty">${groups.done.length?'진행할 역할이 모두 완료됐어요.':'아직 배정된 역할이 없어요.'}</p>`}
    ${state.showCompletedRoles?section('완료한 역할',groups.done):''}
