@@ -14,8 +14,8 @@ function deadlineWidget(id,title,tasks,empty){
    const timing=task.days<0?`${-task.days}일 초과`:task.days===0?'오늘':`D-${task.days}`;
    return `<li><div><b>${esc(task.title)}</b><div class="muted tiny">${esc([...new Set(owners)].join(', ')||'담당자 미배정')} · ${label(task.status)}</div></div>
     <div class="deadline-list-date"><span class="pill ${id==='late'?'late':''}">${timing}</span><time datetime="${esc(task.due_date)}">${esc(task.due_date)}</time></div></li>`;
-  }).join('')}</ul><button type="button" class="link" data-action="dashboard-deadline" data-deadline="${id}">${title} 과제 보기</button>`
-  :`<p class="muted">${empty}</p>`}
+  }).join('')}</ul>`:`<p class="muted">${empty}</p>`}
+  <button type="button" class="link" data-action="dashboard-deadline" data-deadline="${id}">${title} 과제 보기</button>
  </section>`};
 }
 function view(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');const charts=dashboardCharts(state);const widgets=[
