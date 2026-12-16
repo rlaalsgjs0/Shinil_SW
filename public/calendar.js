@@ -63,9 +63,7 @@ function availabilityBackground(date, getStatus) {
 }
 
 export function renderCalendar({ data, memberId, dates, getStatus, single = false, selectionMode = false, selectedScheduleIds = new Set(), selectionBusy = false }) {
-  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
-  const heads = dates.map(date => `<div class="calendar-heading ${date===today?'is-today':''}"><span>${WEEK[weekday(date)]}요일</span><b class="calendar-date-number">${Number(date.slice(8))}</b></div>`).join('');
-  const axis = `<div class="calendar-axis" aria-label="00:00부터 24:00까지 1시간 눈금">${Array.from({ length: 25 }, (_, hour) => `<span class="calendar-hour-label ${hour === 0 ? 'first' : hour === 24 ? 'last' : ''}" style="top:${hour / 24 * 100}%">${String(hour).padStart(2, '0')}:00</span>`).join('')}</div>`;
+  const today = calendarToday();
   const columns = dates.map(date => {
     const targets = Array.from({ length: 24 }, (_, hour) => `<button type="button" class="calendar-hour" data-action="pick-slot" data-date="${date}" data-min="${hour * 60}" data-step="60" ${selectionMode?'disabled':''} aria-label="${date} ${calendarTime(hour * 60)}~${calendarTime((hour + 1) * 60)} 일정 추가"></button>`).join('');
     const events = layoutCalendarEvents(calendarSegments(data, memberId, date)).map(item => {
@@ -77,5 +75,13 @@ export function renderCalendar({ data, memberId, dates, getStatus, single = fals
     }).join('');
     return `<div class="calendar-day-track ${date===today?'is-today':''}" data-date="${date}">${availabilityBackground(date, getStatus)}<div class="calendar-hour-targets">${targets}</div><div class="calendar-event-layer">${events}</div></div>`;
   }).join('');
-  return `<div class="calendar-scroll ${single ? 'calendar-single' : 'calendar-week'}"><div class="calendar-header"><div class="calendar-heading">시간</div>${heads}</div><div class="calendar-body">${axis}${columns}</div></div>`;
+  return renderCalendarFrame({dates,columns,single});
+}
+
+export const calendarToday = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+export function renderCalendarFrame({dates,columns,single=false,team=false}) {
+  const today = calendarToday();
+  const heads = dates.map(date => `<div class="calendar-heading ${date===today?'is-today':''}"><span>${WEEK[weekday(date)]}요일</span><b class="calendar-date-number">${Number(date.slice(8))}</b></div>`).join('');
+  const axis = `<div class="calendar-axis" aria-label="00:00부터 24:00까지 1시간 눈금">${Array.from({ length: 25 }, (_, hour) => `<span class="calendar-hour-label ${hour === 0 ? 'first' : hour === 24 ? 'last' : ''}" style="top:${hour / 24 * 100}%">${String(hour).padStart(2, '0')}:00</span>`).join('')}</div>`;
+  return `<div class="calendar-scroll ${single?'calendar-single':'calendar-week'}${team?' heat-scroll team-shared-calendar':''}" ${team?'role="group" aria-label="팀 시간표" aria-describedby="heat-keyboard"':''}><div class="calendar-header"><div class="calendar-heading">시간</div>${heads}</div><div class="calendar-body">${axis}${columns}</div></div>`;
 }
