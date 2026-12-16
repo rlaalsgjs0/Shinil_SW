@@ -1,3 +1,4 @@
+import {buildSlotsWithDateRanges} from './cal-slot-engine.js';
 import {areIntervalsOverlapping} from './date-fns-overlap.js';
 import { addDays, weekday, hhmm, slotState } from './availability.js';
 
@@ -21,6 +22,7 @@ export function recommend(data, selected, opts) {
   const {startDate,endDate,duration=60,from=540,to=1320,topN=5,weekends=false,includeAvoid=false,mode='all',required=[],overlap=false,notBefore=''}=opts;
   if(!selected.length) return [];
   const result=[];
+  const candidates=buildSlotsWithDateRanges({dateRanges:[{start:from,end:to}],frequency:30,eventLength:duration});
   for(let date=startDate;date<=endDate;date=addDays(date,1)){
     const day=weekday(date); if(!weekends&&(day===0||day===6)) continue;
     const members=selected.map(id=>{
@@ -30,7 +32,7 @@ export function recommend(data, selected, opts) {
         return slots.get(n);
       }};
     });
-    for(let n=from;n+duration<=to;n+=30){
+    for(const {start:n} of candidates){
       if(`${date}T${hhmm(n)}:00`<notBefore)continue;
       const states=members.map(({id,readSlot})=>({id,...windowStatus(readSlot,n,duration,includeAvoid)}));
       const attending=states.filter(s=>s.status==='available').map(s=>s.id);
