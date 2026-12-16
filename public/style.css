@@ -587,3 +587,7 @@ form label > :is(input:not([type=checkbox],[type=radio],[type=color]),select,tex
 
 /* Form actions use the shared target size; calendar grid controls remain compact. */
 form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.heat,.slot) { min-height: var(--control-height); }
+
+/* Explicit validation errors retain a visible border and keyboard focus. */
+:is(input,select,textarea)[aria-invalid="true"] { border-color: var(--color-danger); }
+:is(input,select,textarea)[aria-invalid="true"]:focus-visible { outline-color: var(--color-danger); }
