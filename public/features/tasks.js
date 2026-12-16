@@ -1,3 +1,4 @@
+import {helpTip} from '../shared/ui.js';
 import { $, createRequestId, dateNow, esc, fmt, label, priorityText } from '../view.js';
 
 const statuses=['todo','doing','review','done','blocked'];
@@ -128,7 +129,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    <button type="button" class="${mine?'ghost':''}" data-action="show-task-view" data-view="all" aria-pressed="${!mine}">전체 과제</button>
    <button type="button" class="${mine?'':'ghost'}" data-action="show-task-view" data-view="mine" aria-pressed="${mine}">내 할 일</button>
   </nav>${mine?myTasksView():`
-   <section class="card task-board"><div class="row between task-view-toolbar"><div class="help-heading"><h2 id="task-tree-heading" tabindex="-1">전체 과제</h2><span class="help-tip" tabindex="0" aria-label="담당 역할은 말단 과제에 배정합니다.">ⓘ<span class="help-tip-text" aria-hidden="true">담당 역할은 말단 과제에 배정합니다.</span></span></div><button data-action="add-task">새 과제</button></div>
+   <section class="card task-board"><div class="row between task-view-toolbar"><div class="help-heading"><h2 id="task-tree-heading" tabindex="-1">전체 과제</h2>${helpTip("담당 역할은 말단 과제에 배정합니다.")}</div><button data-action="add-task">새 과제</button></div>
    
    ${state.tasks.tasks.length?taskTree():'<div class="empty">아직 등록된 과제가 없습니다. 새 과제를 추가해 주세요.</div>'}</section>
   `}`;
