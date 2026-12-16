@@ -57,7 +57,8 @@ p{line-height:1.55}
 .slot.unavailable{background:#ffe7e7;color:#993e48}
 .slot.avoid{background:#fff1d4;color:#8d6300}
 .slot.unknown{background:#f5f7fa}
-.heat{cursor:pointer;background:rgba(47,112,187,var(--intensity));color:var(--ink)}
+.heat{cursor:pointer;color:var(--ink)}
+.heat.heat-all{background:#86c99a}.heat.heat-some{background:#f2d477}.heat.heat-none{background:#e99a9a}.heat.heat-unknown{background:#d1d5db}
 .legend{height:14px;width:135px;border-radius:var(--radius-small);background:linear-gradient(90deg,rgba(47,112,187,.08),rgba(47,112,187,.54))}
 .member-checks{display:flex;gap:9px;flex-wrap:wrap}
 .member-checks label{display:flex;flex-direction:row;align-items:center;background:#f2f5fa;border-radius:var(--control-radius);padding:var(--space-2);font-weight:500}
@@ -616,3 +617,5 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 }
 
 .section-info{position:relative;display:inline-flex;flex-shrink:0;align-items:center}.section-info-trigger{background:transparent;color:inherit;border:0;box-shadow:none;padding:0;min-width:44px;min-height:44px;font-size:19px;cursor:help}.section-info-tip{display:none;position:absolute;right:0;top:100%;z-index:30;width:min(280px,75vw);padding:12px;border:1px solid currentColor;border-radius:8px;background:Canvas;color:CanvasText;font-size:13px;font-weight:400;white-space:normal;line-height:1.5;box-shadow:0 4px 16px #0002}.section-info:hover .section-info-tip,.section-info:focus-within .section-info-tip{display:block}.section-info-heading{align-items:center}
+
+.help-tip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;cursor:help;color:var(--ink);font-size:1rem;flex:none}.help-tip-text{display:none;position:absolute;right:0;top:100%;z-index:30;width:min(260px,75vw);padding:10px;border:1px solid var(--edge);border-radius:8px;background:var(--surface-subtle);color:var(--ink);font-size:.8rem;font-weight:400;text-align:left;white-space:normal;box-shadow:0 4px 14px #0002}.help-tip:hover .help-tip-text,.help-tip:focus .help-tip-text{display:block}.help-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
