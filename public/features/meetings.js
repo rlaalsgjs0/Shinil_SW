@@ -187,11 +187,11 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   const canExtend=options.endDate<addDays(options.startDate,60);
   const canShorten=options.duration>30;
   const required=options.required;
-  return `<section class="recommend-results" id="recommend-results" tabindex="-1"><h3>추천 결과</h3>
+  return `<section class="recommend-results" id="recommend-results" tabindex="-1"><h3>추천 결과 · ${items.length}개</h3>
    ${items.length?items.map((r,i)=>`<article class="result">
-    <div class="row between"><b>${r.date} (${week[day(r.date)]}) ${r.start}~${r.end}</b><span class="pill available">${r.attending.length}/${r.total}명 참석 가능</span></div>
+    <div class="row between"><b>${r.date} (${week[day(r.date)]}) ${r.start}~${r.end}</b><span class="pill ${r.attending.length===r.total?'available':'unknown'}">${r.attending.length}/${r.total}명 참석 가능</span></div>
     ${required.length?`<p class="tiny"><b>필수 참석자 ${required.length}명 모두 가능</b> · ${required.map(member).map(esc).join(', ')}</p>`:''}
-    <p class="tiny">가능 · ${r.attending.map(member).map(esc).join(', ')}<br>
+    <p class="tiny">가능 ${r.attending.length}명${r.attending.length?' · '+r.attending.map(member).map(esc).join(', '):''}<br>
     불가 ${r.unavailable.length}명${r.unavailable.length?' · '+r.unavailable.map(member).map(esc).join(', '):''}<br>
     미입력 ${r.unknown.length}명${r.unknown.length?' · '+r.unknown.map(member).map(esc).join(', '):''}
     ${r.avoidCount?`<br>기피 시간 포함 · ${r.avoidCount}명`:''}</p>
