@@ -1,3 +1,4 @@
+import {taskBoard} from './task-board.mjs';
 import {taskReadiness} from './task-readiness.mjs';
 import {taskOrder,CycleException} from './task-graph.mjs';
 import { all, one, run, id, now, audit, notify, tx, mutateOnce } from './storage.mjs';
@@ -31,7 +32,7 @@ function taskBundle(db,member){
   const executionOrder=taskOrder(tasks,tasks.filter(t=>t.parent_id).map(t=>({task_id:t.id,predecessor_id:t.parent_id})));
   const dependencies=all(db,'SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id=d.task_id WHERE t.project_id=?',member.project_id);
   const readiness=taskReadiness(tasks,roles,dependencies);
-  return {executionOrder,dependencies,dependencyOrder:taskOrder(tasks,dependencies),tasks:tasks.map(t=>{
+  const items=tasks.map(t=>{
     const rs=roles.filter(r=>r.task_id===t.id);
     const hasChildren=children.has(t.id);
     const canManage=canManageTask(member,t);
@@ -44,7 +45,8 @@ function taskBundle(db,member){
       can_delete:canManage&&(member.role==='owner'||
         descendantsOf(t.id,id=>children.get(id)??[]).every(child=>canManageTask(member,child))),
     };
-  }),roles,progress:progress(tasks,roles)};
+  });
+  return {executionOrder,dependencies,dependencyOrder:taskOrder(tasks,dependencies),tasks:items,board:taskBoard(items),roles,progress:progress(tasks,roles)};
 }
 function taskOf(db,m,taskId){const t=one(db,'SELECT * FROM tasks WHERE id=? AND project_id=?',taskId,m.project_id);if(!t)fail(404,'과제를 찾을 수 없습니다.');return t;}
 function depth(db,parent){let n=0,p=parent;while(p){n++;p=one(db,'SELECT parent_id FROM tasks WHERE id=?',p)?.parent_id;if(n>3)break;}return n;}
