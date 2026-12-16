@@ -7,3 +7,5 @@
 .tt-meeting-rows{display:grid;gap:12px;margin:16px 0}.tt-meeting-rows fieldset{display:flex;flex-wrap:wrap;gap:12px;border:1px solid var(--tt-border);border-radius:var(--tt-radius)}.tt-ui form label{display:inline-flex;flex-direction:column;gap:4px;margin:4px}.tt-ui form input{font:inherit;color:var(--tt-text);background:var(--tt-surface);border:1px solid var(--tt-border);border-radius:4px;padding:6px}
 
 .tt-kanban{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:12px;overflow-x:auto}.tt-kanban article{margin-bottom:8px}.tt-kanban article button{margin:4px}
+
+.tt-dialog{width:min(560px,calc(100% - 32px));max-height:85vh;box-sizing:border-box;border:1px solid var(--tt-border);border-radius:var(--tt-radius);background:var(--tt-surface);color:var(--tt-text);padding:24px}.tt-dialog::backdrop{background:rgb(0 0 0 / 45%)}.tt-dialog-body{margin-block:16px;overflow-wrap:anywhere}
