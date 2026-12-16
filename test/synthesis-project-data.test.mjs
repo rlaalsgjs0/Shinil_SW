@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {loadProjectData,projectMetrics} from '../synthesis/ui/project-data.mjs';
+test('preserves hierarchical tasks and role progress',async()=>{const tasks=[{id:'a',status:null},{id:'b',parent_id:'a'}],roles=[{task_id:'b',status:'done'}];const data=await loadProjectData({me:async()=>({project_id:'p'}),project:async()=>({id:'p',members:[]}),tasks:async()=>({tasks,roles,progress:.5}),meetings:async()=>[]});assert.deepEqual(data.tasks,tasks);assert.deepEqual(data.roles,roles);assert.equal(projectMetrics(data).progress,.5);});
+test('no session means no project requests',async()=>assert.equal(await loadProjectData({me:async()=>null}),null));
