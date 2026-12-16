@@ -44,7 +44,7 @@ def verify_browser(browser, base, width):
         expect(page.locator("#demo-banner")).to_be_visible()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
         expect(page.get_by_text("캠퍼스 길찾기 개선", exact=True).first).to_be_attached()
-        page.locator("button[data-tab=mine]:visible").first.click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=mine]:visible").click()
         expect(page).to_have_title("내 일정 · 팀타임")
         first_panel = ".schedule-main" if mobile else ".schedule-sidebar"
         expect(page.locator(f"#schedule-details > {first_panel}:first-child")).to_be_visible()
@@ -57,10 +57,10 @@ def verify_browser(browser, base, width):
             const copy = form.querySelector('button').getBoundingClientRect();
             return date.top === copy.top && date.bottom === copy.bottom && date.height === 44;
         }""")
-        page.locator("button[data-tab=team]:visible").first.click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         page.locator("button[data-team-section=progress]").click()
         expect(page).to_have_title("팀 일정 · 팀타임")
-        expect(page.locator("button[data-tab=team]:visible")).to_have_attribute("aria-current", "page")
+        expect(page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible")).to_have_attribute("aria-current", "page")
         expect(page.locator("button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
         search = page.get_by_label("제목 검색")
         search.fill("일치하지 않는 과제 이름")
@@ -71,7 +71,7 @@ def verify_browser(browser, base, width):
         expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
         page.locator("button[data-team-section=tasks]").click()
         expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
-        page.locator("button[data-tab=team]:visible").first.click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         expect(page.get_by_text("프로토타입 중간 점검", exact=True)).to_be_visible()
         page.get_by_role("button", name="추천 찾기").click()
         page.get_by_role("button", name="이 시간으로 회의 확정").first.click()
@@ -113,7 +113,7 @@ def verify_browser(browser, base, width):
         })
         other_team = create_project(other, base, "다른 업무 팀")
 
-        page.locator("button[data-tab=team]:visible").click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         page.locator("button[data-team-section=tasks]").click()
         page.get_by_role("button", name="내 할 일", exact=True).click()
         expect(page).to_have_url(base + "/#tab=team&section=tasks&view=mine")
@@ -132,7 +132,7 @@ def verify_browser(browser, base, width):
         page.goto(base + "/#tab=progress")
         expect(page.locator("button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
         expect(page.get_by_label("제목 검색")).to_be_visible()
-        page.locator("button[data-tab=team]:visible").click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         card = page.locator("#meeting-" + meeting["id"])
         expect(card).to_be_visible()
         card.get_by_role("button", name="회의 정보 복사").click()
@@ -182,9 +182,9 @@ def verify_layout(browser, base, width):
             if tab in ("tasks", "progress"):
                 page.locator(f"button[data-team-section={tab}]").click()
             else:
-                page.locator(f"button[data-tab={tab}]:visible").first.click()
+                page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={tab}]:visible").click()
             expect(page.locator("#page-title")).to_have_text(title)
-            expect(page.locator(f"button[data-tab={parent}]:visible").first).to_have_attribute("aria-current", "page")
+            expect(page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={parent}]:visible")).to_have_attribute("aria-current", "page")
             expect(menu).to_have_count(4)
             if parent == "team":
                 expect(page.locator("button[data-team-section]")).to_have_text(["시간표·회의", "과제·역할", "진행 현황"])
