@@ -11,3 +11,13 @@
 !server/**
 !db/
 !db/**
+
+!synthesis/
+!synthesis/ui/
+!synthesis/ui/**
+!synthesis/dashboard/
+!synthesis/dashboard/geometry.mjs
+!synthesis/scheduling/
+!synthesis/scheduling/*.mjs
+!synthesis/tasks/
+!synthesis/tasks/workflow.mjs
