@@ -621,3 +621,35 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 .help-tip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;cursor:help;color:var(--ink);font-size:1rem;flex:none}.help-tip-text{display:none;position:absolute;right:0;top:100%;z-index:30;width:min(260px,75vw);padding:10px;border:1px solid var(--edge);border-radius:8px;background:var(--surface-subtle);color:var(--ink);font-size:.8rem;font-weight:400;text-align:left;white-space:normal;box-shadow:0 4px 14px #0002}.help-tip:hover .help-tip-text,.help-tip:focus .help-tip-text{display:block}.help-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 
 .notice-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-inline-start:auto}.notice-count{position:absolute;top:0;right:0;background:#b42318;color:white;border-radius:999px;min-width:19px;padding:2px 5px;font-size:11px;line-height:15px}.notice-list{max-height:60vh;overflow:auto}.dashboard-charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.dashboard-donut{display:flex;align-items:center;gap:20px;flex-wrap:wrap}.dashboard-donut svg{width:140px;max-width:100%;flex:none}.dashboard-donut circle{fill:none;stroke-width:15}.chart-track{stroke:var(--edge)}.chart-legend{flex:1;min-width:120px}.chart-key{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;background:var(--chart-color)}.dashboard-donut circle{stroke:var(--chart-color,var(--edge))}.chart-done{--chart-color:#35966b}.chart-doing{--chart-color:#477ac4}.chart-review{--chart-color:#c69531}.chart-todo{--chart-color:#8999b2}.chart-blocked{--chart-color:#c05c55}.chart-unassigned{--chart-color:#b9bdc6}.member-chart{margin:12px 0}.member-chart progress{width:100%;height:12px;accent-color:#477ac4}@media(max-width:850px){.dashboard-charts{grid-template-columns:1fr}}
+
+/* Calendar visual system: shared date typography, quieter grid and distinct event cards. */
+.calendar-range{font-size:.9rem;font-weight:700;font-variant-numeric:tabular-nums}
+.calendar-panel .calendar-scroll{margin:0 12px 12px;border:1px solid var(--edge);border-radius:14px}
+.calendar-header,.heat-grid .head{background:var(--surface)}
+.calendar-heading,.heat-grid .head{padding:10px 4px;min-height:72px}
+.calendar-heading span,.heat-weekday{display:block;color:var(--muted);font-size:.72rem;font-weight:600;margin:0 0 5px}
+.calendar-date-number{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;font-size:1.25rem;font-weight:650;border-radius:50%;font-variant-numeric:tabular-nums}
+.calendar-heading.is-today .calendar-date-number{background:var(--accent);color:white}
+.calendar-day-track{background-color:var(--surface)}
+.calendar-day-track.is-today{background-color:var(--accent-soft)}
+.calendar-available-background{background:#e7f5ed}
+.calendar-event{border:0;border-left:3px solid;border-radius:7px;padding:5px 7px;box-shadow:none}
+.calendar-event.available{background:#d6efe2;border-color:#238653;color:#155a35}
+.calendar-event.unavailable{background:#f7e0e3;border-color:#b74b5a;color:#812832}
+.calendar-event.avoid{background:#fff1cc;border-color:#ad7c13;color:#705308}
+.calendar-event.meeting-event{background:#dce8ff;border-color:#426fc0;color:#25477e}
+.calendar-event-time{opacity:.9}
+.calendar-event.short{padding:2px 5px}
+.calendar-legend{gap:12px}
+.heat-scroll{border:1px solid var(--edge);border-radius:14px;background:var(--surface)}
+.heat-grid{gap:0;min-width:660px;grid-template-columns:56px repeat(7,minmax(80px,1fr))}
+.heat-grid>*{border-color:var(--edge)}
+.heat-grid .heat-axis{font-size:.72rem;font-variant-numeric:tabular-nums;background:var(--surface)}
+.heat-grid button.heat{margin:2px 3px;border:1px solid transparent;border-radius:6px;min-height:40px;padding:0}
+.heat.heat-all,.heat-legend .heat-all{background:#a8dfbc}
+.heat.heat-some,.heat-legend .heat-some{background:#f4d98e}
+.heat.heat-none,.heat-legend .heat-none{background:#efb3b8}
+.heat.heat-unknown,.heat-legend .heat-unknown{background:repeating-linear-gradient(135deg,#e5e7eb,#e5e7eb 5px,#f4f5f7 5px,#f4f5f7 10px)}
+.heat-legend{display:inline-flex;align-items:center;gap:6px;margin-block:8px}
+.heat-legend i{display:inline-block;width:13px;height:13px;border-radius:4px;border:1px solid #0001}
+@media(max-width:850px){.calendar-panel .calendar-scroll{margin-inline:8px}.calendar-single .calendar-heading span{display:block;margin:0}.calendar-controls{gap:6px}.calendar-range{font-size:.8rem}}
