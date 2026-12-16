@@ -9,6 +9,7 @@ import { createScheduleFeature } from './features/schedule.js';
 import { createMeetingFeature } from './features/meetings.js';
 import { createTaskFeature } from './features/tasks.js';
 document.title=APP_NAME;
+if(DEMO_MODE){document.querySelector("#version-original").href="/demo";document.querySelector("#version-preview").href="/synthesis/ui/workspace.html?demo=1";}
 const requestedPeriod=()=>{
  const request=state.project?.availability_request;
  return request?.end_date>=dateNow()?request:null;
