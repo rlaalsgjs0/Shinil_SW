@@ -1,5 +1,6 @@
 import os
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -44,8 +45,8 @@ def verify_browser(browser, base, width):
         expect(page.locator("#demo-banner")).to_be_visible()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
         expect(page.get_by_text("캠퍼스 길찾기 개선", exact=True).first).to_be_attached()
-        page.locator("button[data-tab=mine]:visible").first.click()
-        expect(page).to_have_title("내 시간표 · 팀타임")
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=mine]:visible").click()
+        expect(page).to_have_title("내 일정 · 팀타임")
         first_panel = ".schedule-main" if mobile else ".schedule-sidebar"
         expect(page.locator(f"#schedule-details > {first_panel}:first-child")).to_be_visible()
         assert page.evaluate("""async () => {
@@ -57,8 +58,11 @@ def verify_browser(browser, base, width):
             const copy = form.querySelector('button').getBoundingClientRect();
             return date.top === copy.top && date.bottom === copy.bottom && date.height === 44;
         }""")
-        page.locator("button[data-tab=progress]:visible").click()
-        expect(page).to_have_title("진행 현황 · 팀타임")
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("button[data-team-section=progress]").click()
+        expect(page).to_have_title("팀 일정 · 팀타임")
+        expect(page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible")).to_have_attribute("aria-current", "page")
+        expect(page.locator("button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
         search = page.get_by_label("제목 검색")
         search.fill("일치하지 않는 과제 이름")
         expect(page.get_by_text("‘일치하지 않는 과제 이름’ 검색과 필터 조건에 맞는 과제가 없습니다.")).to_be_visible()
@@ -66,9 +70,9 @@ def verify_browser(browser, base, width):
         expect(search).to_have_value("")
         expect(search).to_be_focused()
         expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
-        page.locator("button[data-tab=tasks]:visible").click()
+        page.locator("button[data-team-section=tasks]").click()
         expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
-        page.locator("button[data-tab=team]:visible").first.click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         expect(page.get_by_text("프로토타입 중간 점검", exact=True)).to_be_visible()
         page.get_by_role("button", name="추천 찾기").click()
         page.get_by_role("button", name="이 시간으로 회의 확정").first.click()
@@ -110,9 +114,10 @@ def verify_browser(browser, base, width):
         })
         other_team = create_project(other, base, "다른 업무 팀")
 
-        page.locator("button[data-tab=tasks]:visible").click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("button[data-team-section=tasks]").click()
         page.get_by_role("button", name="내 할 일", exact=True).click()
-        expect(page).to_have_url(base + "/#tab=tasks&view=mine")
+        expect(page).to_have_url(base + "/#tab=team&section=tasks&view=mine")
         page.reload()
         mine = page.get_by_role("button", name="내 할 일", exact=True)
         expect(mine).to_have_attribute("aria-pressed", "true")
@@ -123,7 +128,12 @@ def verify_browser(browser, base, width):
         page.go_forward()
         expect(mine).to_have_attribute("aria-pressed", "true")
 
-        page.locator("button[data-tab=team]:visible").click()
+        page.goto(base + "/#tab=tasks&view=mine")
+        expect(mine).to_have_attribute("aria-pressed", "true")
+        page.goto(base + "/#tab=progress")
+        expect(page.locator("button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
+        expect(page.get_by_label("제목 검색")).to_be_visible()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         card = page.locator("#meeting-" + meeting["id"])
         expect(card).to_be_visible()
         card.get_by_role("button", name="회의 정보 복사").click()
@@ -149,7 +159,7 @@ def verify_browser(browser, base, width):
         assert page.request.get(f"{base}/api/me").json()["project_id"] == project_id
         page.get_by_role("checkbox", name="새 팀으로 전환합니다.").check()
         join.click()
-        expect(page.locator("header.page h1")).to_have_text("내 시간표")
+        expect(page.locator("header.page h1")).to_have_text("내 일정")
         assert page.request.get(f"{base}/api/me").json()["project_id"] == other_team["projectId"]
 
         guest.locator("#recover-form [name=code]").fill(recovery)
@@ -166,9 +176,23 @@ def verify_layout(browser, base, width):
         page.goto(base)
         page.get_by_role("link", name="시연 모드 시작").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
-        for tab, title in (("dashboard", "대시보드"), ("mine", "내 시간표"), ("team", "팀 시간표"), ("tasks", "과제·역할"), ("progress", "진행 현황"), ("settings", "설정")):
-            page.locator(f"button[data-tab={tab}]:visible").first.click()
-            expect(page.locator(f"button[data-tab={tab}]:visible").first).to_have_attribute("aria-current", "page")
+        menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
+        expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
+        for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"), ("team", "팀 일정"), ("tasks", "팀 일정"), ("progress", "팀 일정"), ("settings", "설정")):
+            parent = "team" if tab in ("tasks", "progress") else tab
+            if tab in ("tasks", "progress"):
+                page.locator(f"button[data-team-section={tab}]").click()
+            else:
+                page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={tab}]:visible").click()
+            expect(page.locator("#page-title")).to_have_text(title)
+            expect(page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={parent}]:visible")).to_have_attribute("aria-current", "page")
+            expect(menu).to_have_count(4)
+            if parent == "team":
+                expect(page.locator("button[data-team-section]")).to_have_text(["시간표·회의", "과제·역할", "진행 현황"])
+                expect(page.locator(f"button[data-team-section={tab}]")).to_have_attribute("aria-pressed", "true")
+                assert page.locator("button[data-team-section]").evaluate_all(
+                    "buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)"
+                ), (width, tab, "team section navigation")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
             if width <= 850:
                 buttons = page.locator(".bottom-nav button").evaluate_all(
@@ -179,9 +203,10 @@ def verify_layout(browser, base, width):
                 )
                 assert all(b["height"] >= 44 and b["scrollWidth"] <= b["width"] + 1
                            for b in buttons), (width, tab, "mobile navigation", buttons)
-        print(f"Chromium {width}px: six workspace layout checks passed.")
+        print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
 
-def main():
+@contextmanager
+def test_server():
     server = subprocess.Popen(
         ["node", "--input-type=module", "-e", START_SERVER], cwd=ROOT,
         stdout=subprocess.PIPE, text=True,
@@ -191,15 +216,23 @@ def main():
         base = server.stdout.readline().strip()
         if not base.startswith("http://localhost:"):
             raise RuntimeError("Teamtime browser test server failed to start")
-        with sync_playwright() as playwright:
-            with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
-                for width in (390, 1440):
-                    verify_browser(browser, base, width)
-                for width in (360, 390, 430, 768, 1024, 1280, 1440, 1920):
-                    verify_layout(browser, base, width)
+        yield base
     finally:
         server.terminate()
         server.wait(timeout=5)
+
+
+def main():
+    with sync_playwright() as playwright:
+        with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
+            with test_server() as base:
+                for width in (390, 1440):
+                    verify_browser(browser, base, width)
+            # Isolate the layout fixture from the functional suite's demo-start quota.
+            # The real rate limiter stays enabled for both disposable servers.
+            with test_server() as base:
+                for width in (320, 360, 390, 430, 768, 1024, 1280, 1440, 1920):
+                    verify_layout(browser, base, width)
 
 
 if __name__ == "__main__":

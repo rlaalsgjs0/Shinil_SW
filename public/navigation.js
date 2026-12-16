@@ -4,7 +4,9 @@ const identifier=/^[a-zA-Z0-9-]{1,80}$/;
 
 export function viewFromHash(hash){
  const query=new URLSearchParams(hash.replace(/^#/,''));
- const tab=query.get('tab');
+ let tab=query.get('tab');
+ // The team workspace owns the previous task and progress routes.
+ if(tab==='team'&&['tasks','progress'].includes(query.get('section'))&&!query.has('meeting'))tab=query.get('section');
  if(query.has('invite')||!tabs.has(tab))return null;
  const view=query.get('view');
  const route={tab};
@@ -18,7 +20,9 @@ export function viewFromHash(hash){
 }
 
 export function viewHash({tab,taskView,meetingView,projectId,meetingId}){
- const query=new URLSearchParams({tab});
+ const section=['tasks','progress'].includes(tab)?tab:null;
+ const query=new URLSearchParams({tab:section?'team':tab});
+ if(section)query.set('section',section);
  if(tab==='tasks'&&taskView==='mine')query.set('view','mine');
  if(tab==='team'){
   if(meetingView&&meetingView!=='upcoming')query.set('view',meetingView);

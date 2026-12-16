@@ -457,7 +457,7 @@ input, select, textarea { accent-color: var(--accent); }
  header.page { margin-bottom: 18px; }
  .bottom-nav {
   position: fixed; inset: auto 0 0; z-index: 5;
-  display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: var(--nav-gap);
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--nav-gap);
   padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
   background: var(--surface); border-top: 1px solid var(--edge);
  }
@@ -597,4 +597,20 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
  #schedule-form .row > button, .schedule-selection-panel .row > button,
  .weekday-choice { min-height: var(--control-height); }
  .weekday-choice { min-width: var(--control-height); justify-content: center; }
+}
+
+/* Secondary views stay within the team workspace on desktop and mobile. */
+.team-section-nav {
+ display: grid;
+ grid-template-columns: repeat(3,minmax(0,1fr));
+ gap: var(--space-2);
+ max-width: 540px;
+ margin-block-end: var(--space-5);
+}
+.team-section-nav button {
+ min-width: 0;
+ min-height: var(--control-height);
+ padding-inline: var(--space-1);
+ white-space: normal;
+ overflow-wrap: anywhere;
 }
