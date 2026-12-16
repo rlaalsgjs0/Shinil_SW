@@ -32,6 +32,8 @@ export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_
   const projectAccess={required:betaEnabled,code:betaCode};
   const demos=createDemoSessions();
   const server=http.createServer(async(req,res)=>{
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Referrer-Policy','no-referrer');
     try{
       const url=new URL(req.url,'http://localhost'),method=req.method;
       const demoRequest=url.pathname.startsWith('/demo/api/');

@@ -12,6 +12,10 @@ export async function readBody(req){
     if(raw.length>1_000_000)fail(413,'요청이 너무 큽니다.');
   }
   if(!raw)return {};
-  try{return JSON.parse(raw);}
+  try{
+    const body=JSON.parse(raw);
+    if(body===null||typeof body!=='object'||Array.isArray(body))fail(400,'요청 본문은 JSON 객체여야 합니다.');
+    return body;
+  }
   catch{fail(400,'요청 형식이 올바르지 않습니다.');}
 }
