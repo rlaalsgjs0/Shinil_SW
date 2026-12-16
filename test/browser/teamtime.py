@@ -47,8 +47,13 @@ def verify_browser(browser, base, width):
         expect(page.get_by_text("캠퍼스 길찾기 개선", exact=True).first).to_be_attached()
         page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=mine]:visible").click()
         expect(page).to_have_title("내 일정 · 팀타임")
-        first_panel = ".schedule-main" if mobile else ".schedule-sidebar"
-        expect(page.locator(f"#schedule-details > {first_panel}:first-child")).to_be_visible()
+        expect(page.locator("#schedule-details > .schedule-main:first-child")).to_be_visible()
+        expect(page.locator("#schedule-details #schedule-form")).to_have_count(0)
+        page.get_by_role("button", name="일정 추가", exact=True).click()
+        expect(page.locator("#schedule-form")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("#schedule-form")).to_have_count(0)
+        expect(page.get_by_role("heading", name="등록한 일정")).to_be_visible()
         assert page.evaluate("""async () => {
             await document.fonts.ready;
             return [...document.fonts].some(font => font.family.includes('Pretendard') && font.status === 'loaded');
