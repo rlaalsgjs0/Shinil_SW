@@ -257,6 +257,20 @@ def verify_workspace(browser, base, width):
             else:
                 expect(page.locator("#page-body form").first).to_be_visible()
             expect(page.get_by_text("데이터를 불러오지 못했습니다. 기존 화면에서 다시 접속하세요.")).to_have_count(0)
+        page.goto(url + "#schedule")
+        page.get_by_text("내 일정 관리", exact=True).click()
+        page.get_by_text("일정 추가", exact=True).click()
+        editor = page.locator("details").filter(has=page.locator("summary", has_text="일정 추가")).last
+        editor.get_by_label("시작 시간").fill("09:00")
+        editor.get_by_label("종료 시간").fill("10:00")
+        editor.get_by_label("제목", exact=True).fill("반복 일정 검증")
+        editor.get_by_label("수", exact=True).check()
+        with page.expect_response(lambda res: res.request.method == "POST" and res.url.endswith("/schedules")) as created:
+            editor.get_by_role("button", name="저장", exact=True).click()
+        assert created.value.ok, created.value.text()
+        me = page.request.get(base + "/api/me").json()
+        records = page.request.get(base + "/api/projects/" + me["project_id"] + "/schedules").json()
+        assert sorted(s["day"] for s in records["schedules"] if s["title"] == "반복 일정 검증") == [1, 3]
         assert not errors, errors
         print(f"Chromium {width}px: synthesis workspace navigation and dashboard persistence passed.")
 
