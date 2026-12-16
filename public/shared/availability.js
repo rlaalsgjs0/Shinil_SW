@@ -1,3 +1,4 @@
+import {expandWeekly} from './fullcalendar-recurrence.js';
 export const isoDate = d => new Date(d).toISOString().slice(0,10);
 export const addDays = (date,n) => isoDate(new Date(`${date}T12:00:00Z`).getTime()+n*86400000);
 export const weekday = date => new Date(`${date}T12:00:00Z`).getUTCDay();
@@ -28,16 +29,15 @@ export function scheduleSegments({schedules, exceptions}, memberId, date) {
   const previous=addDays(date,-1);
   const repeatsOn=source=>!exceptions.some(item=>item.member_id===memberId&&item.date===source);
   const todayRepeats=repeatsOn(date),previousRepeats=repeatsOn(previous);
-  const todayDay=weekday(date),previousDay=weekday(previous);
   const segments=[];
   for(const item of schedules){
     if(item.member_id!==memberId)continue;
-    const applies=(source,day,repeats)=>item.kind==='date'?item.date===source:
-      item.day===day&&(item.kind!=='weekly'||repeats);
-    if(applies(date,todayDay,todayRepeats)){
+    const applies=(source,repeats)=>item.kind==='date'?item.date===source:
+      (item.kind!=='weekly'||repeats)&&expandWeekly([item.day],item.start_min,source,addDays(source,1)).length>0;
+    if(applies(date,todayRepeats)){
       segments.push({item,start:item.start_min,end:item.end_min,continuation:false});
     }
-    if(item.end_min>1440&&applies(previous,previousDay,previousRepeats)){
+    if(item.end_min>1440&&applies(previous,previousRepeats)){
       segments.push({item,start:item.start_min-1440,end:item.end_min-1440,continuation:true});
     }
   }
