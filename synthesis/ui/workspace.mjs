@@ -5,6 +5,7 @@ import {createLegacyClient} from './legacy-client.mjs';
 import {loadProjectData} from './project-data.mjs';
 import {renderLiveOverview,renderLiveCalendar} from './live-overview.mjs';
 const demo=new URLSearchParams(location.search).get('demo')==='1';
+if(demo){document.querySelector("#version-original").href="/demo";document.querySelector("#version-preview").href="/synthesis/ui/workspace.html?demo=1";}
 const client=createLegacyClient({demo});
 let generation=0;
 import {mountTasks} from './tasks.mjs';
