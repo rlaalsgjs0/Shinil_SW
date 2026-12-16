@@ -1,8 +1,14 @@
+import {createLegacyClient} from './legacy-client.mjs';
+import {loadProjectData} from './project-data.mjs';
+import {renderLiveOverview} from './live-overview.mjs';
+const demo=new URLSearchParams(location.search).get('demo')==='1';
+const client=createLegacyClient({demo});
+let generation=0;
 import {mountTasks} from './tasks.mjs';
 import {mountMeetings} from './meetings.mjs';
 import {mountSchedule} from './schedule.mjs';
 import {mountDashboard} from './dashboard.mjs';
 const pages={dashboard:['대시보드','프로젝트 현황 및 위젯'],schedule:['일정','팀 일정 및 캘린더'],meetings:['회의','가능 시간 및 회의 추천'],tasks:['과제','업무 상태 및 의존 관계']};
-function render(){const key=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'dashboard';const [title,description]=pages[key];document.querySelector('#page-title').textContent=title;document.querySelector('#page-body').textContent=description+' · 기능 연결 준비 중';if(key==='dashboard')mountDashboard(document.querySelector('#page-body'));if(key==='schedule')mountSchedule(document.querySelector('#page-body'));if(key==='meetings')mountMeetings(document.querySelector('#page-body'));if(key==='tasks')mountTasks(document.querySelector('#page-body'));document.title=title+' | TeamTime';for(const a of document.querySelectorAll('.tt-nav a')){if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}}
+async function render(){const request=++generation;const key=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'dashboard';const [title,description]=pages[key];document.querySelector('#page-title').textContent=title;document.querySelector('#page-body').textContent=description+' · 기능 연결 준비 중';if(key==='schedule')mountSchedule(document.querySelector('#page-body'));if(key==='meetings')mountMeetings(document.querySelector('#page-body'));document.title=title+' | TeamTime';for(const a of document.querySelectorAll('.tt-nav a')){if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}if(key==='dashboard'||key==='tasks'){const root=document.querySelector('#page-body');root.textContent='프로젝트 데이터 불러오는 중';try{const data=await loadProjectData(client);if(request!==generation)return;if(data)renderLiveOverview(root,data,key);else root.textContent='기존 화면에서 먼저 프로젝트에 접속하세요.';}catch{if(request===generation)root.textContent='데이터를 불러오지 못했습니다. 기존 화면에서 다시 접속하세요.';}}}
 window.addEventListener('hashchange',render);render();
 document.querySelector('#theme').addEventListener('click',e=>{const dark=document.body.dataset.theme!=='dark';document.body.dataset.theme=dark?'dark':'light';e.currentTarget.setAttribute('aria-pressed',String(dark));e.currentTarget.textContent=dark?'라이트 모드':'다크 모드';});
