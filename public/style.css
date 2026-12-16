@@ -267,7 +267,7 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
  --status-review-bg: #fff2d5;
  --status-review-ink: #8a5c00;
  --status-done-bg: #e2f5e9;
- --status-done-ink: #23834b;
+ --status-done-ink: #216d3c;
  --status-danger-bg: #ffe9e9;
  --status-danger-ink: #ae3434;
  --status-available-bg: #dcf2e7;
