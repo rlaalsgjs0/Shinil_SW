@@ -102,6 +102,25 @@ def measure(browser, base, out):
     return observations
 
 
+def evidence_errors(observations):
+    """Report execution failures without converting evidence into UIQS scores."""
+    failures = []
+    for width in PROFILE["widths"]:
+        row = observations.get(str(width))
+        if row is None:
+            failures.append(f"{width}: missing viewport")
+            continue
+        for error in row["page_errors"]:
+            failures.append(f"{width}: page error: {error}")
+        expected = set(PAGES) | {"loading", "entry", "copy", "meeting-dialog", "recommend-error", "roles", "empty"}
+        for name in sorted(expected - row["cases"].keys()):
+            failures.append(f"{width}: missing state {name}")
+        for name, case in row["cases"].items():
+            if case["document"] > case["viewport"] + 1:
+                failures.append(f"{width}/{name}: document horizontal overflow")
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
@@ -117,7 +136,10 @@ def main():
                 with getattr(playwright, args.browser).launch(**options) as browser:
                     result = {"browser": args.browser, "version": browser.version,
                               "observations": measure(browser, f"http://localhost:{port}", args.output)}
+            result["evidence_errors"] = evidence_errors(result["observations"])
             (args.output / "observations.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+            if result["evidence_errors"]:
+                raise SystemExit("\n".join(result["evidence_errors"]))
         finally:
             server.terminate()
             server.wait(timeout=5)
