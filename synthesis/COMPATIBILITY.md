@@ -1,0 +1,2 @@
+# Compatibility gate
+Do not replace production routes or remove existing functionality until the current main feature inventory is verified against the candidate. Preserve authentication, authorization, existing data, API contracts and all user-visible workflows. Inventory main routes, UI actions and tests; map each to a candidate or retain the legacy implementation. Require regression tests and browser checks before merging a production switch. Keep existing deployment and rollback path. Prototype modules are not proof of feature parity.
