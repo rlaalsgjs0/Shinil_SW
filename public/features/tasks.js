@@ -75,15 +75,15 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
      <div class="task-identity">
       ${children.length?`<button type="button" class="link small task-toggle" data-action="toggle-task" data-id="${task.id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}" aria-controls="task-children-${task.id}">${collapsed?'▶':'▼'}</button>`:'<span class="task-leaf" aria-hidden="true"></span>'}
       <span class="task-title">${esc(task.title)}</span>
-      <span class="pill ${task.status||'todo'}">${children.length?'상위 과제':label(task.status)}</span>
+      <span class="pill ${task.status||'todo'}">${children.length?`하위 과제 ${children.length}개`:label(task.status)}</span>
       <span class="pill">${priorityText[task.priority]}</span>
       ${progress?`<span class="muted tiny">${progress} 완료</span>`:''}
      </div>
      <div class="row task-actions">${task.can_manage?`
       <button class="small ghost" data-action="add-child" data-id="${task.id}" ${depth>=2?'disabled':''}>하위 추가</button>
       <button class="small ghost" data-action="edit-task" data-id="${task.id}">편집</button>
-      <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="-1" aria-label="위로 이동" ${index===0?'disabled':''}>↑</button>
-      <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="1" aria-label="아래로 이동" ${index===siblingCount-1?'disabled':''}>↓</button>
+      <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="-1" aria-label="${esc(task.title)} 위로 이동" ${index===0?'disabled':''}>↑</button>
+      <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="1" aria-label="${esc(task.title)} 아래로 이동" ${index===siblingCount-1?'disabled':''}>↓</button>
       ${task.can_delete?`<button class="small danger" data-action="delete-task" data-id="${task.id}" data-version="${task.version}">삭제</button>`:''}
      `:''}</div>
     </div>
@@ -101,7 +101,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
        ${role.member_id===mine()||owner?roleStatusControl(role,`${task.title} · ${role.description||'담당 역할'}`):''}
        ${owner?`<button class="small ghost" data-action="edit-role" data-id="${role.id}">편집</button>`:''}
       </div>
-     </div>`).join(''):'<span class="muted tiny">미배정</span>'}</div>
+     </div>`).join(''):'<span class="pill unknown">담당 역할 미배정</span>'}</div>
      ${owner?`<button class="small ghost" data-action="add-role" data-id="${task.id}">담당 역할 추가</button>`:''}
     `}
     <div class="row">
@@ -173,7 +173,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   return `<section class="my-tasks" aria-labelledby="my-tasks-heading">
    <div class="row between my-tasks-heading"><h2 id="my-tasks-heading" tabindex="-1">내 할 일</h2>
    ${groups.done.length?`<button class="ghost" type="button" data-action="toggle-completed-roles" aria-pressed="${state.showCompletedRoles}">${state.showCompletedRoles?'완료한 역할 숨기기':'완료한 역할 보기'} (${groups.done.length})</button>`:''}</div>
-   <p class="muted">미완료 ${remaining}개 · 완료 ${groups.done.length}개</p>
+   <p class="muted" role="status">미완료 ${remaining}개 · 완료 ${groups.done.length}개</p>
    ${remaining?section('기한 초과',groups.overdue)+section('마감 예정',groups.dated)+section('마감일 없음',groups.undated):
     `<p class="card empty">${groups.done.length?'진행할 역할이 모두 완료됐어요.':'아직 배정된 역할이 없어요.'}</p>`}
    ${state.showCompletedRoles?section('완료한 역할',groups.done):''}
