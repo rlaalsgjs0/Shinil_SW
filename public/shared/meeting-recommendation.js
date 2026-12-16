@@ -1,3 +1,4 @@
+import {intersect,availableRanges} from './cal-common-availability.js';
 import {buildSlotsWithDateRanges} from './cal-slot-engine.js';
 import {areIntervalsOverlapping} from './date-fns-overlap.js';
 import { addDays, weekday, hhmm, slotState } from './availability.js';
@@ -32,7 +33,10 @@ export function recommend(data, selected, opts) {
         return slots.get(n);
       }};
     });
+    const mandatory=members.filter(m=>mode==='all'||required.includes(m.id));
+    const common=mandatory.length&&duration%30===0?intersect(mandatory.map(m=>availableRanges(m.readSlot,from,to,includeAvoid))):null;
     for(const {start:n} of candidates){
+      if(common&&!common.some(r=>r.start<=n&&r.end>=n+duration))continue;
       if(`${date}T${hhmm(n)}:00`<notBefore)continue;
       const states=members.map(({id,readSlot})=>({id,...windowStatus(readSlot,n,duration,includeAvoid)}));
       const attending=states.filter(s=>s.status==='available').map(s=>s.id);
