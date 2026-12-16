@@ -32,6 +32,7 @@ GEOMETRY = """() => {
    calendarControls:[...document.querySelectorAll('.calendar-controls button,.calendar-controls input')].filter(el=>el.getClientRects().length).map(box),
    loadingRole:document.querySelector('.loading')?.getAttribute('role') ?? null,
    close:document.querySelector('.modal [data-action=close-modal]') ? box(document.querySelector('.modal [data-action=close-modal]')) : null,
+   formTargets:[...document.querySelectorAll("form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.heat,.slot)")].filter(el=>el.getClientRects().length).map(box),
    dates:[...document.querySelectorAll('input[type=date]')].filter(el=>el.getClientRects().length).map(el=>el.labels.length),
    panel:document.querySelector('main .card') ? box(document.querySelector('main .card')) : null };
 }"""
