@@ -431,10 +431,10 @@ const {authView,loadInvite}=accessFeature;
 const scheduleFeature=createScheduleFeature(state,{api,action,pid,mine,render,refresh,navigateCalendar,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted});
 const {mineView,scheduleForm,quickBusyForm,syncScheduleForm,toggleScheduleSelection}=scheduleFeature;
 const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal});
-const {teamView,submissionProgress,meetingShareForm,meetingEditForm}=meetingFeature;
+const {teamView,meetingShareForm,meetingEditForm}=meetingFeature;
 const taskFeature=createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView});
 const {tasksView,deadlineText}=taskFeature;
-const dashboardFeature=createDashboard({state,mine,pid,deadlines,submissionProgress,submitted,requestedPeriod,progressBar,meetingFeature,taskFeature,render});
+const dashboardFeature=createDashboard({state,mine,pid,deadlines,submitted,requestedPeriod,progressBar,meetingFeature,taskFeature,render});
 
 window.addEventListener('hashchange',()=>{applyLocation().catch(error=>toast(error.message));});
 if(DEMO_MODE){
