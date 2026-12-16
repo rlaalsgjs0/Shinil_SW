@@ -227,12 +227,49 @@ def test_server():
         server.wait(timeout=5)
 
 
+def verify_workspace(browser, base, width):
+    with browser.new_context(viewport={"width": width, "height": 900}) as context:
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        url = base + "/synthesis/ui/workspace.html"
+        page.goto(url)
+        expect(page.get_by_role("heading", name="TeamTime 시작하기")).to_be_visible()
+        create_project(page, base, "신규 작업 공간 검증")
+        page.reload()
+        expect(page.locator(".tt-widget")).to_have_count(9)
+        page.get_by_role("button", name="편집", exact=True).click()
+        page.get_by_role("button", name="기본 배치 복원").click()
+        page.get_by_role("button", name="저장", exact=True).click()
+        page.reload()
+        expect(page.locator(".tt-widget")).to_have_count(9)
+        for route, marker in (
+            ("schedule", "내 일정 관리"),
+            ("meetings", None),
+            ("tasks", "과제 추가"),
+            ("settings", "프로젝트 설정"),
+            ("activity", "내 알림"),
+        ):
+            page.goto(url + "#" + route)
+            expect(page.get_by_text("데이터를 불러오는 중", exact=True)).to_have_count(0)
+            if marker:
+                expect(page.get_by_text(marker, exact=True).first).to_be_visible()
+            else:
+                expect(page.locator("#page-body form").first).to_be_visible()
+            expect(page.get_by_text("데이터를 불러오지 못했습니다. 기존 화면에서 다시 접속하세요.")).to_have_count(0)
+        assert not errors, errors
+        print(f"Chromium {width}px: synthesis workspace navigation and dashboard persistence passed.")
+
+
 def main():
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
             with test_server() as base:
                 for width in (390, 1440):
                     verify_browser(browser, base, width)
+            with test_server() as base:
+                for width in (390, 1440):
+                    verify_workspace(browser, base, width)
             # Isolate the layout fixture from the functional suite's demo-start quota.
             # The real rate limiter stays enabled for both disposable servers.
             with test_server() as base:
