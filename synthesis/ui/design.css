@@ -1,0 +1,47 @@
+/* Adapted from FullCalendar v6.1.19 button.css blob 7e0fcb54e2c6bdd525c1b2bf7b527a8461fd0e55; upstream credits Flatly (MIT). MIT License
+
+Copyright (c) 2021 Adam Shaw
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+.tt-ui{--tt-bg:#f5f7fb;--tt-surface:#fff;--tt-text:#182433;--tt-muted:#536579;--tt-border:#dce3eb;--tt-primary:#245cb5;--tt-radius:8px;--tt-space:16px;color:var(--tt-text);background:var(--tt-bg);font:14px/1.5 system-ui,sans-serif}
+.tt-ui[data-theme="dark"]{--tt-bg:#111827;--tt-surface:#1f2937;--tt-text:#f3f4f6;--tt-muted:#b5c0cf;--tt-border:#465365;--tt-primary:#91b9ff}
+.tt-ui .tt-button {
+    display: inline-block;
+    font-weight: 600;
+    text-align: center;
+    vertical-align: middle;
+    user-select: none;
+    background-color: transparent;
+    border: 1px solid transparent;
+    padding: 0.5em 0.85em;
+    font-size: 1em;
+    line-height: 1.5;
+    border-radius: var(--tt-radius);
+  }
+.tt-ui .tt-button{font-family:inherit;color:var(--tt-text);background:var(--tt-surface);border-color:var(--tt-border);min-height:36px}
+.tt-ui .tt-button:not(:disabled){cursor:pointer}
+.tt-ui .tt-button:disabled{opacity:.65}
+.tt-ui .tt-button:focus-visible{outline:2px solid var(--tt-primary);outline-offset:3px}
+.tt-ui .tt-card{background:var(--tt-surface);border:1px solid var(--tt-border);border-radius:var(--tt-radius);min-width:0}
+.tt-ui .tt-card-header,.tt-ui .tt-card-body{padding:var(--tt-space)}
+.tt-ui .tt-card-header{border-bottom:1px solid var(--tt-border);font-weight:600}
+.tt-ui .tt-muted{color:var(--tt-muted)}
+.tt-ui .tt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--tt-space)}
