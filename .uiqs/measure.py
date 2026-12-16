@@ -72,6 +72,15 @@ def measure(browser, base, out):
                 expect(page).to_have_title(f"{title} · 팀타임")
                 page.wait_for_load_state("networkidle")
                 capture(tab)
+                if tab == "settings":
+                    field = page.locator("#project-form input[name=name]")
+                    if field.count():
+                        original = field.input_value()
+                        field.fill("")
+                        page.locator("#project-form button").click()
+                        expect(field).to_have_attribute("aria-invalid", "true")
+                        field.fill(original)
+                        expect(field).not_to_have_attribute("aria-invalid", "true")
                 if tab == "mine":
                     page.locator("#copy-week-form").scroll_into_view_if_needed()
                     capture("copy")
