@@ -1,3 +1,4 @@
+import {helpTip} from '../shared/ui.js';
 import { renderCalendarFrame, calendarToday } from '../calendar.js';
 import { API_BASE, APP_PATH } from '../config.js';
 import { viewHash } from '../navigation.js';
@@ -114,7 +115,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     </div>
    </article>`;
   };
-  return `<section class="card flow-card meetings-card"><div class="help-heading"><h2>회의 일정</h2><span class="help-tip" tabindex="0" aria-label="가져온 캘린더 일정은 자동 갱신되지 않습니다. 시간 변경 시 최신 파일을 다시 공유하고, 취소 시 개인 캘린더에서도 삭제해 주세요.">ⓘ<span class="help-tip-text" aria-hidden="true">가져온 캘린더 일정은 자동 갱신되지 않습니다. 시간 변경 시 최신 파일을 다시 공유하고, 취소 시 개인 캘린더에서도 삭제해 주세요.</span></span></div>
+  return `<section class="card flow-card meetings-card"><div class="help-heading"><h2>회의 일정</h2>${helpTip("가져온 캘린더 일정은 자동 갱신되지 않습니다. 시간 변경 시 최신 파일을 다시 공유하고, 취소 시 개인 캘린더에서도 삭제해 주세요.")}</div>
    <nav class="row" aria-label="회의 목록 보기">
     ${meetingViews.map(({key,label})=>`<button type="button" class="small ${key===view.key?'':'ghost'}" data-action="meeting-view" data-view="${key}" aria-pressed="${key===view.key}">${label}</button>`).join('')}
    </nav>
@@ -186,7 +187,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     </form>
     ${state.recommendError?`<p class="alert error" id="recommend-error" role="alert" tabindex="-1">${esc(state.recommendError)}</p>`:''}
     ${recommendResults()}
-   </section>${meetingsView()}</div><section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2>주간 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span><span class="help-tip" tabindex="0" aria-label="좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.">ⓘ<span class="help-tip-text" aria-hidden="true">좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span></span></div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(start,selected)}</section>`}
+   </section>${meetingsView()}</div><section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2>주간 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(start,selected)}</section>`}
  function recommendResults(){
   if(!state.recommend)return state.recommendNeedsRefresh?'<p class="alert" role="status">팀 일정이 변경됐어요. 회의 시간을 다시 검색해 주세요.</p>':'';
   const {items,options,unknownMembers}=state.recommend;
