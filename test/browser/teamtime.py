@@ -275,12 +275,32 @@ def verify_workspace(browser, base, width):
         print(f"Chromium {width}px: synthesis workspace navigation and dashboard persistence passed.")
 
 
+def verify_version_switch(browser, base):
+    with browser.new_context() as context:
+        page = context.new_page()
+        create_project(page, base, "버전 전환 검증")
+        page.goto(base)
+        before = page.request.get(base + "/api/me").json()
+        page.get_by_role("link", name="신버전 · 미리보기", exact=True).click()
+        expect(page.locator(".tt-widget")).to_have_count(9)
+        assert page.request.get(base + "/api/me").json() == before
+        page.get_by_role("link", name="기존 버전", exact=True).click()
+        expect(page.locator("header.page h1")).to_have_text("대시보드")
+        page.goto(base + "/demo")
+        page.get_by_role("link", name="신버전 · 미리보기", exact=True).click()
+        expect(page).to_have_url(base + "/synthesis/ui/workspace.html?demo=1")
+        page.get_by_role("link", name="기존 버전", exact=True).click()
+        expect(page).to_have_url(base + "/demo")
+
+
 def main():
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
             with test_server() as base:
                 for width in (390, 1440):
                     verify_browser(browser, base, width)
+            with test_server() as base:
+                verify_version_switch(browser, base)
             with test_server() as base:
                 for width in (390, 1440):
                     verify_workspace(browser, base, width)
