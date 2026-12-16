@@ -14,7 +14,7 @@ import { one } from './server/storage.mjs';
 import { createDemoSessions } from './server/demo.mjs';
 
 const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings,handleActivity];
-const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','fonts/PretendardVariable.woff2','shared/availability.js','shared/ui.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','features/dashboard/index.js','features/dashboard/layout.js','features/dashboard/charts.js','navigation.js','shared/meeting-recommendation.js']);
+const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','fonts/PretendardVariable.woff2','shared/availability.js','shared/ui.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','features/dashboard/index.js','features/dashboard/layout.js','features/dashboard/storage.js','features/dashboard/editor.js','features/dashboard/charts.js','navigation.js','shared/meeting-recommendation.js']);
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2'};
 
 function servePublic(path,res){
