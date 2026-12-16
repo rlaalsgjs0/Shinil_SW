@@ -614,3 +614,5 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
  white-space: normal;
  overflow-wrap: anywhere;
 }
+
+.section-info{position:relative;display:inline-flex;flex-shrink:0;align-items:center}.section-info-trigger{background:transparent;color:inherit;border:0;box-shadow:none;padding:0;min-width:44px;min-height:44px;font-size:19px;cursor:help}.section-info-tip{display:none;position:absolute;right:0;top:100%;z-index:30;width:min(280px,75vw);padding:12px;border:1px solid currentColor;border-radius:8px;background:Canvas;color:CanvasText;font-size:13px;font-weight:400;white-space:normal;line-height:1.5;box-shadow:0 4px 16px #0002}.section-info:hover .section-info-tip,.section-info:focus-within .section-info-tip{display:block}.section-info-heading{align-items:center}
