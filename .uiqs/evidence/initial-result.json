@@ -1,0 +1,148 @@
+{
+  "status": "FAIL",
+  "total": null,
+  "failed": [],
+  "missing": [
+    "UI-01.1",
+    "UI-01.2",
+    "UI-01.3",
+    "UI-01.4",
+    "UI-01.5",
+    "UI-02.1",
+    "UI-02.2",
+    "UI-02.3",
+    "UI-02.4",
+    "UI-02.5",
+    "UI-03.1",
+    "UI-03.2",
+    "UI-03.3",
+    "UI-03.4",
+    "UI-03.5",
+    "UI-04.3",
+    "UI-04.4",
+    "UI-05.1",
+    "UI-05.2",
+    "UI-05.3",
+    "UI-05.4",
+    "UI-05.5",
+    "UI-06.2",
+    "UI-06.3",
+    "UI-06.4",
+    "UI-06.5",
+    "UI-07.1",
+    "UI-07.2",
+    "UI-07.3",
+    "UI-07.4",
+    "UI-07.5",
+    "UI-08.1",
+    "UI-08.2",
+    "UI-08.3",
+    "UI-08.4",
+    "UI-08.5",
+    "UI-09.1",
+    "UI-09.3",
+    "UI-09.4",
+    "UI-09.5",
+    "UI-10.1",
+    "UI-10.2",
+    "UI-10.3",
+    "UI-10.5",
+    "UI-11.1",
+    "UI-11.3",
+    "UI-11.5",
+    "UI-12.1",
+    "UI-12.2",
+    "UI-12.3",
+    "UI-12.4",
+    "UI-13.1",
+    "UI-13.2",
+    "UI-13.3",
+    "UI-13.4",
+    "UI-14.1",
+    "UI-14.2",
+    "UI-14.3",
+    "UI-14.5",
+    "UI-15.4",
+    "UI-15.5"
+  ],
+  "items": [
+    {
+      "id": "UI-01",
+      "score": null,
+      "minimum": 85
+    },
+    {
+      "id": "UI-02",
+      "score": null,
+      "minimum": 90
+    },
+    {
+      "id": "UI-03",
+      "score": null,
+      "minimum": 90
+    },
+    {
+      "id": "UI-04",
+      "score": null,
+      "minimum": 95
+    },
+    {
+      "id": "UI-05",
+      "score": null,
+      "minimum": 90
+    },
+    {
+      "id": "UI-06",
+      "score": null,
+      "minimum": 85
+    },
+    {
+      "id": "UI-07",
+      "score": null,
+      "minimum": 90
+    },
+    {
+      "id": "UI-08",
+      "score": null,
+      "minimum": 85
+    },
+    {
+      "id": "UI-09",
+      "score": null,
+      "minimum": 90
+    },
+    {
+      "id": "UI-10",
+      "score": null,
+      "minimum": 95
+    },
+    {
+      "id": "UI-11",
+      "score": null,
+      "minimum": 90
+    },
+    {
+      "id": "UI-12",
+      "score": null,
+      "minimum": 85
+    },
+    {
+      "id": "UI-13",
+      "score": null,
+      "minimum": 85
+    },
+    {
+      "id": "UI-14",
+      "score": null,
+      "minimum": 95
+    },
+    {
+      "id": "UI-15",
+      "score": null,
+      "minimum": 90
+    }
+  ],
+  "blockers": [
+    "필수 검증 미완료"
+  ]
+}

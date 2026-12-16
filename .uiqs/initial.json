@@ -1,0 +1,127 @@
+{
+  "standard_version": "1.0",
+  "scores": {
+    "UI-01.1": null,
+    "UI-01.2": null,
+    "UI-01.3": null,
+    "UI-01.4": null,
+    "UI-01.5": null,
+    "UI-02.1": null,
+    "UI-02.2": null,
+    "UI-02.3": null,
+    "UI-02.4": null,
+    "UI-02.5": null,
+    "UI-03.1": null,
+    "UI-03.2": null,
+    "UI-03.3": null,
+    "UI-03.4": null,
+    "UI-03.5": null,
+    "UI-04.1": {
+      "score": 20,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 복사·날짜 예외 입력과 실행 버튼 4개 각각 44px. 달력 탐색 컨트롤은 UI-11.4에 별도 기록."
+    },
+    "UI-04.2": {
+      "score": 20,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 복사와 날짜 예외 두 행의 입력·버튼 상단/하단 오차 0px."
+    },
+    "UI-04.3": null,
+    "UI-04.4": null,
+    "UI-04.5": {
+      "score": 20,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 개인 시간표에서 렌더링된 날짜 입력 전부 연결 라벨 ≥ 1."
+    },
+    "UI-05.1": null,
+    "UI-05.2": null,
+    "UI-05.3": null,
+    "UI-05.4": null,
+    "UI-05.5": null,
+    "UI-06.1": {
+      "score": 20,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — Chromium에서 Pretendard FontFace 로드. 진입과 데이터 화면에 적용."
+    },
+    "UI-06.2": null,
+    "UI-06.3": null,
+    "UI-06.4": null,
+    "UI-06.5": null,
+    "UI-07.1": null,
+    "UI-07.2": null,
+    "UI-07.3": null,
+    "UI-07.4": null,
+    "UI-07.5": null,
+    "UI-08.1": null,
+    "UI-08.2": null,
+    "UI-08.3": null,
+    "UI-08.4": null,
+    "UI-08.5": null,
+    "UI-09.1": null,
+    "UI-09.2": {
+      "score": 20,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 6개 메뉴의 제목 전환과 브라우저 제목을 검증. 표시 중인 메뉴에 현재 위치 표시."
+    },
+    "UI-09.3": null,
+    "UI-09.4": null,
+    "UI-09.5": null,
+    "UI-10.1": null,
+    "UI-10.2": null,
+    "UI-10.3": null,
+    "UI-10.4": {
+      "score": 19,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 104개 측정 상태에서 문서의 가로 넘침 0. 개별 겹침과 비표준 데이터는 추가 검증 필요."
+    },
+    "UI-10.5": null,
+    "UI-11.1": null,
+    "UI-11.2": {
+      "score": 19,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 회의 확정 모달 Escape 후 호출 버튼과 필터 초기화 후 검색 필드로 포커스 복귀."
+    },
+    "UI-11.3": null,
+    "UI-11.4": {
+      "score": 16,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 달력 탐색 컨트롤 최소 29.2656px. 회의 확정 모달 닫기 버튼 44px. 그 외 모든 조작부는 전수 측정 전."
+    },
+    "UI-11.5": null,
+    "UI-12.1": null,
+    "UI-12.2": null,
+    "UI-12.3": null,
+    "UI-12.4": null,
+    "UI-12.5": {
+      "score": 16,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 초기 응답 지연을 재현. 로딩 문구가 보이나 상태 역할이 없음."
+    },
+    "UI-13.1": null,
+    "UI-13.2": null,
+    "UI-13.3": null,
+    "UI-13.4": null,
+    "UI-13.5": {
+      "score": 19,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 추천 실패를 주입했을 때 폼 옆에 원인과 다시 시도할 위치가 보임."
+    },
+    "UI-14.1": null,
+    "UI-14.2": null,
+    "UI-14.3": null,
+    "UI-14.4": {
+      "score": 19,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 캡처 상태에서 글꼴 로드 및 페이지 예외 0. 다른 브라우저의 로드 상태는 미검증."
+    },
+    "UI-14.5": null,
+    "UI-15.1": {
+      "score": 19,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 진행 현황의 필터 빈 결과, 적용 검색어와 초기화 버튼을 확인."
+    },
+    "UI-15.2": {
+      "score": 16,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 의도적으로 응답을 지연시켜 초기 로딩 상태와 상태 알림 역할을 확인."
+    },
+    "UI-15.3": {
+      "score": 19,
+      "evidence": "evidence/initial-observations.json 및 evidence/comparison.pdf — 회의 추천 500 응답 후 화면 내 오류가 표시됨. 다른 오류 조합은 미검증."
+    },
+    "UI-15.4": null,
+    "UI-15.5": null
+  },
+  "blockers": [
+    "필수 검증 미완료"
+  ],
+  "verification_complete": false,
+  "human_approved": false
+}
