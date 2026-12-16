@@ -8,6 +8,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .small{padding:6px 9px;font-size:.8rem}
 .link{background:none;color:var(--accent);padding:var(--space-1)}
 input,select,textarea{border:1px solid var(--field-edge);border-radius:var(--control-radius);background:var(--surface);color:var(--ink);padding:var(--space-2) var(--space-3);min-width:0;line-height:1.5}
+input:is([type=text],[type=password],[type=email],[type=search],[type=number],[type=date],[type=time],:not([type])),select{min-height:var(--control-height)}
 input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
 input[type=color]{padding:2px;width:48px;height:39px}
 textarea{min-height:85px;resize:vertical}
@@ -170,7 +171,7 @@ p{line-height:1.55}
 
 .dashboard-summary { margin-top: var(--space-4); }
 .dashboard-item { display: grid; gap: var(--space-1); padding: var(--space-2) 0; text-align: left; overflow-wrap: anywhere; }
-.my-task-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.my-task-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .recommend-attendees { margin: 0; padding: 0; border: 0; min-width: 0; }
 .recommend-attendees legend { margin-bottom: var(--space-2); font-weight: 650; }
@@ -315,7 +316,7 @@ h1 { font-size: clamp(1.8rem, 3vw, 2.45rem); letter-spacing: -.045em; line-heigh
 h2 { font-size: 1.14rem; letter-spacing: -.025em; }
 h3 { font-size: .98rem; }
 a { color: var(--accent-ink); text-underline-offset: .22em; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .app-shell { display: grid; grid-template-columns: var(--workspace-side) minmax(0, 1fr); min-height: 100vh; }
 .sidebar {
