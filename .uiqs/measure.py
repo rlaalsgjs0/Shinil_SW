@@ -86,6 +86,8 @@ def measure(browser, base, out):
                     page.route("**/recommend", fail)
                     page.get_by_role("button", name="추천 찾기").click()
                     expect(page.locator("#recommend-error")).to_be_visible()
+                    expect(page.locator("#recommend-error")).to_have_attribute("role", "alert")
+                    expect(page.locator("#recommend-error")).to_be_focused()
                     capture("recommend-error")
                     page.unroute("**/recommend", fail)
                 if tab == "tasks":
