@@ -36,3 +36,11 @@ UIQS_REVISION=26e3ca1906ee5d05c9a654196426ebf3c0ded106 sh .uiqs/check.sh evaluat
 ```
 
 위 SHA는 통합 PR #7의 검증 후보이며 정식 승인 버전이 아닙니다. 후보 검증 결과는 기존 승인 증거와 분리하고, UIQS 통합 CI와 호환성 검증을 마친 뒤에만 기본 고정 버전을 변경합니다. 이 명령은 기존 평가 JSON의 엔진 호환성을 확인하며 새 브라우저 평가를 실행하지 않습니다.
+
+초기 및 현재 평가 입력을 모두 후보 엔진으로 검증하려면 다음 명령을 사용합니다.
+
+```sh
+UIQS_REVISION=26e3ca1906ee5d05c9a654196426ebf3c0ded106 sh .uiqs/check-candidate.sh
+```
+
+이 스크립트는 호환성 확인용이며 품질 게이트 통과나 사람 승인을 의미하지 않습니다. UIQS 저장소에 접근 가능한 Git 인증 및 Python 의존성이 필요합니다.
