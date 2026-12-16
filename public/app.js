@@ -1,3 +1,4 @@
+import {createDashboard} from './features/dashboard/index.js';
 import { calendarWeek, hasConfirmedPeriod, slotState, weekPeriod } from './shared/availability.js';
 import { APP_NAME, API_BASE, DEMO_MODE } from './config.js';
 import { viewFromHash, viewHash } from './navigation.js';
@@ -246,18 +247,7 @@ function deadlines(){const today=dateNow();return state.tasks.tasks.filter(t=>t.
 
 function noticeButton(){const count=(state.notifications||[]).filter(n=>!n.read_at).length;return `<button type="button" class="notice-trigger ghost" data-action="open-notices" aria-label="알림 · 미확인 ${count}개" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${count?`<span class="notice-count">${count>99?'99+':count}</span>`:''}</button>`}
 function noticeList(){const notices=state.notifications||[];return `${notices.some(n=>!n.read_at)?'<button type="button" class="small ghost" data-action="read-all-notices">모두 읽음</button>':''}<div class="notice-list">${notices.length?notices.map(n=>`<div class="list-item row between"><div>${n.read_at?'':'<span class="pill">미확인</span> '}${esc(n.body)} <small class="muted">${fmt(n.created_at)}</small></div>${n.read_at?'':`<button class="small ghost" data-action="read-notice" data-id="${n.id}">읽음</button>`}</div>`).join(''):'새 알림이 없습니다.'}</div>`}
-function dashboardCharts(){
- const tasks=state.tasks.tasks.filter(t=>!state.tasks.tasks.some(x=>x.parent_id===t.id));
- const statuses=['done','doing','review','todo','blocked','unassigned'];
- const counts=statuses.map(status=>({status,count:tasks.filter(t=>t.status===status).length}));
- let offset=0;
- const segments=counts.map(({status,count})=>{const size=tasks.length?count/tasks.length*100:0;const part=`<circle class="chart-${status}" cx="60" cy="60" r="46" pathLength="100" stroke-dasharray="${size} ${100-size}" stroke-dashoffset="${-offset}"/>`;offset+=size;return count?part:''}).join('');
- const members=state.project.members.filter(m=>m.active);
- return `<div class="grid dashboard-charts"><section class="card"><h2>과제 상태</h2><div class="dashboard-donut"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)"><circle class="chart-track" cx="60" cy="60" r="46"/>${segments}</g><text x="60" y="64" text-anchor="middle" fill="currentColor" font-size="22">${tasks.length}</text></svg><div class="chart-legend">${counts.map(({status,count})=>`<div class="row between"><span><i class="chart-key chart-${status}"></i>${label(status)}</span><b>${count}</b></div>`).join('')}</div></div></section><section class="card"><h2>팀원별 역할 진행률</h2>${members.map(m=>{const roles=state.tasks.roles.filter(r=>r.member_id===m.id),done=roles.filter(r=>r.status==='done').length;return `<div class="member-chart"><div class="row between"><b>${esc(m.nickname)}</b><span>${done}/${roles.length}</span></div><progress max="${roles.length||1}" value="${done}" aria-label="${esc(m.nickname)} 역할 완료"></progress></div>`}).join('')||'<p>팀원이 없습니다.</p>'}</section></div>`
-}
-
-function dashboardView(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');
-return `${state.me.role==='owner'?submissionProgress():''}<div class="onboard row between"><span>${submitted(mine())?'가능 시간을 제출했어요.':requestedPeriod()?'방장이 요청한 기간의 가능 시간을 제출해 주세요.':'이번 주 가능 시간을 제출해 회의 시간을 정해 보세요.'}</span><button class="ghost" data-action="open-availability">${submitted(mine())?'제출한 시간 확인':'가능 시간 제출'}</button></div><div class="grid dashboard-agenda">${meetingFeature.nextMeetingView()}${taskFeature.nextDeadlineView()}</div><div class="grid dashboard-summary"><section class="card"><div class="help-heading"><h2>전체 진행률</h2><span class="help-tip" tabindex="0" aria-label="완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.">ⓘ<span class="help-tip-text" aria-hidden="true">완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.</span></span></div>${progressBar(state.tasks.progress)}</section><section class="card"><h2>내 진행 중 역할</h2><div class="stat">${roles.filter(r=>r.status==='doing').length}</div><span class="muted">전체 ${roles.length}개</span><div><button class="link" data-action="show-task-view" data-view="mine">내 할 일 보기</button></div></section><section class="card"><h2>마감 임박</h2><div class="stat">${due.filter(t=>t.days>=0&&t.days<=3).length}</div><span class="muted tiny">3일 이내</span><div><button type="button" class="link" data-action="dashboard-deadline" data-deadline="soon">마감 임박 과제 보기</button></div></section><section class="card"><h2>기한 초과</h2><div class="stat">${due.filter(t=>t.days<0).length}</div><div><button type="button" class="link" data-action="dashboard-deadline" data-deadline="late">기한 초과 과제 보기</button></div></section><section class="card"><h2>미배정 과제</h2><div class="stat">${unassigned.length}</div></section></div>${dashboardCharts()}`}
+function dashboardView(){return dashboardFeature.view()}
 function accountSettingsView(){
  const candidates=activeMembers().filter(member=>member.id!==mine());
  return `<section class="card"><div class="help-heading"><h2>계정과 권한</h2><span class="help-tip" tabindex="0" aria-label="새 기기에서 접속할 때 개인 복구 코드를 사용합니다.">ⓘ<span class="help-tip-text" aria-hidden="true">새 기기에서 접속할 때 개인 복구 코드를 사용합니다.</span></span></div>
@@ -394,7 +384,7 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  const changes={tab:next,modal:null};
  if(next==='mine'&&state.tab!=='mine'&&requestedPeriod())changes.mobileDay=requestedPeriod().start_date;
  await navigateCalendar(changes);
- }else{try{await navigatePage({tab:next,modal:null});}catch(err){toast(err.message);}}return}const copy=e.target.closest('[data-copy]');if(copy){try{await navigator.clipboard.writeText(copy.dataset.copy);toast('복사했습니다.')}catch{toast('복사할 수 없습니다. 텍스트를 직접 선택해 주세요.')}return}const x=e.target.closest('[data-action]');if(!x)return;const a=x.dataset.action;try{
+ }else{try{await navigatePage({tab:next,modal:null});}catch(err){toast(err.message);}}return}const copy=e.target.closest('[data-copy]');if(copy){try{await navigator.clipboard.writeText(copy.dataset.copy);toast('복사했습니다.')}catch{toast('복사할 수 없습니다. 텍스트를 직접 선택해 주세요.')}return}const x=e.target.closest('[data-action]');if(!x)return;const a=x.dataset.action;try{if(dashboardFeature.click(a,x))return;
  if(await taskFeature.click(a,x)||await scheduleFeature.click(a,x)||await meetingFeature.click(a,x))return;
  if(await accessFeature.click(a,x))return;
  if(a==='logout'&&DEMO_MODE){location.assign('/');return}
@@ -442,6 +432,7 @@ const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,acti
 const {teamView,submissionProgress,meetingShareForm,meetingEditForm}=meetingFeature;
 const taskFeature=createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView});
 const {tasksView,deadlineText}=taskFeature;
+const dashboardFeature=createDashboard({state,mine,pid,deadlines,submissionProgress,submitted,requestedPeriod,progressBar,meetingFeature,taskFeature,render});
 
 window.addEventListener('hashchange',()=>{applyLocation().catch(error=>toast(error.message));});
 if(DEMO_MODE){
