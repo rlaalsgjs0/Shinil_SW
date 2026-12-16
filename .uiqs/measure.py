@@ -66,6 +66,13 @@ def measure(browser, base, out):
 
             page.goto(base + "/demo")
             expect(page.locator("#page-title")).to_have_text("대시보드")
+            for deadline, label in [("soon", "마감 임박 과제 보기"), ("late", "기한 초과 과제 보기")]:
+                page.get_by_role("button", name=label).click()
+                expect(page.locator("#page-title")).to_have_text("진행 현황")
+                expect(page.locator("#filter-deadline")).to_have_value(deadline)
+                page.get_by_role("button", name="필터 초기화").click() if page.get_by_role("button", name="필터 초기화").count() else page.get_by_role("button", name="전체 보기", exact=True).click()
+                page.locator("[data-tab=dashboard]:visible").first.click()
+                expect(page.locator("#page-title")).to_have_text("대시보드")
             for tab, title in PAGES.items():
                 page.locator(f"[data-tab={tab}]:visible").first.click()
                 expect(page.locator("#page-title")).to_have_text(title)
