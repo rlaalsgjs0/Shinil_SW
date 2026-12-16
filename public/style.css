@@ -92,7 +92,7 @@ p{line-height:1.55}
 @media(max-width:420px){.form-row{grid-template-columns:minmax(0,1fr)}
 }
 [hidden]{display:none!important}
-.schedule-layout{display:grid;grid-template-columns:minmax(260px,300px) minmax(0,1fr);gap:18px;align-items:start}
+.schedule-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 .schedule-sidebar{align-self:start}.schedule-main{min-width:0}.schedule-main>.card+.card{margin-top:0}
 .schedule-days{margin:0;padding:0;border:0;min-width:0}.schedule-days legend{font-size:.88rem;font-weight:650;margin-bottom:var(--space-2)}
 .weekday-choices{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
@@ -120,7 +120,7 @@ p{line-height:1.55}
 .calendar-event-status{font-size:var(--font-caption);line-height:1.2;white-space:nowrap}.calendar-event-time{font-size:var(--font-caption);line-height:1.2;white-space:nowrap}.calendar-event.short{padding-top:2px;gap:0}.calendar-event.short .calendar-event-time{display:none}
 .calendar-event:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.calendar-mobile{display:none}
 .calendar-single .calendar-header,.calendar-single .calendar-body{grid-template-columns:56px minmax(0,1fr);min-width:0}.calendar-single .calendar-heading span{display:inline;margin-left:var(--space-2)}.calendar-single .calendar-event-title{font-size:.84rem}
-@media(max-width:1100px) and (min-width:851px){.schedule-layout{grid-template-columns:260px minmax(0,1fr)}}
+
 @media(max-width:850px){.schedule-layout{display:flex;flex-direction:column}.schedule-main,.schedule-sidebar{width:100%}.calendar-desktop{display:none}.calendar-mobile{display:block}.calendar-scroll{max-height:60vh;min-height:320px}.calendar-controls label{flex:1}.calendar-controls input{width:100%}.weekday-choice{padding:var(--space-2)}}
 .schedule-selection-panel{border:1px solid #a9bee9;background:#edf3ff;border-radius:10px;padding:var(--space-3);margin:var(--space-3) 0}
 .schedule-selection-panel p{margin:0 0 10px}.schedule-selection-panel .tiny{color:var(--muted)}
