@@ -1,3 +1,4 @@
+import {uncoveredMinutes} from './fullcalendar-gaps.js';
 import {expandWeekly} from './fullcalendar-recurrence.js';
 export const isoDate = d => new Date(d).toISOString().slice(0,10);
 export const addDays = (date,n) => isoDate(new Date(`${date}T12:00:00Z`).getTime()+n*86400000);
@@ -49,13 +50,7 @@ export function confirmedMeetingFor(meeting, memberId) {
 }
 
 function covers(intervals,from,to){
-  let edge=from;
-  for(const {start,end} of intervals.sort((a,b)=>a.start-b.start)){
-    if(start>edge)break;
-    edge=Math.max(edge,end);
-    if(edge>=to)return true;
-  }
-  return false;
+  return uncoveredMinutes(intervals,from,to).length===0;
 }
 
 export function slotState(data,memberId,date,from,to) {
