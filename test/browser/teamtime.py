@@ -1,5 +1,6 @@
 import os
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -204,7 +205,8 @@ def verify_layout(browser, base, width):
                            for b in buttons), (width, tab, "mobile navigation", buttons)
         print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
 
-def main():
+@contextmanager
+def test_server():
     server = subprocess.Popen(
         ["node", "--input-type=module", "-e", START_SERVER], cwd=ROOT,
         stdout=subprocess.PIPE, text=True,
@@ -214,15 +216,23 @@ def main():
         base = server.stdout.readline().strip()
         if not base.startswith("http://localhost:"):
             raise RuntimeError("Teamtime browser test server failed to start")
-        with sync_playwright() as playwright:
-            with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
-                for width in (390, 1440):
-                    verify_browser(browser, base, width)
-                for width in (320, 360, 390, 430, 768, 1024, 1280, 1440, 1920):
-                    verify_layout(browser, base, width)
+        yield base
     finally:
         server.terminate()
         server.wait(timeout=5)
+
+
+def main():
+    with sync_playwright() as playwright:
+        with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
+            with test_server() as base:
+                for width in (390, 1440):
+                    verify_browser(browser, base, width)
+            # Isolate the layout fixture from the functional suite's demo-start quota.
+            # The real rate limiter stays enabled for both disposable servers.
+            with test_server() as base:
+                for width in (320, 360, 390, 430, 768, 1024, 1280, 1440, 1920):
+                    verify_layout(browser, base, width)
 
 
 if __name__ == "__main__":
