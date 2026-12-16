@@ -32,15 +32,15 @@ p{line-height:1.55}
 .stack{display:grid;gap:var(--space-4);align-content:start;min-width:0}
 .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:var(--space-3)}
 .pill{display:inline-block;border-radius:var(--radius-pill);padding:var(--space-1) 9px;background:var(--accent-soft);color:#345080;font-size:.77rem;font-weight:700}
-.pill.todo,.pill.unassigned{background:#f1f3f7;color:#607086}
-.pill.doing{background:#e8f1ff;color:#255fc1}
-.pill.review{background:#fff2d5;color:#8a5c00}
-.pill.done{background:#e2f5e9;color:#23834b}
-.pill.blocked,.pill.late{background:#ffe9e9;color:#ae3434}
-.pill.available{background:#dcf2e7;color:#27774b}
-.pill.unavailable{background:#fde5e8;color:#aa3642}
-.pill.avoid{background:#fff1d3;color:#986400}
-.pill.unknown{background:#edf0f5;color:var(--muted)}
+.pill.todo,.pill.unassigned{background:var(--status-neutral-bg);color:var(--status-neutral-ink)}
+.pill.doing{background:var(--status-info-bg);color:var(--status-info-ink)}
+.pill.review{background:var(--status-review-bg);color:var(--status-review-ink)}
+.pill.done{background:var(--status-done-bg);color:var(--status-done-ink)}
+.pill.blocked,.pill.late{background:var(--status-danger-bg);color:var(--status-danger-ink)}
+.pill.available{background:var(--status-available-bg);color:var(--status-available-ink)}
+.pill.unavailable{background:var(--status-unavailable-bg);color:var(--status-unavailable-ink)}
+.pill.avoid{background:var(--status-avoid-bg);color:var(--status-avoid-ink)}
+.pill.unknown{background:var(--status-unknown-bg);color:var(--muted)}
 .alert{background:#fff4d8;border:1px solid #e9cf80;border-radius:10px;padding:var(--space-3);color:#6c4c0e}
 .error{background:#ffe9e9;border-color:#efb0b0;color:#8b2929}
 .success{background:#e3f5e9;border:1px solid #a7d9b6;color:#216d3c}
@@ -260,6 +260,23 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
  --surface-border: var(--edge);
  --color-danger: #b43d48;
  --color-white: #fff;
+ --status-neutral-bg: #f1f3f7;
+ --status-neutral-ink: #607086;
+ --status-info-bg: #e8f1ff;
+ --status-info-ink: #255fc1;
+ --status-review-bg: #fff2d5;
+ --status-review-ink: #8a5c00;
+ --status-done-bg: #e2f5e9;
+ --status-done-ink: #23834b;
+ --status-danger-bg: #ffe9e9;
+ --status-danger-ink: #ae3434;
+ --status-available-bg: #dcf2e7;
+ --status-available-ink: #27774b;
+ --status-unavailable-bg: #fde5e8;
+ --status-unavailable-ink: #aa3642;
+ --status-avoid-bg: #fff1d3;
+ --status-avoid-ink: #986400;
+ --status-unknown-bg: #edf0f5;
  --radius-small: 8px;
  --radius-pill: 999px;
  --font-caption: .75rem;
