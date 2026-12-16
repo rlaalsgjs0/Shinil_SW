@@ -57,7 +57,8 @@ p{line-height:1.55}
 .slot.unavailable{background:#ffe7e7;color:#993e48}
 .slot.avoid{background:#fff1d4;color:#8d6300}
 .slot.unknown{background:#f5f7fa}
-.heat{cursor:pointer;background:rgba(47,112,187,var(--intensity));color:var(--ink)}
+.heat{cursor:pointer;color:var(--ink)}
+.heat.heat-all{background:#86c99a}.heat.heat-some{background:#f2d477}.heat.heat-none{background:#e99a9a}.heat.heat-unknown{background:#d1d5db}
 .legend{height:14px;width:135px;border-radius:var(--radius-small);background:linear-gradient(90deg,rgba(47,112,187,.08),rgba(47,112,187,.54))}
 .member-checks{display:flex;gap:9px;flex-wrap:wrap}
 .member-checks label{display:flex;flex-direction:row;align-items:center;background:#f2f5fa;border-radius:var(--control-radius);padding:var(--space-2);font-weight:500}
@@ -92,7 +93,7 @@ p{line-height:1.55}
 @media(max-width:420px){.form-row{grid-template-columns:minmax(0,1fr)}
 }
 [hidden]{display:none!important}
-.schedule-layout{display:grid;grid-template-columns:minmax(260px,300px) minmax(0,1fr);gap:18px;align-items:start}
+.schedule-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 .schedule-sidebar{align-self:start}.schedule-main{min-width:0}.schedule-main>.card+.card{margin-top:0}
 .schedule-days{margin:0;padding:0;border:0;min-width:0}.schedule-days legend{font-size:.88rem;font-weight:650;margin-bottom:var(--space-2)}
 .weekday-choices{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
@@ -120,7 +121,7 @@ p{line-height:1.55}
 .calendar-event-status{font-size:var(--font-caption);line-height:1.2;white-space:nowrap}.calendar-event-time{font-size:var(--font-caption);line-height:1.2;white-space:nowrap}.calendar-event.short{padding-top:2px;gap:0}.calendar-event.short .calendar-event-time{display:none}
 .calendar-event:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.calendar-mobile{display:none}
 .calendar-single .calendar-header,.calendar-single .calendar-body{grid-template-columns:56px minmax(0,1fr);min-width:0}.calendar-single .calendar-heading span{display:inline;margin-left:var(--space-2)}.calendar-single .calendar-event-title{font-size:.84rem}
-@media(max-width:1100px) and (min-width:851px){.schedule-layout{grid-template-columns:260px minmax(0,1fr)}}
+
 @media(max-width:850px){.schedule-layout{display:flex;flex-direction:column}.schedule-main,.schedule-sidebar{width:100%}.calendar-desktop{display:none}.calendar-mobile{display:block}.calendar-scroll{max-height:60vh;min-height:320px}.calendar-controls label{flex:1}.calendar-controls input{width:100%}.weekday-choice{padding:var(--space-2)}}
 .schedule-selection-panel{border:1px solid #a9bee9;background:#edf3ff;border-radius:10px;padding:var(--space-3);margin:var(--space-3) 0}
 .schedule-selection-panel p{margin:0 0 10px}.schedule-selection-panel .tiny{color:var(--muted)}
@@ -614,3 +615,7 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
  white-space: normal;
  overflow-wrap: anywhere;
 }
+
+.section-info{position:relative;display:inline-flex;flex-shrink:0;align-items:center}.section-info-trigger{background:transparent;color:inherit;border:0;box-shadow:none;padding:0;min-width:44px;min-height:44px;font-size:19px;cursor:help}.section-info-tip{display:none;position:absolute;right:0;top:100%;z-index:30;width:min(280px,75vw);padding:12px;border:1px solid currentColor;border-radius:8px;background:Canvas;color:CanvasText;font-size:13px;font-weight:400;white-space:normal;line-height:1.5;box-shadow:0 4px 16px #0002}.section-info:hover .section-info-tip,.section-info:focus-within .section-info-tip{display:block}.section-info-heading{align-items:center}
+
+.help-tip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;cursor:help;color:var(--ink);font-size:1rem;flex:none}.help-tip-text{display:none;position:absolute;right:0;top:100%;z-index:30;width:min(260px,75vw);padding:10px;border:1px solid var(--edge);border-radius:8px;background:var(--surface-subtle);color:var(--ink);font-size:.8rem;font-weight:400;text-align:left;white-space:normal;box-shadow:0 4px 14px #0002}.help-tip:hover .help-tip-text,.help-tip:focus .help-tip-text{display:block}.help-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
