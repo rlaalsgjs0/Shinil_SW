@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createLegacyClient} from '../synthesis/ui/legacy-client.mjs';
+test('uses isolated demo API and same-origin credentials',async()=>{const c=createLegacyClient({demo:true,fetcher:async(url,opts)=>{assert.equal(url,'/demo/api/projects/a%2Fb/tasks');assert.equal(opts.credentials,'same-origin');return {ok:true,json:async()=>[]};}});assert.deepEqual(await c.tasks('a/b'),[]);});
+test('rejects failed authorization',async()=>{const c=createLegacyClient({fetcher:async()=>({ok:false,status:403})});await assert.rejects(c.me(),/403/);});
