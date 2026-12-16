@@ -17,7 +17,7 @@ const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings
 const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','fonts/PretendardVariable.woff2','shared/availability.js','shared/ui.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','features/dashboard/index.js','features/dashboard/layout.js','features/dashboard/charts.js','navigation.js','shared/meeting-recommendation.js']);
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2'};
 
-const previewFiles=new Set(["ui/workspace.html","ui/settings.mjs","ui/access.mjs","ui/design.css","ui/shell.css","ui/workspace.mjs","ui/dashboard.mjs","ui/schedule.mjs","ui/meetings.mjs","ui/tasks.mjs","ui/dialog.mjs","ui/legacy-client.mjs","ui/project-data.mjs","ui/live-overview.mjs","dashboard/geometry.mjs","scheduling/ranges.mjs","scheduling/recommend.mjs","tasks/workflow.mjs"]);
+const previewFiles=new Set(["ui/workspace.html","ui/settings.mjs","ui/access.mjs","ui/activity.mjs","ui/design.css","ui/shell.css","ui/workspace.mjs","ui/dashboard.mjs","ui/schedule.mjs","ui/meetings.mjs","ui/tasks.mjs","ui/dialog.mjs","ui/legacy-client.mjs","ui/project-data.mjs","ui/live-overview.mjs","dashboard/geometry.mjs","scheduling/ranges.mjs","scheduling/recommend.mjs","tasks/workflow.mjs"]);
 function servePublic(path,res){
   if(path.startsWith('/synthesis/')){
     const file=path.slice('/synthesis/'.length);
