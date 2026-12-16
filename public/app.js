@@ -181,11 +181,20 @@ async function load({background=false,viewOnly=false,focusPage=false}={}){
 const member=id=>{const m=state.project?.members.find(x=>x.id===id);return m?m.nickname:'미배정'};
 const mine=()=>state.me?.id;
 const activeMembers=()=>state.project.members.filter(x=>x.active);
+const teamSections=[['team','시간표·회의'],['tasks','과제·역할'],['progress','진행 현황']];
+const isTeamSection=tab=>teamSections.some(([key])=>key===tab);
 const pageTitles={
- dashboard:'대시보드',mine:'내 시간표',team:'팀 시간표와 회의',
- tasks:'과제와 역할',progress:'진행 현황',settings:'프로젝트 설정',
+ dashboard:'대시보드',mine:'내 일정',team:'팀 일정',
+ tasks:'팀 일정',progress:'팀 일정',settings:'설정',
 };
-function nav(){const links=[['dashboard','대시보드'],['mine','내 시간표'],['team','팀 시간표'],['tasks','과제·역할'],['progress','진행 현황'],['settings','설정']];return links.map(([key,title])=>`<button data-tab="${key}" class="${state.tab===key?'active':''}" ${state.tab===key?'aria-current="page"':''}>${title}</button>`).join('')}
+function nav(){
+ const current=isTeamSection(state.tab)?'team':state.tab;
+ const links=[['dashboard','대시보드'],['mine','내 일정'],['team','팀 일정'],['settings','설정']];
+ return links.map(([key,title])=>`<button data-tab="${key}" class="${current===key?'active':''}" ${current===key?'aria-current="page"':''}>${title}</button>`).join('');
+}
+function teamSectionNav(){
+ return `<nav class="team-section-nav" aria-label="팀 일정 보기">${teamSections.map(([key,title])=>`<button type="button" data-team-section="${key}" class="${state.tab===key?'':'ghost'}" aria-pressed="${state.tab===key}">${title}</button>`).join('')}</nav>`;
+}
 function render({focusPage=false}={}){
  const pageHadFocus=document.activeElement?.id==='page-title';
  if(DEMO_MODE)$('#demo-banner').inert=Boolean(state.modal);
@@ -212,6 +221,7 @@ function render({focusPage=false}={}){
    <div class="workspace-bar"><span class="workspace-project">${projectName}</span><span class="workspace-role">${roleName}</span></div>
    <main class="main" data-view="${state.tab}">
     <header class="page"><h1 id="page-title" tabindex="-1">${pageTitle}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span></header>
+    ${isTeamSection(state.tab)?teamSectionNav():''}
     ${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}
    </main>
   </div>
@@ -367,7 +377,7 @@ document.addEventListener('input',e=>{
   if(results)results.outerHTML=progressResults();
  }
 });
-document.addEventListener('click',async e=>{const tab=e.target.closest('[data-tab]');if(tab){const next=tab.dataset.tab;if(next==='mine'||next==='team'){
+document.addEventListener('click',async e=>{const tab=e.target.closest('[data-tab],[data-team-section]');if(tab){const next=tab.dataset.teamSection||tab.dataset.tab;if(next==='mine'||next==='team'){
  const changes={tab:next,modal:null};
  if(next==='mine'&&state.tab!=='mine'&&requestedPeriod())changes.mobileDay=requestedPeriod().start_date;
  await navigateCalendar(changes);

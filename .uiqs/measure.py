@@ -10,8 +10,8 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = json.loads((ROOT / ".uiqs/profile.json").read_text())
 PAGES = {
-    "dashboard": "대시보드", "mine": "내 시간표", "team": "팀 시간표와 회의",
-    "tasks": "과제와 역할", "progress": "진행 현황", "settings": "프로젝트 설정",
+    "dashboard": "대시보드", "mine": "내 일정", "team": "팀 일정",
+    "tasks": "팀 일정", "progress": "팀 일정", "settings": "설정",
 }
 START = """
 import {createApp} from './server.mjs'; import {openDb} from './db.mjs';
@@ -68,13 +68,18 @@ def measure(browser, base, out):
             expect(page.locator("#page-title")).to_have_text("대시보드")
             for deadline, label in [("soon", "마감 임박 과제 보기"), ("late", "기한 초과 과제 보기")]:
                 page.get_by_role("button", name=label).click()
-                expect(page.locator("#page-title")).to_have_text("진행 현황")
+                expect(page.locator("#page-title")).to_have_text("팀 일정")
+                expect(page.locator("[data-team-section=progress]")).to_have_attribute("aria-pressed","true")
                 expect(page.locator("#filter-deadline")).to_have_value(deadline)
                 page.get_by_role("button", name="필터 초기화").click() if page.get_by_role("button", name="필터 초기화").count() else page.get_by_role("button", name="전체 보기", exact=True).click()
                 page.locator("[data-tab=dashboard]:visible").first.click()
                 expect(page.locator("#page-title")).to_have_text("대시보드")
             for tab, title in PAGES.items():
-                page.locator(f"[data-tab={tab}]:visible").first.click()
+                if tab in ("tasks", "progress"):
+                    page.locator(f"[data-team-section={tab}]").click()
+                    expect(page.locator(f"[data-team-section={tab}]")).to_have_attribute("aria-pressed","true")
+                else:
+                    page.locator(f"[data-tab={tab}]:visible").first.click()
                 expect(page.locator("#page-title")).to_have_text(title)
                 expect(page).to_have_title(f"{title} · 팀타임")
                 page.wait_for_load_state("networkidle")
