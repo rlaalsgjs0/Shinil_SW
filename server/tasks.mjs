@@ -1,3 +1,4 @@
+import {taskReadiness} from './task-readiness.mjs';
 import {taskOrder,CycleException} from './task-graph.mjs';
 import { all, one, run, id, now, audit, notify, tx, mutateOnce } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
@@ -29,12 +30,14 @@ function taskBundle(db,member){
   }
   const executionOrder=taskOrder(tasks,tasks.filter(t=>t.parent_id).map(t=>({task_id:t.id,predecessor_id:t.parent_id})));
   const dependencies=all(db,'SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id=d.task_id WHERE t.project_id=?',member.project_id);
+  const readiness=taskReadiness(tasks,roles,dependencies);
   return {executionOrder,dependencies,dependencyOrder:taskOrder(tasks,dependencies),tasks:tasks.map(t=>{
     const rs=roles.filter(r=>r.task_id===t.id);
     const hasChildren=children.has(t.id);
     const canManage=canManageTask(member,t);
     return {
       ...t,
+      ...readiness.get(t.id),
       status:hasChildren?null:taskStatus(rs),
       progress:progress(tasks,roles,t.id)??(hasChildren?null:(rs.length?rs.filter(r=>r.status==='done').length/rs.length:0)),
       can_manage:canManage,
