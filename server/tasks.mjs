@@ -1,4 +1,4 @@
-import {taskOrder} from './task-graph.mjs';
+import {taskOrder,CycleException} from './task-graph.mjs';
 import { all, one, run, id, now, audit, notify, tx, mutateOnce } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
@@ -28,7 +28,8 @@ function taskBundle(db,member){
     children.get(task.parent_id).push(task);
   }
   const executionOrder=taskOrder(tasks,tasks.filter(t=>t.parent_id).map(t=>({task_id:t.id,predecessor_id:t.parent_id})));
-  return {executionOrder,tasks:tasks.map(t=>{
+  const dependencies=all(db,'SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id=d.task_id WHERE t.project_id=?',member.project_id);
+  return {executionOrder,dependencies,dependencyOrder:taskOrder(tasks,dependencies),tasks:tasks.map(t=>{
     const rs=roles.filter(r=>r.task_id===t.id);
     const hasChildren=children.has(t.id);
     const canManage=canManageTask(member,t);
@@ -63,6 +64,22 @@ export function handleTasks({db, res, method, suffix, projectId, m, b}){
     audit(db,projectId,m.id,'task',tid,'created');
     return {id:tid,warning:parent?.due_date&&x.due_date>parent.due_date?'하위 과제 마감일이 상위 과제보다 늦습니다.':null};
   });
+  if(suffix==='tasks/dependencies'&&['POST','DELETE'].includes(method)){
+    const t=taskOf(db,m,b.task_id),pre=taskOf(db,m,b.predecessor_id);
+    if(!canManageTask(m,t))fail(403,'과제를 수정할 권한이 없습니다.');
+    if(t.id===pre.id)fail(400,'자기 자신을 선행 과제로 지정할 수 없습니다.');
+    tx(db,()=>{
+      if(method==='POST'){
+        const tasks=all(db,'SELECT id FROM tasks WHERE project_id=?',projectId);
+        const edges=all(db,'SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id=d.task_id WHERE t.project_id=?',projectId);
+        try{taskOrder(tasks,[...edges,{task_id:t.id,predecessor_id:pre.id}]);}
+        catch(e){if(e instanceof CycleException)fail(409,'순환 의존성을 만들 수 없습니다.');throw e;}
+        run(db,'INSERT OR IGNORE INTO task_dependencies VALUES (?,?)',t.id,pre.id);
+      }else run(db,'DELETE FROM task_dependencies WHERE task_id=? AND predecessor_id=?',t.id,pre.id);
+      audit(db,projectId,m.id,'task',t.id,method==='POST'?'dependency_added':'dependency_removed',pre.id);
+    });
+    return json(res,200,{ok:true});
+  }
   const taskMatch=suffix.match(/^tasks\/([^/]+)$/);
   if(taskMatch&&['PATCH','DELETE'].includes(method)){const t=taskOf(db,m,taskMatch[1]);if(!canManageTask(m,t))fail(403,'이 과제를 수정할 권한이 없습니다.');if(b.version!==t.version)fail(409,'과제가 변경되었습니다. 새로고침 후 다시 시도하세요.');if(method==='DELETE'){const descendants=descendantsOf(t.id,id=>all(db,'SELECT id,creator_id FROM tasks WHERE parent_id=?',id));if(descendants.some(child=>!canManageTask(m,child)))fail(403,'다른 사람이 만든 하위 과제가 있어 방장만 삭제할 수 있습니다.');if(descendants.length&&!b.confirm_descendants)fail(409,`하위 과제 ${descendants.length}개와 담당 역할이 함께 삭제됩니다. 확인이 필요합니다.`,{descendantCount:descendants.length});tx(db,()=>{for(const x of [...descendants.reverse().map(child=>child.id),t.id]){run(db,'DELETE FROM comments WHERE task_id=?',x);run(db,'DELETE FROM roles WHERE task_id=?',x);run(db,'DELETE FROM tasks WHERE id=?',x);}audit(db,projectId,m.id,'task',t.id,'deleted');});return json(res,200,{ok:true});}const x=taskFields(b,t);if(x.lead_id!==t.lead_id&&m.role!=='owner')fail(403,'대표 담당자는 방장만 변경할 수 있습니다.');memberIn(db,projectId,x.lead_id);run(db,'UPDATE tasks SET lead_id=?,title=?,description=?,priority=?,start_date=?,target_date=?,due_date=?,estimate=?,link=?,version=version+1,updated_at=? WHERE id=?',x.lead_id,x.title,x.description,x.priority,x.start_date,x.target_date,x.due_date,x.estimate,x.link,now(),t.id);audit(db,projectId,m.id,'task',t.id,x.due_date!==t.due_date?'deadline_changed':'updated',x.due_date!==t.due_date?`${t.due_date||'없음'} → ${x.due_date||'없음'}`:'');const parent=t.parent_id?taskOf(db,m,t.parent_id):null;return json(res,200,{ok:true,warning:parent?.due_date&&x.due_date>parent.due_date?'하위 과제 마감일이 상위 과제보다 늦습니다.':null});}
   if(method==='POST'&&suffix==='tasks/reorder'){const t=taskOf(db,m,b.id);if(!canManageTask(m,t))fail(403,'순서를 바꿀 권한이 없습니다.');const peers=all(db,'SELECT id FROM tasks WHERE project_id=? AND parent_id IS ? ORDER BY position,created_at',projectId,t.parent_id).map(x=>x.id);const target=int(b.position,0,peers.length-1,'위치');peers.splice(peers.indexOf(t.id),1);peers.splice(target,0,t.id);tx(db,()=>peers.forEach((x,i)=>run(db,'UPDATE tasks SET position=? WHERE id=?',i,x)));return json(res,200,{ok:true});}
