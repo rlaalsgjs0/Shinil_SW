@@ -328,9 +328,16 @@ document.addEventListener('toggle',e=>{
  if(details.id==='recommend-advanced'&&details.isConnected)state.recommendAdvancedOpen=details.open;
 },true);
 document.addEventListener('invalid',e=>{
+ if(e.target.matches('input,select,textarea'))e.target.setAttribute('aria-invalid','true');
  const details=e.target.closest('#recommend-advanced');
  if(details){details.open=true;state.recommendAdvancedOpen=true;}
 },true);
+function clearCorrectedFieldError(e){
+ const field=e.target;
+ if(field.matches('input,select,textarea')&&field.getAttribute('aria-invalid')==='true'&&field.validity.valid)field.removeAttribute('aria-invalid');
+}
+document.addEventListener('input',clearCorrectedFieldError);
+document.addEventListener('change',clearCorrectedFieldError);
 document.addEventListener('submit',async e=>{const form=e.target;if(!form.id)return;e.preventDefault();const data=formData(form),button=form.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;try{
  if(await scheduleFeature.submit(form,data)||await meetingFeature.submit(form,data)||await taskFeature.submit(form,data))return;
  if(await accessFeature.submit(form,data))return;
