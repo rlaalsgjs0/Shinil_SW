@@ -591,3 +591,10 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 /* Explicit validation errors retain a visible border and keyboard focus. */
 :is(input,select,textarea)[aria-invalid="true"] { border-color: var(--color-danger); }
 :is(input,select,textarea)[aria-invalid="true"]:focus-visible { outline-color: var(--color-danger); }
+
+/* Keep dense calendar cells unchanged; enlarge schedule form actions on touch layouts. */
+@media (max-width: 850px) {
+ #schedule-form .row > button, .schedule-selection-panel .row > button,
+ .weekday-choice { min-height: var(--control-height); }
+ .weekday-choice { min-width: var(--control-height); justify-content: center; }
+}
