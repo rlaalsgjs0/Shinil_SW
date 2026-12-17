@@ -42,3 +42,24 @@ test('new literal spacing declarations do not exceed legacy baseline', () => {
   const violations = [...counts].filter(([key,count]) => count > (baseline[key] || 0));
   assert.deepEqual(violations, [], 'Use semantic spacing tokens; document reviewed exceptions before changing the baseline.');
 });
+
+const visualDeclarations = /(?:^|[;{])\s*(color|background(?:-color)?|border(?:-[\w-]+)?|outline(?:-[\w-]+)?|box-shadow|font-size|font-weight|line-height|z-index|(?:min-|max-)?height|(?:min-|max-)?width)\s*:\s*([^;{}]+)/g;
+function visualCounts(source) {
+  const counts = {};
+  for (const m of source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(visualDeclarations)) {
+    const prop=m[1], value=m[2].trim().replace(/\s+/g,' ');
+    const literal = /#[\da-f]{3,8}\b|(?:rgb|hsl)a?\(/i.test(value)
+      || (/^(?:font-size|font-weight|line-height|z-index)$/.test(prop) && /^\d/.test(value))
+      || ( /^(?:border|outline|box-shadow|(?:min-|max-)?height|(?:min-|max-)?width)/.test(prop) && /(?:^|\s)[1-9]\d*(?:\.\d+)?(?:px|rem)\b/.test(value));
+    if (!literal) continue;
+    const key=prop+':'+value;
+    counts[key]=(counts[key]||0)+1;
+  }
+  return counts;
+}
+
+test('new literal visual declarations do not exceed legacy baseline', () => {
+  const baseline=JSON.parse(readFileSync(new URL('./ui-visual-baseline.json', import.meta.url),'utf8'));
+  const violations=Object.entries(visualCounts(css)).filter(([key,count])=>count>(baseline[key]||0));
+  assert.deepEqual(violations, [], 'Reuse semantic visual tokens or document a reviewed exception.');
+});
