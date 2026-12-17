@@ -181,12 +181,10 @@ def verify_layout(browser, base, width):
         page.goto(base)
         page.get_by_role("link", name="시연 모드 시작").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
-        version_links = page.locator(".version-switch a")
-        expect(version_links).to_have_count(2)
-        assert version_links.evaluate_all(
-            "links => links.every(a => a.getBoundingClientRect().height >= 44 "
-            "&& a.getBoundingClientRect().width >= 44)"
-        ), (width, "version switch touch targets")
+        expect(page.locator(".version-switch")).to_have_count(0)
+        actions = page.locator("header.page .page-actions > button")
+        expect(actions).to_have_count(3)
+        assert actions.evaluate_all("buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().width >= 44)")
         menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
         expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
         for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"), ("team", "팀 일정"), ("tasks", "팀 일정"), ("progress", "팀 일정"), ("settings", "설정")):
@@ -281,22 +279,73 @@ def verify_workspace(browser, base, width):
         print(f"Chromium {width}px: synthesis workspace navigation and dashboard persistence passed.")
 
 
-def verify_version_switch(browser, base):
+def verify_preview_direct_access(browser, base):
     with browser.new_context() as context:
         page = context.new_page()
         create_project(page, base, "버전 전환 검증")
         page.goto(base)
         before = page.request.get(base + "/api/me").json()
-        page.get_by_role("link", name="신버전 · 미리보기", exact=True).click()
+        page.goto(base + "/synthesis/ui/workspace.html")
         expect(page.locator(".tt-widget")).to_have_count(9)
         assert page.request.get(base + "/api/me").json() == before
         page.get_by_role("link", name="기존 버전", exact=True).click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
         page.goto(base + "/demo")
-        page.get_by_role("link", name="신버전 · 미리보기", exact=True).click()
+        page.goto(base + "/synthesis/ui/workspace.html?demo=1")
         expect(page).to_have_url(base + "/synthesis/ui/workspace.html?demo=1")
         page.get_by_role("link", name="기존 버전", exact=True).click()
         expect(page).to_have_url(base + "/demo")
+
+
+def verify_themes(browser, base, width):
+    with browser.new_context(viewport={"width":width,"height":900}) as context:
+        page=context.new_page()
+        errors=[]
+        page.on("pageerror",lambda exc:errors.append(str(exc)))
+        page.goto(base)
+        expect(page.locator(".version-switch")).to_have_count(0)
+        page.get_by_role("link",name="시연 모드 시작").click()
+        expect(page.locator("#page-title")).to_have_text("대시보드")
+        trigger=page.get_by_role("button",name="테마 설정",exact=True)
+        trigger.focus()
+        page.keyboard.press("Enter")
+        dialog=page.get_by_role("dialog",name="테마 설정")
+        expect(dialog).to_be_visible()
+        expect(page.locator(".app-shell")).to_have_attribute("inert","")
+        for theme in ("purple","blue","teal","dark"):
+            option=dialog.locator(f'[data-theme-id="{theme}"]')
+            option.focus()
+            page.keyboard.press("Space")
+            expect(option).to_have_attribute("aria-pressed","true")
+            expect(dialog.locator('[aria-pressed="true"]')).to_have_count(1)
+            expect(page.locator("html")).to_have_attribute("data-theme",theme)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            assert page.evaluate("""() => {
+                const s=getComputedStyle(document.documentElement);
+                const lum=rgb=>{if(rgb.length===4)rgb='#'+rgb.slice(1).split('').map(x=>x+x).join('');const c=rgb.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722};
+                const ratio=(a,b)=>{const x=lum(s.getPropertyValue(a).trim()),y=lum(s.getPropertyValue(b).trim());return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+                return ratio('--ink','--surface')>=4.5 && ratio('--muted','--surface')>=4.5 && ratio('--accent-ink','--accent-soft')>=4.5 && ratio('--accent','--color-white')>=4.5;
+            }""")
+        expect(dialog.locator('[data-theme-id=dark]')).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
+        expect(trigger).to_be_focused()
+        page.reload()
+        expect(page.locator("#page-title")).to_have_text("대시보드")
+        expect(page.locator("html")).to_have_attribute("data-theme","dark")
+        assert page.locator(".card").first.evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(29, 35, 48)"
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=mine]").click()
+        expect(page.locator("#page-title")).to_have_text("내 일정")
+        page.get_by_role("button",name="일정 추가",exact=True).click()
+        expect(page.locator("#schedule-form")).to_be_visible()
+        expect(page.locator(".modal")).to_have_css("background-color","rgb(29, 35, 48)")
+        page.keyboard.press("Escape")
+        trigger.click()
+        page.locator('[data-theme-id=purple]').click()
+        page.keyboard.press("Escape")
+        expect(page.locator("html")).to_have_attribute("data-theme","purple")
+        assert not errors,errors
+        print(f"Chromium {width}px: appearance switching, contrast, keyboard, persistence and schedule dialog passed.")
 
 
 def verify_legacy_workflow(browser, base):
@@ -361,7 +410,7 @@ def verify_legacy_search(browser, base):
         page.goto(base)
         page.get_by_role("button",name="검색",exact=True).click()
         modal=page.get_by_role("dialog")
-        assert page.locator(".version-switch").evaluate("el => el.inert")
+        expect(page.locator(".version-switch")).to_have_count(0)
         assert page.locator(".app-shell").evaluate("el => el.inert")
         modal.locator("#search-type").select_option("comment")
         modal.locator("#project-search").fill("댓글 직접 이동")
@@ -520,7 +569,10 @@ def main():
                 for width in (390, 1440):
                     verify_browser(browser, base, width)
             with test_server() as base:
-                verify_version_switch(browser, base)
+                verify_preview_direct_access(browser, base)
+            with test_server() as base:
+                for width in (320, 390, 1440):
+                    verify_themes(browser, base, width)
             with test_server() as base:
                 verify_legacy_workflow(browser, base)
             with test_server() as base:

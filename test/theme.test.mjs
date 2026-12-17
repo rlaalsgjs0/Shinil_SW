@@ -1,0 +1,50 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {THEMES,THEME_KEY,readTheme,applyTheme,themeView} from '../public/shared/theme.js';
+import {pageActions} from '../public/shared/ui.js';
+test('appearance supports known themes and restores stored preferences',()=>{
+ const values=new Map(),storage=()=>({getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)});
+ const root={dataset:{}};
+ assert.equal(readTheme(storage),'purple');
+ for(const {id} of THEMES){
+  assert.equal(applyTheme(id,root,storage),id);
+  assert.equal(root.dataset.theme,id);
+  assert.equal(values.get(THEME_KEY),id);
+  assert.equal(readTheme(storage),id);
+  assert.equal((themeView(id).match(/aria-pressed="true"/g)||[]).length,1);
+ }
+ values.set(THEME_KEY,'invalid');
+ assert.equal(readTheme(storage),'purple');
+ assert.equal(applyTheme('invalid',root,storage),'purple');
+});
+test('appearance remains usable with blocked storage',()=>{
+ const storage=()=>{throw Error('blocked')},root={dataset:{}};
+ assert.equal(readTheme(storage),'purple');
+ assert.equal(applyTheme('dark',root,storage),'dark');
+ assert.equal(root.dataset.theme,'dark');
+});
+test('appearance button follows notifications in page tools',()=>{
+ const markup=pageActions('<button data-action="open-notices">알림</button>');
+ assert.match(markup,/data-action="open-appearance" aria-label="테마 설정"/);
+ assert.ok(markup.indexOf('open-notices')<markup.indexOf('open-appearance'));
+});
+import {readFileSync} from 'node:fs';
+const css=readFileSync(new URL('../public/style.css',import.meta.url),'utf8');
+function tokens(block){return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[a-f\d]{3,6})\s*;/gi)].map(([,key,value])=>[key,value]))}
+function luminance(hex){
+ const h=hex.slice(1);const channels=(h.length===3?h.split('').map(x=>x+x):h.match(/../g)).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;
+}
+test('theme text, controls and focus have sufficient declared contrast',()=>{
+ const base=Object.assign({},...[...css.matchAll(/:root\s*\{([^}]+)\}/g)].map(m=>tokens(m[1])));
+ for(const {id} of THEMES){
+  const block=css.match(new RegExp(':root\\[data-theme="'+id+'"\\]\\s*\\{([^}]+)\\}'))?.[1]||'';
+  const colors={...base,...tokens(block)};
+  const pairs=[['ink','surface',4.5],['ink','canvas',4.5],['muted','surface',4.5],['muted','surface-subtle',4.5],['accent-ink','accent-soft',4.5],['color-white','accent',4.5],['focus-ring','surface',3],['field-edge','surface',3]];
+  for(const [fg,bg,min] of pairs){
+   const a=luminance(colors[fg]),b=luminance(colors[bg]);
+   const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   assert.ok(ratio>=min,`${id}: ${fg}/${bg} ${ratio.toFixed(2)} < ${min}`);
+  }
+ }
+});
