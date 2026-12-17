@@ -458,7 +458,8 @@ def verify_legacy_schedule_insights(browser, base):
         expect(common.locator(".availability-comparison progress")).to_have_attribute("value", "90")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         page.get_by_role("button", name="전체 해제", exact=True).click()
-        expect(common).to_contain_text("참석 대상에서 팀원을 선택하세요")
+        expect(common).to_contain_text("팀원을 선택하면 공통 가능 시간이 표시됩니다.")
+        expect(page.locator(".team-attendees input[type=checkbox]:checked")).to_have_count(0)
         expect(common.locator(".common-ranges")).to_have_count(0)
 
 
