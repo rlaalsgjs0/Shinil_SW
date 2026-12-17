@@ -76,7 +76,7 @@ def verify_browser(browser, base, width):
         expect(search).to_be_focused()
         expect(page.locator(".progress-results").get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
         page.locator("button[data-team-section=tasks]").click()
-        expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
+        expect(page.locator("main[data-view=tasks] .task-title").get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
         page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         expect(page.get_by_text("프로토타입 중간 점검", exact=True)).to_be_visible()
         page.get_by_role("button", name="추천 찾기").click()
