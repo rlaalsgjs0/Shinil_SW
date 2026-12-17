@@ -1430,3 +1430,12 @@ main[data-view] #page-title{
  .team-summary-heat-axis>div>span:nth-child(even){display:none}
  .team-summary-heat-track{gap:0}
 }
+
+/* Project analysis disclosure: retain shared card rhythm and control sizing. */
+.analysis-section .analysis-heading{margin:0;gap:var(--gap-control)}
+.analysis-heading h2{margin:0}
+.analysis-toggle{display:inline-flex;align-items:center;gap:var(--gap-label);flex-shrink:0;min-height:var(--control-height)}
+.analysis-toggle[aria-expanded=true] .analysis-toggle-icon{transform:rotate(180deg)}
+.analysis-section .analysis-body{display:grid;gap:var(--gap-content);min-width:0}
+.analysis-section .analysis-body[hidden]{display:none}
+.analysis-body>:is(p,h3,div,details){margin-block:0}
