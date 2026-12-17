@@ -234,7 +234,6 @@ function render({focusPage=false}={}){
    </div>
   </aside>
   <div class="workspace-pane">
-   <div class="workspace-bar"><span class="workspace-project">${projectName}</span><span class="workspace-role">${roleName}</span></div>
    <main class="main" id="main-content" tabindex="-1" data-view="${state.tab}">
     <header class="page"><h1 id="page-title" tabindex="-1">${pageTitle}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span>${pageActions(noticeButton())}</header>
     ${isTeamSection(state.tab)?teamSectionNav():''}
