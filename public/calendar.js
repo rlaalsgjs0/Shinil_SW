@@ -1,4 +1,4 @@
-import { confirmedMeetingFor, scheduleSegments, weekday } from './shared/availability.js';
+import { addDays, confirmedMeetingFor, scheduleSegments, weekday } from './shared/availability.js';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 export const SCHEDULE_COLORS = { available: '#22a563', unavailable: '#df515c', avoid: '#e8b82f' };
@@ -84,4 +84,19 @@ export function renderCalendarFrame({dates,columns,single=false,team=false}) {
   const heads = dates.map(date => `<div class="calendar-heading ${date===today?'is-today':''}"><span>${WEEK[weekday(date)]}요일</span><b class="calendar-date-number">${Number(date.slice(8))}</b></div>`).join('');
   const axis = `<div class="calendar-axis" aria-label="00:00부터 24:00까지 1시간 눈금">${Array.from({ length: 25 }, (_, hour) => `<span class="calendar-hour-label ${hour === 0 ? 'first' : hour === 24 ? 'last' : ''}" style="top:${hour / 24 * 100}%">${String(hour).padStart(2, '0')}:00</span>`).join('')}</div>`;
   return `<div class="calendar-scroll ${single?'calendar-single':'calendar-week'}${team?' heat-scroll team-shared-calendar':''}" ${team?'role="group" aria-label="팀 시간표" aria-describedby="heat-keyboard"':''}><div class="calendar-header"><div class="calendar-heading">시간</div>${heads}</div><div class="calendar-body">${axis}${columns}</div></div>`;
+}
+
+/** Shared date navigation for personal day/week and team week. Keep date inputs
+ * and action contracts stable so the same API and date selection logic are used. */
+export function renderCalendarToolbar({date,start=date,single=false,dateId,navigateAction,todayAction}) {
+  const end=single?start:addDays(start,6),step=single?1:7,unit=single?'날':'주';
+  const full=day=>day.replaceAll('-','.');
+  const endLabel=start.slice(0,4)===end.slice(0,4)?full(end).slice(5):full(end);
+  const range=single?`<time datetime="${escape(date)}">${full(date)} (${WEEK[weekday(date)]})</time>`:
+    `<time datetime="${escape(start)}">${full(start)}</time><span aria-hidden="true">–</span><time datetime="${escape(end)}">${endLabel}</time>`;
+  const arrow=(offset,side,label)=>`<button type="button" class="small ghost calendar-arrow" id="${escape(dateId)}-${side}" data-action="${escape(navigateAction)}" data-offset="${offset}" aria-label="${label}" title="${label}"><span class="calendar-chevron ${side}" aria-hidden="true"></span></button>`;
+  return `<div class="calendar-controls calendar-date-toolbar" role="group" aria-label="시간표 날짜 이동">
+    <div class="calendar-period-nav">${arrow(-step,'prev','이전 '+unit)}<strong class="calendar-range" aria-live="polite">${range}</strong>${arrow(step,'next','다음 '+unit)}</div>
+    <div class="calendar-date-actions"><button type="button" class="small ghost" id="${escape(dateId)}-today" data-action="${escape(todayAction)}">오늘</button><label>${single?'날짜':'기준 날짜'}<input id="${escape(dateId)}" type="date" value="${escape(date)}"></label></div>
+  </div>`;
 }
