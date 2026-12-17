@@ -2,7 +2,7 @@
 body{margin:0;line-height:1.5}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;border:0;border-radius:var(--control-radius);padding:var(--space-2) var(--space-4);background:var(--accent);color:var(--color-white);font-weight:700}
-button:disabled{opacity:.45;cursor:not-allowed}
+button:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 .ghost{background:var(--accent-soft);color:var(--accent-ink)}
 .danger{background:var(--color-danger)}
 .small{padding:var(--space-1) var(--space-2);font-size:.8rem}
@@ -45,7 +45,7 @@ p{line-height:1.55}
 .alert{background:var(--status-review-bg);border:var(--border-width) solid var(--status-review-ink);border-radius:var(--control-radius);padding:var(--space-3);color:var(--status-review-ink)}
 .error{background:var(--status-danger-bg);border-color:var(--status-danger-ink);color:var(--status-danger-ink)}
 .success{background:var(--status-done-bg);border:var(--border-width) solid var(--status-done-ink);color:var(--status-done-ink)}
-.empty{text-align:center;padding:32px 15px;color:#6b7890}
+.empty{text-align:center;padding:var(--inset-empty) var(--inset-page);color:var(--muted)}
 .progress{height:10px;border-radius:var(--control-radius);background:#e6ebf4;overflow:hidden}
 .recovery{overflow-wrap:anywhere;background:var(--status-done-bg);border:var(--border-width) solid var(--status-done-ink);border-radius:var(--control-radius);padding:var(--inset-panel)}
 .schedule-grid,.heat-grid{display:grid;grid-template-columns:64px repeat(7,minmax(95px,1fr));min-width:760px}
@@ -270,6 +270,8 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
  --focus-width: 2px;
  --focus-offset: 2px;
  --motion-control: 150ms;
+ --opacity-disabled: .45;
+ --inset-empty: var(--space-6);
  --layer-navigation: 5;
  --layer-modal: 10;
  --layer-tooltip: 30;
@@ -441,7 +443,7 @@ header.page .save-status:empty { display: none; }
 .heat-grid .head, .calendar-header { background: var(--surface-subtle); }
 .calendar-scroll { background: var(--surface); }
 input, select, textarea { accent-color: var(--accent); }
-.modal-wrap { background: #17192a75; }
+.modal-wrap { background: var(--modal-backdrop); }
 .modal { background: var(--surface); padding: clamp(18px,3vw,26px); border: var(--border-width) solid var(--edge); }
 .modal header { padding-bottom: var(--space-3); border-bottom: var(--border-width) solid var(--edge); }
 .demo-banner:not([hidden]) {
@@ -711,7 +713,7 @@ button:not(.calendar-event,.calendar-hour,.heat,.slot,.link) {transition:backgro
 button.ghost[aria-current="page"],button.ghost[aria-pressed="true"] {background:var(--accent-soft)}
 input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 .modal {box-shadow:0 18px 60px rgb(20 25 45 / 22%)}
-.empty {color:var(--muted);padding:28px 16px}
+.empty {color:var(--muted);padding:var(--inset-empty) var(--gap-section)}
 @media(max-width:650px){
  .dashboard-widget-grid {gap:12px}
  .dashboard-widget>.card {padding:var(--inset-card)}
@@ -790,11 +792,11 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 .skip-link:focus{transform:none}
 #main-content:focus,#project-analysis:focus,.meeting-record section:focus{outline:2px solid var(--focus-ring);outline-offset:3px}
 .modal{max-height:min(90dvh,calc(100dvh - 32px));min-width:0;overflow-wrap:anywhere}
-.modal>header{position:sticky;inset-block-start:0;z-index:2;background:var(--surface);padding-block:8px 12px}
+.modal>header{position:sticky;inset-block-start:0;z-index:2;background:var(--surface);padding-block:var(--gap-content) var(--gap-group)}
 .modal{scroll-padding-block-start:80px}
 .modal input:not([type=checkbox],[type=radio]),.modal select,.modal textarea{max-width:100%;min-width:0;font-size:1rem}
 .modal :is(button.small,button.ghost,button.link,a.small,summary){min-height:var(--control-height)}
-.modal summary{display:list-item;padding-block:12px}
+.modal summary{display:list-item;padding-block:var(--gap-group)}
 .modal .member-checks label{min-height:var(--control-height);align-items:center;overflow-wrap:anywhere}
 .modal .member-checks input{flex-shrink:0}
 .notice-toolbar,.notice-toolbar>.row{flex-wrap:wrap}
