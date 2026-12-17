@@ -361,6 +361,40 @@ def verify_layout(browser, base, width):
                     return buttons.length===3 && rects.every(r=>r.height>=44 && r.top===rects[0].top) &&
                         buttons.every(b=>b.scrollWidth<=b.clientWidth+1);
                 }"""), (width, "team quick navigation stays one row")
+            if tab == "team":
+                advanced = page.locator("#recommend-advanced")
+                if not advanced.evaluate("el => el.open"):
+                    advanced.locator(":scope > summary").click()
+                body = advanced.locator(".recommend-advanced-body")
+                expect(body).to_be_visible()
+                spacing = body.evaluate("""el => {
+                    const css = getComputedStyle(el);
+                    const fields = el.querySelector(".form-row");
+                    const attendees = el.querySelector(".recommend-attendees");
+                    const options = el.querySelector(".recommend-options");
+                    const rect = node => node.getBoundingClientRect();
+                    const gap = (a,b) => rect(b).top - rect(a).bottom;
+                    const near = (a,b) => Math.abs(a-b)<=1;
+                    const errors = [];
+                    if (css.rowGap !== "16px") errors.push("group token");
+                    if (attendees) {
+                        const legend = attendees.querySelector("legend");
+                        const checks = attendees.querySelector(".member-checks");
+                        if (!near(gap(fields,attendees),16)) errors.push("fields to attendees");
+                        if (!near(gap(legend,checks),4)) errors.push("legend to choices");
+                        if (!near(gap(attendees,options),16)) errors.push("attendees to options");
+                    } else if (!near(gap(fields,options),16)) errors.push("fields to options");
+                    for (const input of el.querySelectorAll("input[type=checkbox]")) {
+                        const style = getComputedStyle(input);
+                        if (style.marginTop !== "0px" || style.marginLeft !== "0px")
+                            errors.push("checkbox default margin");
+                    }
+                    if (el.scrollWidth > el.clientWidth+1) errors.push("advanced form overflow");
+                    return errors;
+                }""")
+                assert not spacing, (width, "recommendation spacing", spacing)
+                advanced.locator(":scope > summary").click()
+                expect(body).not_to_be_visible()
             if tab == "progress":
                 expect(page.locator("#filter-search")).to_be_visible()
                 expect(page.locator("#filter-status")).to_be_visible()
