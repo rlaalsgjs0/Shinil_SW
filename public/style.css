@@ -1299,3 +1299,33 @@ main[data-view] #page-title{
 @media(max-width:850px),(pointer:coarse){
  .task-more>summary{width:var(--control-height);height:var(--control-height)}
 }
+
+/* Put frequently used filters and their actual results first. Advanced fields
+   remain reachable with a native disclosure and a visible active-condition count. */
+.progress-filters .progress-filter-heading{gap:var(--gap-control);align-items:center}
+.progress-filters .progress-filter-heading>h2{margin:0}
+.progress-filters .progress-primary-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.progress-filters .filter-actions{margin-block-start:var(--gap-content);align-items:center}
+.progress-filters .filter-actions>.check{min-height:var(--control-height);gap:var(--gap-control)}
+.progress-advanced{min-width:0}
+.progress-advanced>summary{
+ cursor:pointer;min-height:var(--control-height);padding:var(--gap-control) var(--gap-group);
+ border:var(--border-width) solid var(--edge);border-radius:var(--control-radius);
+ background:var(--surface);align-content:center;overflow-wrap:anywhere;
+}
+.progress-advanced>summary .pill{margin-inline-start:var(--gap-label)}
+.progress-advanced[open]>*+*{margin-block-start:var(--gap-group)}
+.progress-advanced .progress-advanced-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+.progress-advanced .member-checks>label{min-height:var(--control-height);max-width:100%;overflow-wrap:anywhere}
+.progress-advanced .member-checks input{flex:none;margin:0}
+.progress-results{margin-block-start:0}
+.progress-workload .progress-group-heading{margin-block-start:var(--gap-section)}
+@media(min-width:1025px){.cols.progress-results{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+@media(max-width:650px){
+ .progress-filters .progress-primary-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .team-quick-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .team-quick-nav button{min-height:var(--control-height);padding-inline:var(--gap-icon);overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+ .progress-filters .progress-primary-filters{grid-template-columns:minmax(0,1fr)}
+}

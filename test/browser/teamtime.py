@@ -290,6 +290,23 @@ def verify_layout(browser, base, width):
                 return errors;
             }""")
             assert not geometry, (width, tab, "shared control geometry", geometry)
+            if tab == "team":
+                assert page.locator(".team-quick-nav").evaluate("""nav => {
+                    const buttons=[...nav.querySelectorAll("button")], rects=buttons.map(b=>b.getBoundingClientRect());
+                    return buttons.length===3 && rects.every(r=>r.height>=44 && r.top===rects[0].top) &&
+                        buttons.every(b=>b.scrollWidth<=b.clientWidth+1);
+                }"""), (width, "team quick navigation stays one row")
+            if tab == "progress":
+                expect(page.locator("#filter-search")).to_be_visible()
+                expect(page.locator("#filter-status")).to_be_visible()
+                expect(page.locator("#progress-advanced summary")).to_be_visible()
+                expect(page.locator("#filter-priority")).not_to_be_visible()
+                assert page.locator(".progress-results").evaluate("""results =>
+                    results.firstElementChild.classList.contains("progress-task-results") &&
+                    results.lastElementChild.classList.contains("progress-workload")
+                """), (width, "filtered tasks precede workload")
+                if width <= 650:
+                    assert page.locator("#progress-filters").evaluate("""panel=>panel.getBoundingClientRect().height<=330"""), (width, "compact mobile filter panel")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
             if width <= 850:
                 buttons = page.locator(".bottom-nav button").evaluate_all(
@@ -497,9 +514,30 @@ def verify_legacy_workflow(browser, base):
         expect(page.get_by_role("heading", name="업무 흐름", exact=True)).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         page.locator("button[data-team-section=progress]").click()
+        details = page.locator("#progress-advanced")
+        expect(details).not_to_have_attribute("open", "")
+        expect(page.locator("#filter-dependency")).not_to_be_visible()
+        details.locator("summary").focus()
+        page.keyboard.press("Enter")
+        expect(page.locator("#filter-dependency")).to_be_visible()
         page.locator("#filter-dependency").select_option("complete")
+        expect(details).to_have_attribute("open", "")
+        expect(details.locator("summary")).to_contain_text("1개 적용")
+        expect(page.locator("#filter-dependency")).to_be_focused()
+
         expect(page.locator(".progress-results").get_by_text("선행 작업 검증", exact=True)).to_be_visible()
         expect(page.locator(".progress-results").get_by_text("후행 작업 검증", exact=True)).to_have_count(0)
+        details.locator("summary").click()
+        expect(page.locator("#filter-dependency")).not_to_be_visible()
+        expect(details.locator("summary")).to_contain_text("1개 적용")
+        # Closing the controls must not clear or hide the effect of the active filter.
+        expect(page.locator(".progress-task-results").get_by_text("선행 작업 검증", exact=True)).to_be_visible()
+        expect(page.locator(".progress-task-results").get_by_text("후행 작업 검증", exact=True)).to_have_count(0)
+        page.locator("#progress-filters [data-action=filter-all]").click()
+        expect(details.locator("summary")).not_to_contain_text("적용")
+        expect(page.locator("#filter-dependency")).to_have_value("")
+        expect(page.locator(".progress-task-results").get_by_text("후행 작업 검증", exact=True)).to_be_visible()
+
 
 
 def verify_legacy_search(browser, base):
