@@ -267,6 +267,10 @@ def verify_layout(browser, base, width):
                 check(".tiny,.task-meta",13);
                 check(".task-title",15,"700");
                 check(".calendar-event-title",13,"600");
+                for(const label of visible(".calendar-controls label")){
+                    if(css(label).whiteSpace!=="nowrap" || label.scrollWidth>label.clientWidth+1)
+                        errors.push(["calendar date label",label.textContent.trim(),label.clientWidth,label.scrollWidth]);
+                }
                 return errors;
             }""")
             assert not mismatches, (width, tab, "shared typography roles", mismatches)

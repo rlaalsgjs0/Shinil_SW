@@ -1270,3 +1270,7 @@ main[data-view] #page-title{
 }
 .sidebar .account-identity{font-size:var(--type-control);line-height:1.4}
 .sidebar .account-identity small{font-size:var(--type-meta);font-weight:var(--type-weight-body)}
+/* Keep calendar field labels intact; let the toolbar wrap the whole control. */
+:is(main[data-view],.modal) .calendar-controls label{
+ white-space:nowrap;max-width:100%;min-width:0;flex-wrap:wrap;
+}
