@@ -1387,7 +1387,8 @@ main[data-view] #page-title{
 /* Team schedule overview only: compact, responsive team-wide dashboard. */
 .team-overview.team-summary{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:var(--gap-section)}
 .team-summary-kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap-section)}
-.team-summary-kpis>.card{margin:0;display:grid;gap:var(--gap-label);align-content:start}
+.team-summary-kpis>.card{margin:0;display:grid;gap:var(--gap-label);align-content:start;min-width:0}
+.team-summary-kpis progress{display:block;width:100%;min-width:0;height:8px;accent-color:var(--accent)}
 .team-summary-kpis :is(h2,p,.stat){margin:0}
 .team-summary-kpis .stat{font-size:var(--type-stat);line-height:1.2;font-weight:var(--type-weight-heading);font-variant-numeric:tabular-nums}
 .team-summary .team-overview-schedule{grid-column:1/-1}
@@ -1425,6 +1426,7 @@ main[data-view] #page-title{
 @media(max-width:420px){
  .team-summary-kpis{gap:var(--gap-control)}
  .team-summary-heat-axis,.team-summary .team-summary-heat-days>li{grid-template-columns:2.5rem minmax(0,1fr) 3.8rem;gap:var(--gap-label)}
- .team-summary-heat-axis>div{font-size:.65rem}
+ .team-summary-heat-axis>div{font-size:.65rem;min-width:0}
+ .team-summary-heat-axis>div>span:nth-child(even){display:none}
  .team-summary-heat-track{gap:0}
 }
