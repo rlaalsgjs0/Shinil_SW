@@ -144,7 +144,7 @@ def measure(browser, base, out):
                     capture("project-search")
                     page.keyboard.press("Escape")
                     expect(page.get_by_role("button",name="검색",exact=True)).to_be_focused()
-                    page.get_by_role("button", name=re.compile(r"^알림 · 미확인 \d+개$")).click()
+                    page.locator("button.notice-trigger[data-action=open-notices]").click()
                     expect(page.locator("#notice-results")).to_have_attribute("aria-busy","false")
                     expect(page.locator("#notice-results").get_by_text("검색 결과",exact=False)).to_be_visible()
                     capture("notice-history")
@@ -152,7 +152,7 @@ def measure(browser, base, out):
                     expect(page.locator("#notice-settings-form")).to_be_visible()
                     capture("notice-settings")
                     page.keyboard.press("Escape")
-                    expect(page.get_by_role("button", name=re.compile(r"^알림 · 미확인 \d+개$"))).to_be_focused()
+                    expect(page.locator("button.notice-trigger[data-action=open-notices]")).to_be_focused()
 
             observations[str(width)] = {"cases": cases, "page_errors": errors}
             print(width, len(cases), "states", flush=True)
