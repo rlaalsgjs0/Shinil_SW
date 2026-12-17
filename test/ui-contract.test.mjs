@@ -11,6 +11,7 @@ test('core UI contract tokens remain defined', () => {
     'surface-radius':'14px','control-radius':'8px','icon-size':'20px',
     'icon-inline-size':'18px','icon-stroke':'2px','icon-inline-stroke':'1.5px',
     'gap-form-group':'var(--space-4)','focus-width':'2px','focus-offset':'2px',
+    'leading-body':'1.5','leading-compact':'1.35','leading-tight':'1.2','leading-label':'1.4',
     'motion-control':'150ms','layer-navigation':'5','layer-modal':'10',
     'layer-tooltip':'30','layer-help':'40','layer-toast':'100'
   };
