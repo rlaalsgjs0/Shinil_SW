@@ -246,25 +246,30 @@ def verify_layout(browser, base, width):
                     "buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)"
                 ), (width, tab, "team section navigation")
             # The dashboard role tokens must also govern every peer workspace view.
-            assert page.locator("main[data-view]").evaluate("""main => {
+            mismatches = page.locator("main[data-view]").evaluate("""main => {
                 const css=el=>getComputedStyle(el), size=el=>parseFloat(css(el).fontSize),
                     visible=selector=>[...main.querySelectorAll(selector)].filter(el=>el.getClientRects().length),
-                    matches=(el,px,weight)=>size(el)===px && css(el).fontWeight===weight,
-                    headings=visible(".card h2:not(.availability-summary h2)"),
-                    buttons=visible("button:not(.calendar-event,.calendar-hour,.heat,.help-tip-trigger,.section-info-trigger,.task-title)"),
-                    inputs=visible("input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea"),
-                    metadata=visible(".tiny,.task-meta");
-                return size(main.querySelector("#page-title"))>=28 && size(main.querySelector("#page-title"))<=32 &&
-                    css(main.querySelector("#page-title")).fontWeight==="700" &&
-                    (tabIsDashboard(main) || headings.length>0) &&
-                    headings.every(el=>matches(el,17,"700")) &&
-                    buttons.every(el=>matches(el,14,"600")) &&
-                    inputs.every(el=>matches(el,16,"400")) &&
-                    metadata.every(el=>size(el)===13) &&
-                    visible(".task-title").every(el=>matches(el,15,"700")) &&
-                    visible(".calendar-event-title").every(el=>matches(el,13,"600"));
-                function tabIsDashboard(main){return main.dataset.view==="dashboard";}
-            }"""), (width, tab, "shared typography roles")
+                    errors=[],
+                    check=(selector,px,weight)=>{
+                        for(const el of visible(selector)){
+                            if(size(el)!==px || (weight && css(el).fontWeight!==weight))
+                                errors.push([selector,el.className,el.textContent.trim().slice(0,45),size(el),css(el).fontWeight]);
+                        }
+                    };
+                const title=main.querySelector("#page-title");
+                if(size(title)<28 || size(title)>32 || css(title).fontWeight!=="700") errors.push(["page title",size(title),css(title).fontWeight]);
+                const headings=".card h2:not(.availability-summary h2)";
+                if(main.dataset.view!=="dashboard" && !visible(headings).length) errors.push(["missing card headings"]);
+                check(headings,17,"700");
+                check("button:not(.calendar-event,.calendar-hour,.heat,.help-tip-trigger,.section-info-trigger,.task-title,.dashboard-item)",14,"600");
+                check(".dashboard-item",15,"600");
+                check("input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea",16,"400");
+                check(".tiny,.task-meta",13);
+                check(".task-title",15,"700");
+                check(".calendar-event-title",13,"600");
+                return errors;
+            }""")
+            assert not mismatches, (width, tab, "shared typography roles", mismatches)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
             if width <= 850:
                 buttons = page.locator(".bottom-nav button").evaluate_all(
