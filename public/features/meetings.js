@@ -236,6 +236,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
      </div>
      <details id="recommend-advanced" class="recommend-advanced" ${state.recommendAdvancedOpen?'open':''}>
       <summary>고급 조건</summary>
+      <div class="recommend-advanced-body">
       <div class="form-row">
        <label>검색 시작<input type="time" name="from" step="1800" value="${hm(prefs.from??540)}"></label>
        <label>검색 종료<input type="time" name="to" step="1800" value="${hm((prefs.to??1320)%1440)}"></label>
@@ -246,10 +247,11 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
        <legend>필수 참석자</legend>
        <div class="member-checks">${selected.map(id=>`<label><input type="checkbox" class="required-select" value="${id}" ${state.required.includes(id)?'checked':''}>${esc(member(id))}</label>`).join('')}</div>
       </fieldset>`:''}
-      <div class="row">
+      <div class="row recommend-options">
        <label class="check"><input type="checkbox" name="weekends" ${(prefs.weekends??true)?'checked':''}>주말 포함</label>
        <label class="check"><input type="checkbox" name="includeAvoid" ${prefs.includeAvoid?'checked':''}>기피 시간 포함</label>
        <label class="check"><input type="checkbox" name="overlap" ${prefs.overlap?'checked':''}>겹치는 후보도 보기</label>
+      </div>
       </div>
      </details>
      ${selected.length?'':'<p class="alert">추천할 팀원을 한 명 이상 선택하세요.</p>'}
