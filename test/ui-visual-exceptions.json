@@ -1,26 +1,5 @@
 [
   {
-    "selector": "input[type=color]",
-    "property": "width",
-    "value": "48px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": "input[type=color]",
-    "property": "height",
-    "value": "39px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": "textarea",
-    "property": "min-height",
-    "value": "85px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
     "selector": ".card",
     "property": "box-shadow",
     "value": "0 3px 12px transparent",
@@ -66,20 +45,6 @@
     "selector": "#toast",
     "property": "max-width",
     "value": "380px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".weekday-choice input",
-    "property": "width",
-    "value": "16px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".weekday-choice input",
-    "property": "height",
-    "value": "16px",
     "category": "dimension",
     "reason": "Review responsive layout and interactive target size."
   },
@@ -154,34 +119,6 @@
     "reason": "Candidate for semantic token reuse; verify theme behavior."
   },
   {
-    "selector": ".teamtime-mark",
-    "property": "width",
-    "value": "30px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".teamtime-mark",
-    "property": "height",
-    "value": "30px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".teamtime-mark::before",
-    "property": "width",
-    "value": "13px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".teamtime-mark::before",
-    "property": "height",
-    "value": "13px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
     "selector": ".teamtime-mark::before",
     "property": "border",
     "value": "1.5px solid currentColor",
@@ -194,20 +131,6 @@
     "value": "inset 0 0 0 2px var(--accent)",
     "category": "specialized",
     "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".project-avatar, .account-avatar",
-    "property": "width",
-    "value": "30px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".project-avatar, .account-avatar",
-    "property": "height",
-    "value": "30px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
   },
   {
     "selector": ".task",
@@ -250,20 +173,6 @@
     "value": "#b42318",
     "category": "appearance",
     "reason": "Candidate for semantic token reuse; verify theme behavior."
-  },
-  {
-    "selector": ".notice-count",
-    "property": "min-width",
-    "value": "19px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".notice-count",
-    "property": "line-height",
-    "value": "15px",
-    "category": "typography",
-    "reason": "Candidate for typography normalization; verify text clipping."
   },
   {
     "selector": ".dashboard-donut svg",
@@ -316,20 +225,6 @@
   },
   {
     "selector": ".heat-legend i",
-    "property": "width",
-    "value": "13px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".heat-legend i",
-    "property": "height",
-    "value": "13px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".heat-legend i",
     "property": "border",
     "value": "1px solid #0001",
     "category": "specialized",
@@ -346,13 +241,6 @@
     "selector": ".team-shared-calendar",
     "property": "min-height",
     "value": "320px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".task-status-chart progress",
-    "property": "height",
-    "value": "8px",
     "category": "specialized",
     "reason": "Review data or miniature geometry and theme contrast."
   },
@@ -460,13 +348,6 @@
     "value": "1",
     "category": "typography",
     "reason": "Candidate for typography normalization; verify text clipping."
-  },
-  {
-    "selector": ".task-progress progress",
-    "property": "height",
-    "value": "6px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
   },
   {
     "selector": ".theme-preview",
