@@ -4,7 +4,7 @@
 
 .tt-calendar{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));overflow-x:auto;gap:4px}.tt-calendar-day{min-height:100px;border:1px solid var(--tt-border);padding:8px;border-radius:var(--tt-radius)}.tt-calendar-day h3{font-size:12px;margin:0 0 8px}.tt-calendar-event{background:var(--tt-bg);border-inline-start:3px solid var(--tt-primary);padding:5px;margin-bottom:4px;overflow-wrap:anywhere}.tt-conflict{border-inline-start-color:#d97706}
 
-.tt-meeting-rows{display:grid;gap:var(--tt-space);margin:var(--tt-space) 0}.tt-meeting-rows fieldset{display:flex;flex-wrap:wrap;gap:12px;border:1px solid var(--tt-border);border-radius:var(--tt-radius)}.tt-ui form label{display:inline-flex;flex-direction:column;gap:var(--tt-gap-label);margin:var(--tt-gap-label)}.tt-ui form input{font:inherit;color:var(--tt-text);background:var(--tt-surface);border:var(--tt-border-width) solid var(--tt-border);border-radius:var(--tt-radius);padding:var(--tt-gap-control)}.tt-ui form input:not([type=checkbox],[type=radio],[type=hidden]){box-sizing:border-box;min-height:var(--tt-control-height);max-width:100%;font-size:var(--tt-type-input)}
+.tt-meeting-rows{display:grid;gap:var(--tt-space);margin:var(--tt-space) 0}.tt-meeting-rows fieldset{display:flex;flex-wrap:wrap;gap:12px;border:1px solid var(--tt-border);border-radius:var(--tt-radius)}.tt-ui form label{display:inline-flex;flex-direction:column;gap:var(--tt-gap-label);margin:var(--tt-gap-label)}.tt-ui form input{font:inherit;color:var(--tt-text);background:var(--tt-surface);border:var(--tt-border-width) solid var(--tt-field-border);border-radius:var(--tt-radius);padding:var(--tt-gap-control)}.tt-ui form input:not([type=checkbox],[type=radio],[type=hidden]){box-sizing:border-box;min-height:var(--tt-control-height);max-width:100%;font-size:var(--tt-type-input)}
 
 .tt-kanban{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:12px;overflow-x:auto}.tt-kanban article{margin-bottom:8px}.tt-kanban article button{margin:4px}
 
@@ -21,3 +21,5 @@
 .tt-meeting-member input{flex:none}
 .tt-heatmap-hint{display:none}
 @media(max-width:420px){.tt-heatmap-hint{display:block;color:var(--tt-muted)}}
+
+.tt-ui :is(input,select,textarea):focus-visible{outline:var(--tt-focus-width) solid var(--tt-primary);outline-offset:var(--tt-focus-offset)}
