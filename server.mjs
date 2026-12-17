@@ -1,3 +1,5 @@
+import {captureProgressHistory,handleProjectAnalysis} from './server/project-analysis.mjs';
+import {handleSearch} from './server/search.mjs';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
@@ -13,8 +15,8 @@ import { fail, json, readBody } from './server/http.mjs';
 import { one } from './server/storage.mjs';
 import { createDemoSessions } from './server/demo.mjs';
 
-const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings,handleActivity];
-const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','fonts/PretendardVariable.woff2','shared/availability.js','shared/fullcalendar-recurrence.js','shared/fullcalendar-gaps.js','shared/ui.js','view.js','features/access.js','features/schedule.js','features/meetings.js','features/tasks.js','features/dashboard/index.js','features/dashboard/layout.js','features/dashboard/charts.js','navigation.js','shared/meeting-recommendation.js','shared/date-fns-overlap.js','shared/cal-slot-engine.js','shared/cal-common-availability.js']);
+const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings,handleActivity,handleSearch,handleProjectAnalysis];
+const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','fonts/PretendardVariable.woff2','shared/availability.js','shared/fullcalendar-recurrence.js','shared/fullcalendar-gaps.js','shared/ui.js','shared/project-search.js','shared/notification-types.js','shared/project-analysis.js','features/project-analysis.js','features/meeting-collaboration.js','view.js','features/access.js','features/search.js','features/project-management.js','features/schedule.js','features/meetings.js','features/notices.js','features/tasks.js','features/dashboard/index.js','features/dashboard/layout.js','features/dashboard/charts.js','navigation.js','shared/meeting-recommendation.js','shared/date-fns-overlap.js','shared/cal-slot-engine.js','shared/cal-common-availability.js','shared/schedule-insights.js']);
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2'};
 
 const previewFiles=new Set(["ui/workspace.html","ui/settings.mjs","ui/access.mjs","ui/activity.mjs","ui/design.css","ui/shell.css","ui/workspace.mjs","ui/dashboard.mjs","ui/schedule.mjs","ui/meetings.mjs","ui/tasks.mjs","ui/dialog.mjs","ui/legacy-client.mjs","ui/project-data.mjs","ui/live-overview.mjs","dashboard/geometry.mjs","scheduling/ranges.mjs","scheduling/recommend.mjs","tasks/workflow.mjs"]);
@@ -88,6 +90,8 @@ export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_
   function runDueReminders(){
     try{generateDueReminders(db);}
     catch(error){console.error('마감 알림 생성에 실패했습니다.',error);}
+    try{captureProgressHistory(db);}
+    catch(error){console.error('진행률 기록에 실패했습니다.',error);}
   }
   server.on('listening',()=>{
     runDueReminders();

@@ -22,5 +22,6 @@ test('tasks API retains existing fields and exposes insights',async()=>{
  assert.equal(r.data.progress,0);
  assert.ok(Array.isArray(r.data.roles));
  assert.ok(r.data.board);
+ assert.ok(Array.isArray(r.data.checklists));
  }finally{await close();db.close();}
 });
