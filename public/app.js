@@ -1,3 +1,4 @@
+import {analysisView} from './features/project-analysis.js';
 import {notificationTypes} from './shared/notification-types.js';
 import {managementPanel} from './features/project-management.js';
 import {searchView,serverSearchResults} from './features/search.js';
@@ -66,14 +67,14 @@ function checkRecommendation(schedules){
  }
 }
 const backgroundResources={
- dashboard:['schedules','tasks','meetings','notifications','noticeSummary'],
+ dashboard:['schedules','tasks','meetings','notifications','noticeSummary','analytics'],
  mine:['schedules','notifications','noticeSummary'],
  team:['schedules','meetings','prefs','notifications','noticeSummary'],
  tasks:['tasks','notifications','noticeSummary'],
- progress:['tasks','notifications','noticeSummary'],
+ progress:['tasks','notifications','noticeSummary','analytics'],
  settings:['notifications','noticeSummary'],
 };
-const resourcePaths={tasks:'/tasks',meetings:'/meetings',notifications:'/notifications',noticeSummary:'/notifications/history?limit=1',prefs:'/preferences'};
+const resourcePaths={analytics:'/analytics',tasks:'/tasks',meetings:'/meetings',notifications:'/notifications',noticeSummary:'/notifications/history?limit=1',prefs:'/preferences'};
 
 function recordView(overrides={},replace=false){
  const hash=viewHash({...state,...overrides});
@@ -308,7 +309,7 @@ function progressPage(){
  const f=state.filter,tasks=state.tasks.tasks;
  const picked=f.members||[];
  const groups=tasks.filter(t=>tasks.some(x=>x.parent_id===t.id));
- return `<section class="card progress-filters"><h2>과제 필터</h2><div class="form-row"><label>제목 검색<input id="filter-search" placeholder="과제 제목 입력" value="${esc(f.search||'')}"></label><label>상태<select id="filter-status"><option value="">전체</option>${['unassigned','todo','doing','review','done','blocked'].map(x=>`<option value="${x}" ${f.status===x?'selected':''}>${label(x)}</option>`).join('')}</select></label><label>우선순위<select id="filter-priority"><option value="">전체</option>${['low','normal','high'].map(x=>`<option value="${x}" ${f.priority===x?'selected':''}>${priorityText[x]}</option>`).join('')}</select></label><label>마감<select id="filter-deadline"><option value="">전체</option><option value="soon" ${f.deadline==='soon'?'selected':''}>3일 이내</option><option value="late" ${f.deadline==='late'?'selected':''}>기한 초과</option></select></label><label>선행 작업<select id="filter-dependency"><option value="">전체</option><option value="ready" ${f.dependency==='ready'?'selected':''}>선행 조건 충족</option><option value="waiting" ${f.dependency==='waiting'?'selected':''}>선행 작업 대기</option><option value="complete" ${f.dependency==='complete'?'selected':''}>완료</option></select></label><label>상위 과제<select id="filter-group"><option value="">전체</option>${groups.map(t=>`<option value="${t.id}" ${f.group===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label></div><div class="row filter-actions"><button class="small ghost" data-action="filter-mine">내 과제</button><button class="small ghost" data-action="filter-all">전체 보기</button><label class="check"><input id="filter-unassigned" type="checkbox" ${f.unassigned?'checked':''}>미배정만</label></div><h3 class="filter-members-heading">담당 팀원 (여러 명 선택 가능)</h3><div class="member-checks">${activeMembers().map(m=>`<label><input class="progress-member" type="checkbox" value="${m.id}" ${picked.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div></section>${progressResults()}`;
+ return analysisView(state.analytics)+`<section class="card progress-filters"><h2>과제 필터</h2><div class="form-row"><label>제목 검색<input id="filter-search" placeholder="과제 제목 입력" value="${esc(f.search||'')}"></label><label>상태<select id="filter-status"><option value="">전체</option>${['unassigned','todo','doing','review','done','blocked'].map(x=>`<option value="${x}" ${f.status===x?'selected':''}>${label(x)}</option>`).join('')}</select></label><label>우선순위<select id="filter-priority"><option value="">전체</option>${['low','normal','high'].map(x=>`<option value="${x}" ${f.priority===x?'selected':''}>${priorityText[x]}</option>`).join('')}</select></label><label>마감<select id="filter-deadline"><option value="">전체</option><option value="soon" ${f.deadline==='soon'?'selected':''}>3일 이내</option><option value="late" ${f.deadline==='late'?'selected':''}>기한 초과</option></select></label><label>선행 작업<select id="filter-dependency"><option value="">전체</option><option value="ready" ${f.dependency==='ready'?'selected':''}>선행 조건 충족</option><option value="waiting" ${f.dependency==='waiting'?'selected':''}>선행 작업 대기</option><option value="complete" ${f.dependency==='complete'?'selected':''}>완료</option></select></label><label>상위 과제<select id="filter-group"><option value="">전체</option>${groups.map(t=>`<option value="${t.id}" ${f.group===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label></div><div class="row filter-actions"><button class="small ghost" data-action="filter-mine">내 과제</button><button class="small ghost" data-action="filter-all">전체 보기</button><label class="check"><input id="filter-unassigned" type="checkbox" ${f.unassigned?'checked':''}>미배정만</label></div><h3 class="filter-members-heading">담당 팀원 (여러 명 선택 가능)</h3><div class="member-checks">${activeMembers().map(m=>`<label><input class="progress-member" type="checkbox" value="${m.id}" ${picked.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div></section>${progressResults()}`;
 }
 function progressResults(){
  const f=state.filter,tasks=state.tasks.tasks,roles=state.tasks.roles,leaves=tasks.filter(t=>!tasks.some(x=>x.parent_id===t.id));
@@ -393,11 +394,8 @@ function queueProjectSearch({offset=0,immediate=false}={}){
  if(immediate)return run();
  searchTimer=setTimeout(run,250);
 }
-async function openSearchResult(index){
- const result=state.modal?.type==='search'&&state.modal.result?.results?.[index];
- if(!result)return;
- const project=pid(),target=result.targetId;
- if(['task','checklist','comment'].includes(result.type)){
+async function focusAnalysisTask(target){
+ const project=pid();
   await navigatePage({tab:'tasks',taskView:'all',modal:null});await load();
   if(pid()!==project)return;
   const t=state.tasks.tasks.find(x=>x.id===target);
@@ -406,6 +404,14 @@ async function openSearchResult(index){
   while(parent&&!seen.has(parent)){seen.add(parent);state.collapsed.delete(parent);parent=state.tasks.tasks.find(x=>x.id===parent)?.parent_id;}
   render();
   const card=document.getElementById('task-'+target);card?.focus();
+ return card;
+}
+async function openSearchResult(index){
+ const result=state.modal?.type==='search'&&state.modal.result?.results?.[index];
+ if(!result)return;
+ const project=pid(),target=result.targetId;
+ if(['task','checklist','comment'].includes(result.type)){
+  const card=await focusAnalysisTask(target);if(!card)return;
   const actionName=result.type==='comment'?'comments':result.type==='checklist'?'task-checklist':null;
   if(actionName){const button=card?.querySelector(`[data-action="${actionName}"]`);if(button){await taskFeature.click(actionName,button);document.getElementById(result.type+'-'+result.id)?.focus();}}
  }else if(['meeting','record'].includes(result.type)){
@@ -502,6 +508,8 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  if(a==='logout'&&DEMO_MODE){location.assign('/');return}
  if(a==='logout'){await api('/logout','POST',{});Object.assign(state,{me:null,project:null,createResult:null,joinRecoveryCode:null,modal:null,tab:'dashboard',taskView:'all',meetingView:'upcoming',showCompletedRoles:false,recommend:null,recommendNeedsRefresh:false,meetingDraft:null,recommendDraft:null,recommendAdvancedOpen:false,invite:null,selectionInitialized:false,selected:[],required:[],scheduleSelectionMode:false,selectedSchedules:{},scheduleDeleteRequest:null});render();return}
  if(a==='close-modal'){closeModal();return}
+ if(a==='open-project-analysis'){await navigatePage({tab:'progress',modal:null});document.getElementById('project-analysis')?.scrollIntoView({block:'start'});return}
+ if(a==='analysis-open-task'){await focusAnalysisTask(x.dataset.id);return}
  if(a==='dashboard-deadline'){const deadline=x.dataset.deadline;if(['soon','late'].includes(deadline))await navigatePage({tab:'progress',modal:null,filter:{deadline}});return}
  if(a==='filter-mine'){state.filter.members=[mine()];state.filter.unassigned=false;render();return}
  if(a==='filter-all'){state.filter={};render();$('#filter-search')?.focus();return}

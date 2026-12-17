@@ -22,7 +22,7 @@ function descendantsOf(taskId,childrenOf){
   return descendants;
 }
 
-function taskBundle(db,member){
+export function taskBundle(db,member){
   const tasks=all(db,'SELECT * FROM tasks WHERE project_id=? ORDER BY position,created_at',member.project_id);
   const roles=all(db,'SELECT r.* FROM roles r JOIN tasks t ON t.id=r.task_id WHERE t.project_id=?',member.project_id);
   const children=new Map();

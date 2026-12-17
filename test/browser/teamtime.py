@@ -406,6 +406,25 @@ def verify_legacy_notifications(browser, base):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
+def verify_legacy_project_analysis(browser, base):
+    with browser.new_context(viewport={"width":390,"height":900}) as context:
+        page=context.new_page()
+        created=create_project(page,base,"프로젝트 분석 회귀")
+        root=base+"/api/projects/"+created["projectId"]
+        member=page.request.get(base+"/api/me").json()
+        task=post(page,root+"/tasks",{"title":"지연 분석 과제","due_date":"2000-01-01"})
+        post(page,root+"/roles",{"task_id":task["id"],"member_id":member["id"],"estimate":2})
+        page.goto(base)
+        page.get_by_role("button",name="상세 분석 보기").click()
+        section=page.locator("#project-analysis")
+        expect(section.get_by_role("heading",name="프로젝트 분석",exact=True)).to_be_visible()
+        expect(section.get_by_text("지연 분석 과제",exact=True)).to_be_visible()
+        expect(section.get_by_text("미완료 1개 · 2시간",exact=True)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        section.get_by_role("button",name="과제 열기",exact=True).click()
+        expect(page.locator("#task-"+task["id"])).to_be_focused()
+
+
 def verify_legacy_schedule_insights(browser, base):
     with browser.new_context(viewport={"width": 390, "height": 900}, is_mobile=True, has_touch=True) as context:
         page = context.new_page()
@@ -478,6 +497,8 @@ def main():
                 verify_legacy_search(browser, base)
             with test_server() as base:
                 verify_legacy_notifications(browser, base)
+            with test_server() as base:
+                verify_legacy_project_analysis(browser, base)
             with test_server() as base:
                 verify_legacy_schedule_insights(browser, base)
             with test_server() as base:
