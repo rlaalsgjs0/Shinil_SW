@@ -1245,7 +1245,7 @@ main[data-view] #page-title{
 :is(main[data-view],.modal) :is(label,legend,summary,.calendar-range){
  font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
 }
-:is(main[data-view],.modal) button:not(.help-tip-trigger,.section-info-trigger,.calendar-event,.calendar-hour,.heat,.modal-close):not(.modal>header>button){
+:is(main[data-view],.modal) button:where(:not(.help-tip-trigger,.section-info-trigger,.calendar-event,.calendar-hour,.heat,[data-action="close-modal"])){
  font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
 }
 :is(main[data-view],.modal) :is(input:not([type=checkbox],[type=radio]),select,textarea){
