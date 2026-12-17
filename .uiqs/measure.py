@@ -14,8 +14,8 @@ PAGES = {
     "tasks": "팀 일정", "progress": "팀 일정", "settings": "설정",
 }
 EXTRA_STATES = {"loading", "entry", "copy", "meeting-dialog", "recommend-error", "roles", "empty",
-                "project-analysis", "project-search", "notice-history", "notice-settings", "meeting-collaboration"}
-ENHANCED_MODAL_STATES = {"project-search", "notice-history", "notice-settings", "meeting-collaboration"}
+                "project-analysis", "project-search", "notice-history", "notice-settings", "meeting-collaboration", "appearance-dialog", "appearance-dark"}
+ENHANCED_MODAL_STATES = {"project-search", "notice-history", "notice-settings", "meeting-collaboration", "appearance-dialog"}
 START = """
 import {createApp} from './server.mjs'; import {openDb} from './db.mjs';
 const app=createApp(openDb(':memory:'),{requireBetaCode:true,betaCode:'local-uiqs'});
@@ -41,7 +41,7 @@ GEOMETRY = """() => {
       .filter(el=>el.getClientRects().length&&!el.matches(':disabled')&&(!el.closest('details:not([open])')||el.matches('details:not([open]) > summary'))).map(box),
    dialogContained:document.querySelector(".modal")?document.querySelector(".modal").scrollWidth<=document.querySelector(".modal").clientWidth+1:null,
    dialogFocus:document.querySelector(".modal")?document.querySelector(".modal").contains(document.activeElement):null,
-   backgroundInert:document.querySelector(".modal")?[".app-shell",".bottom-nav",".version-switch"].every(sel=>document.querySelector(sel)?.inert):null,
+   backgroundInert:document.querySelector(".modal")?[".app-shell",".bottom-nav","#demo-banner"].every(sel=>document.querySelector(sel)?.inert)&&document.querySelector("#skip-to-content")?.hidden===true:null,
    panel:document.querySelector('main .card') ? box(document.querySelector('main .card')) : null };
 }"""
 
@@ -153,6 +153,23 @@ def measure(browser, base, out):
                     capture("notice-settings")
                     page.keyboard.press("Escape")
                     expect(page.locator("button.notice-trigger[data-action=open-notices]")).to_be_focused()
+                    expect(page.locator(".version-switch")).to_have_count(0)
+                    theme_trigger = page.get_by_role("button", name="테마 설정", exact=True)
+                    theme_trigger.click()
+                    expect(page.get_by_role("dialog", name="테마 설정")).to_be_visible()
+                    expect(page.locator(".theme-option")).to_have_count(4)
+                    capture("appearance-dialog")
+                    page.locator('[data-theme-id="dark"]').click()
+                    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+                    page.keyboard.press("Escape")
+                    expect(theme_trigger).to_be_focused()
+                    capture("appearance-dark")
+                    theme_trigger.click()
+                    page.locator('[data-theme-id="purple"]').click()
+                    expect(page.locator("html")).to_have_attribute("data-theme", "purple")
+                    page.keyboard.press("Escape")
+                    expect(theme_trigger).to_be_focused()
+
 
             observations[str(width)] = {"cases": cases, "page_errors": errors}
             print(width, len(cases), "states", flush=True)
