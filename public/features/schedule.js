@@ -1,7 +1,7 @@
 import {personalConflicts} from '../shared/schedule-insights.js';
 import {helpTip} from '../shared/ui.js';
 import { addDays, calendarWeek, minutes as min, slotState, weekday as day } from '../shared/availability.js';
-import { renderCalendar, SCHEDULE_COLORS, calendarTime } from '../calendar.js';
+import { renderCalendar, renderCalendarToolbar, SCHEDULE_COLORS, calendarTime } from '../calendar.js';
 import { $, esc, week, dateNow, hm, label, createRequestId } from '../view.js';
 
 export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,navigateCalendar,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted}){
@@ -131,8 +131,8 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   </details>`:''}${availabilityView(my)}<div class="schedule-layout" id="schedule-details">
   <div class="stack schedule-main"><section class="card calendar-panel"><div class="row between calendar-panel-header"><div class="help-heading"><h2 tabindex="-1" id="schedule-input-heading">내 시간표</h2>${info("00:00~24:00 전체를 1시간 눈금으로 보여 줍니다. 일정 막대를 누르면 수정할 수 있고, 빈 시간은 클릭하거나 같은 날에서 드래그해 등록할 수 있습니다. 빈 시간은 기간을 확인한 경우에만 초록색으로 표시합니다. 일정이 없고 확인하지 않은 시간은 미입력입니다.")}</div><div class="row"><button type="button" class="small ghost" data-action="toggle-schedule-selection" aria-pressed="${state.scheduleSelectionMode}" ${state.scheduleDeleting?'disabled':''}>${state.scheduleSelectionMode?'선택 취소':'선택'}</button><button class="small" data-action="add-schedule" ${state.scheduleSelectionMode?'disabled':''}><span aria-hidden="true">＋</span> 일정 추가</button></div></div>
   ${scheduleSelectionControls()}<div class="calendar-legend"><span><i class="available"></i>가능</span><span><i class="unavailable"></i>불가능·취침</span><span><i class="avoid"></i>기피</span><span><i class="unknown"></i>미입력</span></div>
-  <div class="calendar-desktop"><div class="row between calendar-controls"><div class="row"><strong class="calendar-range">${start.slice(0,7).replace("-","년 ")}월 · ${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</strong><button class="small ghost" data-action="schedule-navigate" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="schedule-today">오늘</button><button class="small ghost" data-action="schedule-navigate" data-offset="7" aria-label="다음 주">›</button></div><label>기준 날짜<input id="personal-week" type="date" value="${date}"></label></div>${renderCalendar({...calendarOptions,dates:Array.from({length:7},(_,i)=>addDays(start,i))})}</div>
-  <div class="calendar-mobile"><div class="row between calendar-controls"><button class="small ghost" data-action="schedule-navigate" data-offset="-1" aria-label="이전 날">이전</button><label>날짜<input id="mobile-day" type="date" value="${date}"></label><button class="small ghost" data-action="schedule-navigate" data-offset="1" aria-label="다음 날">다음</button><button type="button" class="small ghost" data-action="schedule-today">오늘</button></div>${renderCalendar({...calendarOptions,dates:[date],single:true})}</div></section>
+  <div class="calendar-desktop">${renderCalendarToolbar({date,start,dateId:'personal-week',navigateAction:'schedule-navigate',todayAction:'schedule-today'})}${renderCalendar({...calendarOptions,dates:Array.from({length:7},(_,i)=>addDays(start,i))})}</div>
+  <div class="calendar-mobile">${renderCalendarToolbar({date,single:true,dateId:'mobile-day',navigateAction:'schedule-navigate',todayAction:'schedule-today'})}${renderCalendar({...calendarOptions,dates:[date],single:true})}</div></section>
   ${conflictView(date)}
   <section class="card"><h2>등록한 일정</h2><div class="list">${scheduleList(my)}</div></section>
   <section class="card schedule-period-panel">

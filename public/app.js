@@ -120,6 +120,8 @@ async function navigatePage(changes,{record=true}={}){
  }else render({focusPage:true});
 }
 async function navigateCalendar(changes,{record=true}={}){
+ const activeControl=!changes.tab&&document.activeElement?.closest('.calendar-date-toolbar')?document.activeElement:null;
+ const restoreControl=()=>{if(activeControl?.id)document.getElementById(activeControl.id)?.focus({preventScroll:true})};
  const version=++loadVersion;
  const next={...state,...changes};
  pendingActions++;
@@ -134,10 +136,12 @@ async function navigateCalendar(changes,{record=true}={}){
   Object.assign(state,changes,{schedules},Object.fromEntries(resources.map((key,index)=>[key,values[index]])));
   if(state.recommend===next.recommend)checkRecommendation(schedules);
   if(record&&changes.tab)recordView();
+  const keepFocus=activeControl&&document.activeElement===activeControl;
   render({focusPage:Boolean(changes.tab)});
+  if(keepFocus)restoreControl();
   return true;
  }catch(error){
-  if(version===loadVersion){render();toast(error.message);}
+  if(version===loadVersion){const keepFocus=activeControl&&document.activeElement===activeControl;render();if(keepFocus)restoreControl();toast(error.message);}
   return false;
  }finally{pendingActions--}
 }
