@@ -51,6 +51,12 @@ test('권한, 순환 검증, 역할 완료와 선행 관계 삭제가 실제 업
   assert.equal(bundle.progress,0.5);
   assert.equal((await call('/tasks/dependencies','DELETE',edge,member)).status,403);
   assert.equal((await call('/tasks/dependencies','DELETE',edge)).status,200);
+  const group=(await call('/tasks','POST',{title:'상위 과제'})).data.id;
+  const child=(await call('/tasks','POST',{title:'하위 과제',parent_id:group})).data.id;
+  assert.equal((await call('/tasks/dependencies','POST',{task_id:child,predecessor_id:group})).status,409);
+  assert.equal((await call('/tasks/dependencies','POST',{task_id:child,predecessor_id:b})).status,200);
+  assert.equal((await call('/tasks/dependencies','POST',{task_id:b,predecessor_id:group})).status,409);
+  assert.equal((await call('/tasks/dependencies','DELETE',{task_id:child,predecessor_id:b})).status,200);
   bundle=(await call('/tasks')).data;
   assert.deepEqual(bundle.dependencies,[]);
   assert.deepEqual(bundle.tasks.find(t=>t.id===b).depends_on,[]);

@@ -3,10 +3,11 @@ export function mountSchedule(root,data,project,client){
  const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:project.timezone||'Asia/Seoul'});
  let anchor=today(),mode='week',member='';
  const el=(tag,t='',cls='')=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;return n;};
+ const feedback=el('p');feedback.setAttribute('role','status');
  let busy=false;const kinds={weekly:'반복',date:'날짜별',sleep:'수면',avoid:'회피'},states={available:'가능',unavailable:'불가능',avoid:'회피'};
  function management(){
- const panel=el('details');panel.id='personal-schedule-editor';panel.append(el('summary','내 일정 관리'));root.append(panel);const status=el('p');status.setAttribute('role','status');panel.append(status);
- async function mutate(fn){if(busy)return;busy=true;try{if(await fn()===false)return;data=await client.schedules(project.id);if(root.contains(panel)){panel.remove();render();root.querySelector('#personal-schedule-editor [role=status]').textContent='저장 완료';}}catch(e){status.textContent=e.message;}finally{busy=false;}}
+ const panel=el('details');panel.id='personal-schedule-editor';panel.append(el('summary','내 일정 관리'));root.append(panel);const status=feedback;
+ async function mutate(fn,message='저장 완료'){if(busy)return;busy=true;try{if(await fn()===false)return;data=await client.schedules(project.id);if(root.contains(panel)){panel.remove();render();feedback.textContent=typeof message==='function'?message():message;}}catch(e){status.textContent=e.message;}finally{busy=false;}}
  function field(parent,label,type,value){const l=el('label',label+' '),n=el('input');n.type=type;n.value=value??'';l.append(n);parent.append(l);return n;}
  function select(parent,label,options,value){const l=el('label',label+' '),n=el('select');for(const [v,t] of options){const o=el('option',t);o.value=v;n.append(o);}n.value=value;l.append(n);parent.append(l);return n;}
  function action(parent,label,fn){const n=el('button',label,'tt-button');n.type='button';n.onclick=fn;parent.append(n);}
@@ -14,7 +15,8 @@ export function mountSchedule(root,data,project,client){
  const syncPreserve=()=>{preserve.parentElement.hidden=kind.value!=='date';};
  kind.addEventListener('change',syncPreserve);syncPreserve();const requestId=crypto.randomUUID();
  action(d,'저장',()=>mutate(()=>{const minutes=v=>{if(!/^\d{2}:\d{2}$/.test(v))throw new Error('시간을 입력하세요.');const [h,m]=v.split(':').map(Number);return h*60+m;};const from=minutes(start.value),to=minutes(end.value)+(overnight.checked?1440:0);if(to<=from||to-from>1440)throw new Error('종료 시간은 시작 이후 24시간 이내여야 합니다.');if(s?.kind==='date'&&kind.value==='date'&&preserve.checked&&data.exceptions.some(e=>e.member_id===project.member.id&&e.date===date.value)&&!window.confirm('이 날짜 전체에 반복 일정을 다시 적용할까요? 날짜별 일정은 유지됩니다.'))return false;
- const body={kind:kind.value,status:state.value,date:date.value,day:Number(day.value),start_min:from,end_min:to,...(!s&&kind.value!=='date'?{days:days.flatMap((c,i)=>c.checked?[i]:[])}:{}),title:title.value,color:color.value,share_title:share.checked,preserve_weekly:preserve.checked,requestId};return s?client.updateSchedule(project.id,s.id,{...body,version:s.version}):client.createSchedule(project.id,body);}));
+ const body={kind:kind.value,status:state.value,date:date.value,day:Number(day.value),start_min:from,end_min:to,...(!s&&kind.value!=='date'?{days:days.flatMap((c,i)=>c.checked?[i]:[])}:{}),title:title.value,color:color.value,share_title:share.checked,preserve_weekly:preserve.checked,requestId};return s?client.updateSchedule(project.id,s.id,{...body,version:s.version}):client.createSchedule(project.id,body);
+ },()=>`일정 저장 완료 · ${kind.value==='date'?date.value:'매주'} ${start.value}–${end.value}${overnight.checked?' (다음 날 종료)':''}`));
  if(s)action(d,'삭제',()=>{if(window.confirm('이 일정을 삭제할까요?'))mutate(()=>client.deleteSchedule(project.id,s.id,{version:s.version}));});}
  editor(null);const selected=[];for(const s of data.schedules.filter(s=>s.member_id===project.member.id)){const c=field(panel,'일괄 삭제 선택: '+(s.title||kinds[s.kind]),'checkbox','');selected.push({c,s});editor(s);}action(panel,'선택 삭제',()=>{const items=selected.filter(x=>x.c.checked).map(({s})=>({id:s.id,version:s.version}));if(items.length&&window.confirm('선택 일정 '+items.length+'개를 삭제할까요?'))mutate(()=>client.bulkDeleteSchedules(project.id,{items,requestId:crypto.randomUUID()}));});
  const date=field(panel,'예외 날짜 / 복사 대상 월요일','date',anchor);action(panel,'반복 일정 예외 추가',()=>mutate(()=>client.exception(project.id,{date:date.value})));action(panel,'반복 일정 복원',()=>{if(window.confirm('해당 날짜의 개별 일정도 삭제됩니다. 복원할까요?'))mutate(()=>client.restoreDate(project.id,date.value));});action(panel,'이전 주 복사',()=>{if(window.confirm('대상 주의 날짜별 일정과 예외를 덮어쓸까요?'))mutate(()=>client.copyWeek(project.id,{targetStart:date.value}));});
@@ -31,7 +33,7 @@ export function mountSchedule(root,data,project,client){
  const select=el('select');select.setAttribute('aria-label','팀원 필터');for(const m of [{id:'',nickname:'전체 팀원'},...project.members]){const o=el('option',m.nickname);o.value=m.id;select.append(o);}select.value=member;select.onchange=()=>{member=select.value;render();};bar.append(select);
  const start=calendarWeek(mode==='month'?anchor.slice(0,7)+'-01':anchor,1).startDate,count=mode==='week'?7:42;
  root.append(el('h2',mode==='month'?anchor.slice(0,7):start+' – '+addDays(start,6)));
- root.append(el('p','기존 일정 규칙 적용','tt-muted'));if(managementPanel)root.append(managementPanel);else management();
+ root.append(feedback);if(managementPanel)root.append(managementPanel);else management();
  const grid=el('div','','tt-calendar');root.append(grid);
  for(let i=0;i<count;i++){const date=addDays(start,i),cell=el('section','','tt-calendar-day');cell.append(el('h3',date.slice(5)));grid.append(cell);
  const entries=[];for(const m of project.members.filter(m=>!member||m.id===member)){for(const s of scheduleSegments(data,m.id,date)){const from=Math.max(0,s.start),to=Math.min(1440,s.end);if(to<=from)continue;entries.push({from,text:hhmm(from)+'–'+hhmm(to)+' · '+m.nickname+' · '+(s.item.title||kinds[s.item.kind]||'일정')+' · '+(states[s.item.status]||s.item.status)});}}

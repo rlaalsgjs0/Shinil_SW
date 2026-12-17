@@ -2,7 +2,7 @@ import {taskInsights} from './task-insights.mjs';
 import {checklistRows,handleTaskManagement} from './task-management.mjs';
 import {taskBoard} from './task-board.mjs';
 import {taskReadiness} from './task-readiness.mjs';
-import {taskOrder,CycleException} from './task-graph.mjs';
+import {taskOrder} from './task-graph.mjs';
 import { all, one, run, id, now, audit, notify, tx, mutateOnce } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
@@ -78,10 +78,19 @@ export function handleTasks({db, res, method, suffix, projectId, m, b}){
     if(t.id===pre.id)fail(400,'자기 자신을 선행 과제로 지정할 수 없습니다.');
     tx(db,()=>{
       if(method==='POST'){
-        const tasks=all(db,'SELECT id FROM tasks WHERE project_id=?',projectId);
+        const tasks=all(db,'SELECT id,parent_id FROM tasks WHERE project_id=?',projectId);
         const edges=all(db,'SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id=d.task_id WHERE t.project_id=?',projectId);
-        try{taskOrder(tasks,[...edges,{task_id:t.id,predecessor_id:pre.id}]);}
-        catch(e){if(e instanceof CycleException)fail(409,'순환 의존성을 만들 수 없습니다.');throw e;}
+        const prerequisites=new Map(tasks.map(task=>[task.id,[]]));
+        for(const task of tasks)if(task.parent_id)prerequisites.get(task.parent_id).push(task.id);
+        for(const edge of edges)prerequisites.get(edge.task_id).push(edge.predecessor_id);
+        const pending=[pre.id],visited=new Set();
+        while(pending.length){
+          const next=pending.pop();
+          if(next===t.id)fail(409,'하위 과제와 선행 과제를 포함해 순환 의존성을 만들 수 없습니다.');
+          if(visited.has(next))continue;
+          visited.add(next);
+          pending.push(...prerequisites.get(next));
+        }
         run(db,'INSERT OR IGNORE INTO task_dependencies VALUES (?,?)',t.id,pre.id);
       }else run(db,'DELETE FROM task_dependencies WHERE task_id=? AND predecessor_id=?',t.id,pre.id);
       audit(db,projectId,m.id,'task',t.id,method==='POST'?'dependency_added':'dependency_removed',pre.id);

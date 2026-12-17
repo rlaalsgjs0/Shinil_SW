@@ -1,12 +1,14 @@
-import {addDays,calendarWeek,createSlotReader,hhmm,hasConfirmedPeriod} from '/shared/availability.js';
+import {addDays,calendarWeek,createSlotReader,hhmm,hasConfirmedPeriod,minutes} from '/shared/availability.js';
 export function mountMeetings(root,project,meetings,client){
  root.replaceChildren();const el=(tag,t='',className='')=>{const n=document.createElement(tag);n.textContent=t;n.className=className;return n;};const form=el('form');root.append(form);
  const field=(label,type,value,parent=form)=>{const l=el('label',label+' '),n=el('input');n.type=type;n.value=value;l.append(n);parent.append(l);return n;};
  const today=new Date().toLocaleDateString('en-CA',{timeZone:project.timezone||'Asia/Seoul'});
- const start=field('시작일','date',today),end=field('종료일','date',addDays(today,6)),duration=field('회의 길이(분)','number',60),from=field('검색 시작(분)','number',540),to=field('검색 종료(분)','number',1320),top=field('추천 개수','number',5);
- duration.min=30;duration.max=480;duration.step=30;from.step=30;to.step=30;top.min=1;top.max=20;
+ const start=field('시작일','date',today),end=field('종료일','date',addDays(today,6)),duration=field('회의 길이(분)','number',60),from=field('검색 시작','time','09:00'),to=field('검색 종료','time','22:00'),top=field('추천 개수','number',5);
+ duration.min=30;duration.max=480;duration.step=30;from.step=1800;to.step=1800;from.required=to.required=true;top.min=1;top.max=20;
  const mode=el('select');for(const [v,t] of [['all','전원 참석'],['max','최대 인원']]){const o=el('option',t);o.value=v;mode.append(o);}mode.setAttribute('aria-label','추천 방식');form.append(mode);
  const participants=el('div','','tt-meeting-members');form.append(participants);
+ const midnight=field('자정까지 검색','checkbox','');
+ midnight.addEventListener('change',()=>{to.disabled=midnight.checked;});
  const checks=[];for(const m of project.members){const group=el('fieldset');group.className='tt-meeting-member';group.append(el('legend',m.nickname));participants.append(group);const selected=field(m.nickname,'checkbox','',group),required=field(m.nickname+' 필수 참석','checkbox','',group);selected.checked=true;checks.push({id:m.id,selected,required});}
  const weekends=field('주말 포함','checkbox',''),avoid=field('회피 시간 포함','checkbox',''),overlap=field('중복 후보 포함','checkbox','');weekends.checked=true;
  let recommendationGeneration=0,confirming=false;
@@ -31,7 +33,7 @@ export function mountMeetings(root,project,meetings,client){
  let week=calendarWeek(today,1).startDate,heatGeneration=0,scheduleRequest;
  function scheduleSnapshot(refresh){
   if(refresh||!scheduleRequest){
-   const request=client.schedules(project.id).catch(error=>{
+   const request=client.schedules(project.id,{start_date:week,end_date:addDays(week,6)}).catch(error=>{
     if(scheduleRequest===request)scheduleRequest=null;
     throw error;
    });
@@ -52,7 +54,8 @@ export function mountMeetings(root,project,meetings,client){
    const isCurrent=()=>generation===heatGeneration&&root.contains(heat);
    if(!isCurrent())return;
    const ids=checks.filter(x=>x.selected.checked).map(x=>x.id);
-   const period=project.availability_request??{start_date:week,end_date:addDays(week,6)};
+   const requested=project.availability_request;
+   const period=requested?.end_date>=today?requested:{start_date:week,end_date:addDays(week,6)};
    const missing=project.members.filter(m=>!hasConfirmedPeriod(data.confirmations,m.id,period));
    const dates=Array.from({length:7},(_,day)=>addDays(week,day));
    const table=el('table');table.className='tt-heatmap';
@@ -90,7 +93,7 @@ export function mountMeetings(root,project,meetings,client){
    }
    const scroll=el('div');scroll.className='tt-heatmap-scroll';scroll.tabIndex=0;
    scroll.setAttribute('role','region');scroll.setAttribute('aria-label','주간 팀 가용 시간표');
-   scroll.append(table);heat.append(el('p','표를 가로로 이동해 나머지 날짜를 볼 수 있습니다.','tt-heatmap-hint'),scroll);
+   scroll.append(table);heat.append(el('p','가능 인원 / 전체 인원 · ?는 미입력 인원입니다.'),el('p','표를 가로로 이동해 나머지 날짜를 볼 수 있습니다.','tt-heatmap-hint'),scroll);
    return true;
   }catch(e){
    if(generation===heatGeneration)heat.append(el('p','시간표를 불러오지 못했습니다. '+e.message));
@@ -104,12 +107,23 @@ export function mountMeetings(root,project,meetings,client){
   }
  }
  form.addEventListener('input',()=>{syncRequired();invalidateRecommendation();});
- for(const c of checks)c.selected.addEventListener('change',()=>renderHeat());
+ let selectionFrame;
+ for(const c of checks)c.selected.addEventListener('change',()=>{
+  heatGeneration++;
+  cancelAnimationFrame(selectionFrame);
+  selectionFrame=requestAnimationFrame(()=>{if(root.contains(heat))renderHeat();});
+ });
  submit.disabled=true;
  client.preferences(project.id).then(p=>{
   if(!root.contains(form)||recommendationGeneration!==0)return;
-  for(const [input,key] of [[start,'startDate'],[end,'endDate'],[duration,'duration'],[from,'from'],[to,'to'],[top,'topN'],[mode,'mode']]){
+  for(const [input,key] of [[start,'startDate'],[end,'endDate'],[duration,'duration'],[top,'topN'],[mode,'mode']]){
    if(p[key]!=null&&(!['startDate','endDate'].includes(key)||p[key]>=today))input.value=p[key];
+  }
+  if(Number.isInteger(p.from))from.value=hhmm(p.from);
+  if(Number.isInteger(p.to)){
+   midnight.checked=p.to===1440;
+   to.value=midnight.checked?'00:00':hhmm(p.to);
+   to.disabled=midnight.checked;
   }
   for(const [input,key] of [[weekends,'weekends'],[avoid,'includeAvoid'],[overlap,'overlap']]){
    if(typeof p[key]==='boolean')input.checked=p[key];
@@ -130,7 +144,7 @@ export function mountMeetings(root,project,meetings,client){
   invalidateRecommendation('추천 중');
   const generation=recommendationGeneration;
   const opts={
-   startDate:start.value,endDate:end.value,duration:Number(duration.value),from:Number(from.value),to:Number(to.value),
+   startDate:start.value,endDate:end.value,duration:Number(duration.value),from:minutes(from.value),to:midnight.checked?1440:minutes(to.value),
    topN:Number(top.value),mode:mode.value,selected:checks.filter(x=>x.selected.checked).map(x=>x.id),
    required:checks.filter(x=>x.required.checked).map(x=>x.id),weekends:weekends.checked,
    includeAvoid:avoid.checked,overlap:overlap.checked,upcoming:true,
@@ -139,7 +153,8 @@ export function mountMeetings(root,project,meetings,client){
    const response=await client.recommend(project.id,opts);
    if(generation!==recommendationGeneration||!root.contains(form))return;
    void renderHeat(true);
-   status.textContent=response.items.length+'개 후보';
+   status.textContent=response.items.length?response.items.length+'개 후보 · 참석 인원이 많은 후보를 먼저 표시합니다.':
+    response.unknownMembers.length?'추천 후보가 없습니다. 미입력 팀원의 가용 시간을 확인하세요.':'조건에 맞는 추천 후보가 없습니다.';
    const names=new Map(project.members.map(member=>[member.id,member.nickname]));
    for(const item of response.items){
     const row=el('article');
@@ -147,6 +162,7 @@ export function mountMeetings(root,project,meetings,client){
      el('p',item.date+' '+item.start+'–'+item.end+' · '+item.attending.length+'/'+item.total+'명'),
      el('p','참석자: '+item.attending.map(id=>names.get(id)??id).join(', '))
     );
+    if(item.avoidCount)row.append(el('p','기피 시간 포함 · '+item.avoidCount+'명'));
     if(project.member.role==='owner'){
      const title=el('input');title.placeholder='회의 제목';title.setAttribute('aria-label','회의 제목');
      const agenda=el('textarea');agenda.placeholder='안건';agenda.setAttribute('aria-label','안건');

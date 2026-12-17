@@ -1,6 +1,7 @@
 export function mountTasks(root,data,client){
  const p=data.project,owner=p.member.role==='owner',names=new Map(p.members.map(m=>[m.id,m.nickname]));
  const el=(tag,t='')=>{const n=document.createElement(tag);n.textContent=t;return n;};
+ const today=new Date().toLocaleDateString('en-CA',{timeZone:p.timezone||'Asia/Seoul'});
  const states={todo:'할 일',doing:'진행 중',review:'검토',done:'완료',blocked:'차단'};
  function render(){root.replaceChildren();const status=el('p');status.setAttribute('role','status');root.append(status);
  let busy=false;async function mutate(fn){if(busy)return;busy=true;try{const result=await fn();const fresh=await client.tasks(p.id);data={...data,...fresh};if(root.isConnected&&root.contains(status)){render();root.firstChild.textContent=result?.warning||'저장 완료';}}catch(e){status.textContent=e.message;}finally{busy=false;}}
@@ -24,7 +25,20 @@ export function mountTasks(root,data,client){
   }
  }
  editor(root,null);const list=el('ul');root.append(list);const visited=new Set();
- function append(parent,t,depth){if(visited.has(t.id))return;visited.add(t.id);const item=el('li');parent.append(item);item.append(el('h3',t.title),el('p',(t.progress==null?'미산정':Math.round(t.progress*100)+'%')+' · '+(t.due_date||'마감 미정')),el('p',t.description||''));if(t.can_manage){editor(item,t);if(depth<3)editor(item,null,t.id);}
+ function append(parent,t,depth){if(visited.has(t.id))return;visited.add(t.id);const item=el('li');parent.append(item);item.append(el('h3',t.title),el('p',(t.progress==null?'미산정':Math.round(t.progress*100)+'%')+' · '+(t.due_date||'마감 미정')+(t.due_date&&t.due_date<today&&t.dependency_state!=='complete'?' · 기한 초과':'')),el('p',t.description||''));if(t.can_manage){editor(item,t);if(depth<3)editor(item,null,t.id);}
+ const predecessors=t.depends_on??[];
+ if(t.can_manage||predecessors.length){
+  const links=el('details');links.append(el('summary','선행 과제'));item.append(links);
+  for(const id of predecessors){
+   const row=el('div');row.append(el('span',data.tasks.find(task=>task.id===id)?.title??'과제'));links.append(row);
+   if(t.can_manage)button(row,'선행 연결 해제',()=>mutate(()=>client.removeDependency(p.id,{task_id:t.id,predecessor_id:id})));
+  }
+  const candidates=data.tasks.filter(task=>task.id!==t.id&&!predecessors.includes(task.id));
+  if(t.can_manage&&candidates.length){
+   const choice=select(links,'선행 과제 선택',[['','과제 선택'],...candidates.map(task=>[task.id,task.title])],'');
+   button(links,'선행 연결',()=>{if(choice.value)mutate(()=>client.addDependency(p.id,{task_id:t.id,predecessor_id:choice.value}));});
+  }
+ }
  const children=data.tasks.filter(x=>x.parent_id===t.id);if(t.can_delete)button(item,'과제 삭제',()=>{if(window.confirm('이 과제와 모든 하위 과제, 역할 및 댓글을 삭제할까요?'))mutate(()=>client.deleteTask(p.id,t.id,{version:t.version,confirm_descendants:true}));});if(t.can_manage){const peers=data.tasks.filter(x=>x.parent_id===t.parent_id),index=peers.findIndex(x=>x.id===t.id);for(const [label,pos] of [['위로',index-1],['아래로',index+1]])if(pos>=0&&pos<peers.length)button(item,label,()=>mutate(()=>client.reorderTask(p.id,{id:t.id,position:pos})));}
  for(const role of data.roles.filter(x=>x.task_id===t.id)){const row=el('div');item.append(row);row.append(el('p',(names.get(role.member_id)||'미지정')+' · '+role.description+' · '+(states[role.status]||role.status)));if(owner||role.member_id===p.member.id){if(owner)button(row,'역할 삭제',()=>{if(window.confirm('담당 역할을 삭제할까요?'))mutate(()=>client.deleteRole(p.id,role.id,{version:role.version}));});const state=select(row,'상태',Object.entries(states),role.status);const assignee=owner?select(row,'담당자',members,role.member_id):null;const desc=owner?field(row,'역할 설명',role.description):null;const estimate=owner?field(row,'역할 예상 시간',role.estimate,'number'):null;button(row,'역할 저장',()=>mutate(()=>client.updateRole(p.id,role.id,{version:role.version,status:state.value,...(owner?{member_id:assignee.value||null,description:desc.value,estimate:estimate.value}:{})})));}}
  if(owner&&!children.length){const role=el('details');role.append(el('summary','역할 배정'));item.append(role);const member=select(role,'담당자',members,''),desc=field(role,'역할 설명'),estimate=field(role,'역할 예상 시간','','number');const requestId=crypto.randomUUID();button(role,'배정',()=>mutate(()=>client.createRole(p.id,{task_id:t.id,member_id:member.value||null,description:desc.value,estimate:estimate.value,requestId})));}

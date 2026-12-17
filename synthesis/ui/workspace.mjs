@@ -13,7 +13,7 @@ import {mountSchedule} from './schedule.mjs';
 import {mountDashboard} from './dashboard.mjs';
 const pages={activity:['알림 및 활동','프로젝트 활동과 개인 알림'],settings:['설정','프로젝트 및 계정 관리'],dashboard:['대시보드','프로젝트 현황 및 위젯'],schedule:['일정','팀 일정 및 캘린더'],meetings:['회의','가능 시간 및 회의 추천'],tasks:['과제','업무 상태 및 의존 관계']};
 const root=document.querySelector('#page-body');
-let current=null,polling=false,dirty=false;
+let current=null,polling=false,dirty=false,loadFailed=false;
 async function loadPage(key){
  if(key==='dashboard'||key==='tasks')return loadProjectData(client);
  const me=await client.me();
@@ -28,6 +28,7 @@ async function render(){
  const request=++generation,key=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'dashboard';
  const [title]=pages[key];
  current=null;
+ loadFailed=false;
  dirty=false;
  document.querySelector('#workspace-update')?.remove();
  document.querySelector('#page-title').textContent=title;
@@ -54,6 +55,7 @@ async function render(){
  }catch{
   if(request===generation){
    current=null;
+   loadFailed=true;
    root.textContent='데이터를 불러오지 못했습니다. ';
    const retry=document.createElement('button');
    retry.type='button';retry.textContent='다시 불러오기';retry.onclick=render;
@@ -89,6 +91,12 @@ async function checkForUpdates(){
 }
 setInterval(checkForUpdates,15_000);
 window.addEventListener('hashchange',render);
+document.querySelector('.tt-nav').addEventListener('click',event=>{
+ const link=event.target.closest('a');
+ if(!loadFailed||!link||link.getAttribute('aria-current')!=='page')return;
+ event.preventDefault();
+ render();
+});
 document.querySelector('a[href="#content"]').addEventListener('click',event=>{
  event.preventDefault();
  const content=document.querySelector('#content');

@@ -417,6 +417,7 @@ def verify_workspace(browser, base, width):
         with page.expect_response(lambda res: res.request.method == "POST" and res.url.endswith("/schedules")) as created:
             editor.get_by_role("button", name="저장", exact=True).click()
         assert created.value.ok, created.value.text()
+        expect(page.get_by_role("status").filter(has_text="일정 저장 완료")).to_be_visible()
         me = page.request.get(base + "/api/me").json()
         records = page.request.get(base + "/api/projects/" + me["project_id"] + "/schedules").json()
         assert sorted(s["day"] for s in records["schedules"] if s["title"] == "반복 일정 검증") == [1, 3]
@@ -463,13 +464,25 @@ def verify_workspace_qa(browser, base):
         editor.get_by_label("종류").select_option("date")
         expect(editor.get_by_label("반복 일정 유지")).to_be_checked()
 
-        page.goto(url + "#meetings")
+        pending = []
+        ranged_schedules = api + "/schedules?*"
+        page.route(ranged_schedules, lambda route: pending.append(route))
+        with page.expect_request(lambda request: request.url.startswith(api + "/schedules?")):
+            page.goto(url + "#meetings")
         proposer = page.locator("#page-body form")
         expect(proposer.get_by_role("button", name="추천 찾기")).to_be_enabled()
+        proposer.get_by_role("checkbox", name="준", exact=True).evaluate(
+            "checkbox => { for(let i=0;i<5;i++)checkbox.click(); }"
+        )
+        assert len(pending) == 1
+        assert "start_date=" in pending[0].request.url and "end_date=" in pending[0].request.url
+        pending[0].continue_()
         expect(page.locator(".tt-heatmap")).to_be_visible()
+        page.unroute(ranged_schedules)
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         page.get_by_role("button", name="다음 주", exact=True).click()
-        for field, value in (("시작일", monday), ("종료일", monday), ("검색 시작(분)", "660"), ("검색 종료(분)", "720")):
+        proposer.get_by_role("checkbox", name="준", exact=True).check()
+        for field, value in (("시작일", monday), ("종료일", monday), ("검색 시작", "11:00"), ("검색 종료", "12:00")):
             proposer.get_by_label(field, exact=True).fill(value)
         proposer.get_by_role("checkbox", name="준", exact=True).uncheck()
         proposer.get_by_role("button", name="추천 찾기", exact=True).click()
@@ -479,7 +492,7 @@ def verify_workspace_qa(browser, base):
         expect(page.locator(".tt-heatmap")).to_be_visible()
         schedule_requests = []
         def track_schedules(request):
-            if request.method == "GET" and request.url == api + "/schedules":
+            if request.method == "GET" and request.url.startswith(api + "/schedules"):
                 schedule_requests.append(request.url)
         page.on("request", track_schedules)
         proposer.get_by_role("checkbox", name="민", exact=True).uncheck()
@@ -517,6 +530,48 @@ def verify_workspace_qa(browser, base):
         await_refresh.click()
         expect(name).to_have_value("다른 탭에서 수정")
     print("Chromium 320px: QA board reload, draft, meeting selection, heatmap, and project update passed.")
+
+
+def verify_workspace_remaining_qa(browser, base):
+    url = base + "/synthesis/ui/workspace.html"
+    with browser.new_context(permissions=["clipboard-read", "clipboard-write"]) as context:
+        page = context.new_page()
+        page.goto(url)
+        page.get_by_role("button", name="새 프로젝트 생성으로 이동").click()
+        expect(page.get_by_label("프로젝트 이름", exact=True)).to_be_focused()
+        page.get_by_label("프로젝트 이름", exact=True).fill("초대 링크 검증")
+        creation = page.locator("form").filter(has=page.get_by_role("heading", name="새 프로젝트 생성"))
+        creation.get_by_label("닉네임").fill("방장")
+        creation.get_by_label("팀 생성 코드").fill(BETA_CODE)
+        creation.get_by_role("button", name="프로젝트 생성", exact=True).click()
+        page.get_by_role("button", name="초대 링크 복사").click()
+        expect(page.get_by_role("status")).to_contain_text("복사했습니다.")
+        invite = page.evaluate("navigator.clipboard.readText()")
+        expect(page.get_by_label("초대 링크", exact=True)).to_have_value(invite)
+        assert invite.startswith(base + "/#invite=")
+        page.get_by_role("checkbox", name="코드를 안전하게 보관했습니다.").check()
+        page.get_by_role("button", name="작업 공간 열기").click()
+        expect(page.locator(".tt-widget").first).to_be_visible()
+        me = page.request.get(base + "/api/me").json()
+        root = base + "/api/projects/" + me["project_id"]
+
+        with browser.new_context() as guest_context:
+            guest = guest_context.new_page()
+            guest.goto(invite)
+            expect(guest.get_by_text("초대 링크 검증", exact=False).first).to_be_visible()
+
+        task = post(page, root + "/tasks", {"title": "알림 검증"})
+        post(page, root + "/roles", {"task_id": task["id"], "member_id": me["id"]})
+        page.goto(url + "#activity")
+        expect(page.get_by_text("새 담당 역할: 알림 검증")).to_be_visible()
+
+        page.route(root + "/schedules", lambda route: route.abort())
+        page.goto(url + "#schedule")
+        expect(page.get_by_role("button", name="다시 불러오기")).to_be_visible()
+        page.unroute(root + "/schedules")
+        page.get_by_role("link", name="일정", exact=True).click()
+        expect(page.get_by_text("내 일정 관리", exact=True)).to_be_visible()
+    print("Chromium: invitation clipboard, activity body, and same-tab recovery passed.")
 
 
 def verify_preview_direct_access(browser, base):
@@ -895,6 +950,8 @@ def main():
                     verify_workspace(browser, base, width)
             with test_server() as base:
                 verify_workspace_qa(browser, base)
+            with test_server() as base:
+                verify_workspace_remaining_qa(browser, base)
             # Isolate the layout fixture from the functional suite's demo-start quota.
             # The real rate limiter stays enabled for both disposable servers.
             with test_server() as base:
