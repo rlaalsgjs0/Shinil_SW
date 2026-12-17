@@ -249,7 +249,9 @@ function progressBar(value){return value===null?'<span class="muted">등록된 �
 function deadlines(){const today=dateNow();return state.tasks.tasks.filter(t=>t.due_date&&t.status!=='done'&&!state.tasks.tasks.some(x=>x.parent_id===t.id)).map(t=>({...t,days:Math.round((new Date(`${t.due_date}T12:00Z`)-new Date(`${today}T12:00Z`))/86400000)}))}
 
 function noticeButton(){const count=(state.notifications||[]).filter(n=>!n.read_at).length;return `<button type="button" class="notice-trigger ghost" data-action="open-notices" aria-label="알림 · 미확인 ${count}개" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${count?`<span class="notice-count">${count>99?'99+':count}</span>`:''}</button>`}
-function noticeList(){const notices=state.notifications||[];return `${notices.some(n=>!n.read_at)?'<button type="button" class="small ghost" data-action="read-all-notices">모두 읽음</button>':''}<div class="notice-list">${notices.length?notices.map(n=>`<div class="list-item row between"><div>${n.read_at?'':'<span class="pill">미확인</span> '}${esc(n.body)} <small class="muted">${fmt(n.created_at)}</small></div>${n.read_at?'':`<button class="small ghost" data-action="read-notice" data-id="${n.id}">읽음</button>`}</div>`).join(''):'새 알림이 없습니다.'}</div>`}
+function noticeList(){const all=state.notifications||[],filter=state.modal?.filter||'all',query=state.modal?.query||'';const notices=all.filter(n=>(filter==='all'||(filter==='unread'?!n.read_at:!!n.read_at))&&String(n.body||'').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));return `<div class="row">${[['all','전체'],['unread','미확인'],['read','읽음']].map(([key,label])=>`<button type="button" class="small ghost" data-action="notice-filter" data-filter="${key}" aria-pressed="${filter===key}">${label} (${all.filter(n=>key==='all'||(key==='unread'?!n.read_at:!!n.read_at)).length})</button>`).join('')}</div><label>알림 검색<input type="search" id="notice-search" value="${esc(query)}"></label><div id="notice-results" aria-live="polite">${noticeResults(notices)}</div>`;}
+function noticeResults(notices){return `${notices.some(n=>!n.read_at)?'<button type="button" class="small ghost" data-action="read-visible-notices">표시된 알림 모두 읽음</button>':''}<div class="notice-list">${notices.length?notices.map(n=>`<div class="list-item row between"><div>${n.read_at?'':'<span class="pill">미확인</span> '}${esc(n.body)} <small class="muted">${fmt(n.created_at)}</small></div>${n.read_at?'':`<button class="small ghost" data-action="read-notice" data-id="${esc(n.id)}">읽음</button>`}</div>`).join(''):'조건에 맞는 알림이 없습니다.'}</div>`;}
+function visibleNotices(){const filter=state.modal?.filter||'all',query=(state.modal?.query||'').trim().toLowerCase();return (state.notifications||[]).filter(n=>(filter==='all'||(filter==='unread'?!n.read_at:!!n.read_at))&&String(n.body||'').toLowerCase().includes(query)).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));}
 function dashboardView(){return dashboardFeature.view()}
 function accountSettingsView(){
  const candidates=activeMembers().filter(member=>member.id!==mine());
@@ -378,6 +380,7 @@ document.addEventListener('change',async e=>{const x=e.target;rememberEdit(e);if
 document.addEventListener('input',e=>{
  rememberEdit(e);
  if(e.target.id==='project-search'&&state.modal?.type==='search'){state.modal.query=e.target.value;const results=$('#project-search-results');if(results)results.innerHTML=searchResults(state,e.target.value);return;}
+ if(e.target.id==='notice-search'&&state.modal?.type==='notices'){state.modal.query=e.target.value;const results=$('#notice-results');if(results)results.innerHTML=noticeResults(visibleNotices());return;}
  if(e.target.id==='filter-search'){
   state.filter.search=e.target.value;
   const results=$('.progress-results');
@@ -399,6 +402,8 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  if(a==='filter-all'){state.filter={};render();$('#filter-search')?.focus();return}
  if(a==='open-search'){openModal({type:'search',title:'프로젝트 통합 검색',query:''},x);$('#project-search')?.focus();return}
  if(a==='open-notices'){openModal({type:'notices',title:'알림'},x);return}
+ if(a==='notice-filter'&&state.modal?.type==='notices'){if(['all','unread','read'].includes(x.dataset.filter)){state.modal.filter=x.dataset.filter;render();}return}
+ if(a==='read-visible-notices'&&state.modal?.type==='notices'){for(const n of visibleNotices().filter(n=>!n.read_at))await action(()=>api(`/projects/${pid()}/notifications/${n.id}/read`,'POST',{}));await refresh();return}
  if(a==='read-all-notices'){for(const n of state.notifications.filter(n=>!n.read_at))await action(()=>api(`/projects/${pid()}/notifications/${n.id}/read`,'POST',{}));await refresh();return}
  if(a==='read-notice'){await action(()=>api(`/projects/${pid()}/notifications/${x.dataset.id}/read`,'POST',{}));await refresh();return}
  if(a==='rotate-recovery'){
