@@ -29,3 +29,16 @@ test('overlay layers preserve their established ordering', () => {
   assert.ok(layers.every((v,i)=>Number.isFinite(v)&&(i===0||v>layers[i-1])));
   for (const n of names) assert.ok(css.includes('z-index:var(--layer-'+n+')') || css.includes('z-index: var(--layer-'+n+')'));
 });
+
+test('new literal spacing declarations do not exceed legacy baseline', () => {
+  const baseline = JSON.parse(readFileSync(new URL('./ui-spacing-baseline.json', import.meta.url), 'utf8'));
+  const counts = new Map();
+  const declarations = /(?:^|[;{])\s*(gap|row-gap|column-gap|margin(?:-[\w-]+)?|padding(?:-[\w-]+)?)\s*:\s*([^;{}]+)/g;
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(declarations)) {
+    if (!/(?:^|\s)(?:[1-9]\d*)px\b/.test(m[2])) continue;
+    const key = m[1]+':'+m[2].trim().replace(/\s+/g,' ');
+    counts.set(key,(counts.get(key)||0)+1);
+  }
+  const violations = [...counts].filter(([key,count]) => count > (baseline[key] || 0));
+  assert.deepEqual(violations, [], 'Use semantic spacing tokens; document reviewed exceptions before changing the baseline.');
+});
