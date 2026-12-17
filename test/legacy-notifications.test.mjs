@@ -77,6 +77,7 @@ test('모든 구버전 정적 JS import는 일반 및 데모 경로에서 제공
    }
    await visit('/app.js');
    assert.ok(seen.has('/shared/notification-types.js'));
+   assert.ok(seen.has('/features/team-overview.js'));
   }
  }finally{await app.close();db.close();}
 });

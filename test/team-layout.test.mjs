@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {createMeetingFeature} from '../public/features/meetings.js';
 import {helpTip,pageActions} from '../public/shared/ui.js';
 
-const members=[{id:'a',nickname:'A'},{id:'b',nickname:'B'}];
+const members=[{id:'a',nickname:'A',active:true},{id:'b',nickname:'B',active:true}];
 function renderTeam(selected,taskBundle={board:{todo:[],doing:[],review:[],done:[],unassigned:[],blocked:[]},progress:null},view='teamView'){
  const previous=globalThis.document;
  globalThis.document={addEventListener(){}};
  try{
-  const state={heatDate:'2026-12-18',selected,required:[],schedules:{schedules:[],exceptions:[],confirmations:[],meetings:[]},meetings:[],tasks:taskBundle,me:{role:'member'},prefs:{},tab:'team'};
+  const state={project:{members},heatDate:'2026-12-18',selected,required:[],schedules:{schedules:[],exceptions:[],confirmations:[],meetings:[]},meetings:[],tasks:{tasks:[],roles:[],...taskBundle},me:{role:'member'},prefs:{},tab:'team'};
   return createMeetingFeature(state,{activeMembers:()=>members,member:id=>members.find(m=>m.id===id)?.nickname,availabilityPeriod:()=>({start_date:'2026-12-18',end_date:'2026-12-22'}),requestedPeriod:()=>null})[view]();
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 }
@@ -24,11 +24,12 @@ test('team timetable contains common availability and one attendee picker before
 
 test('team overview counts leaf tasks by workflow status and shows the measured progress',()=>{
  const html=renderTeam(['a','b'],{
-  board:{todo:['a'],doing:['b'],review:['c'],done:['d'],unassigned:['e'],blocked:['f']},progress:0.375,
+  tasks:['todo','doing','review','done','unassigned','blocked'].map((status,i)=>({id:String(i),title:status,status,parent_id:'parent'})).concat({id:'parent',title:'상위 과제',status:'doing'}),progress:0.375,
  },'teamOverview');
  assert.match(html,/전체 6개/);
  assert.doesNotMatch(html,/id="team-timetable"|id="recommend-form"/);
- assert.match(html,/<dt>진행·검토<\/dt><dd class="pill doing">2<\/dd>/);
+ assert.match(html,/<progress class="chart-doing" max="6" value="1"/);
+ assert.match(html,/<progress class="chart-review" max="6" value="1"/);
  assert.match(html,/<progress value="38" max="100" aria-label="전체 과제 진행률">/);
 });
 
