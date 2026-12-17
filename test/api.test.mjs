@@ -35,7 +35,11 @@ test('두 세션의 협업, 권한, 충돌, 회의 재검사',async()=>{
   assert.equal((await request(`/projects/${p}/schedules/${s.data.id}`,'PATCH',{...sched,version:1,title:'변경'},activeMember)).status,200);
   assert.equal((await request(`/projects/${p}/schedules/${s.data.id}`,'PATCH',{...sched,version:1,title:'구버전'},activeMember)).status,409);
   const task=await request(`/projects/${p}/tasks`,'POST',{title:'조사',target_date:'2026-10-15',due_date:'2026-10-14'},activeMember);assert.equal(task.status,400);
-  const good=await request(`/projects/${p}/tasks`,'POST',{title:'조사',target_date:'2026-10-14',due_date:'2026-10-15',requestId:'task-a'},activeMember);assert.equal(good.status,201);assert.equal((await request(`/projects/${p}/tasks`,'POST',{title:'조사',requestId:'task-a'},activeMember)).data.id,good.data.id);
+  const taskDraft={title:'조사',target_date:'2026-10-14',due_date:'2026-10-15',requestId:'task-a'};
+  const good=await request(`/projects/${p}/tasks`,'POST',taskDraft,activeMember);
+  assert.equal(good.status,201);
+  assert.equal((await request(`/projects/${p}/tasks`,'POST',taskDraft,activeMember)).data.id,good.data.id);
+  assert.equal((await request(`/projects/${p}/tasks`,'POST',{...taskDraft,title:'바꾼 제목'},activeMember)).status,409);
   assert.equal((await request(`/projects/${p}/tasks`,'POST',{title:'대표 지정 시도',lead_id:ownerId},activeMember)).status,403);
   const ownerTask=await request(`/projects/${p}/tasks`,'POST',{title:'방장 과제'},owner);assert.equal(ownerTask.status,201);
   assert.equal((await request(`/projects/${p}/tasks`,'POST',{title:'무단 하위',parent_id:ownerTask.data.id},activeMember)).status,403);

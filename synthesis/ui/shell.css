@@ -11,3 +11,13 @@
 .tt-dialog{width:min(560px,calc(100% - 32px));max-height:85vh;box-sizing:border-box;border:1px solid var(--tt-border);border-radius:var(--tt-radius);background:var(--tt-surface);color:var(--tt-text);padding:24px}.tt-dialog::backdrop{background:rgb(0 0 0 / 45%)}.tt-dialog-body{margin-block:16px;overflow-wrap:anywhere}
 
 .tt-version-switch{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tt-version-switch a{padding:5px 9px;border-radius:6px}.tt-version-switch a[aria-current="page"]{font-weight:700;border:1px solid currentColor;text-decoration:none}
+
+.tt-topbar a,.tt-skip{color:var(--tt-primary)}
+.tt-heatmap-scroll{max-inline-size:100%;overflow-x:auto}
+.tt-heatmap-scroll:focus-visible{outline:2px solid var(--tt-primary);outline-offset:2px}
+.tt-meeting-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:8px;margin-block:12px}
+.tt-meeting-member{min-inline-size:0;margin:0;border:1px solid var(--tt-border);border-radius:var(--tt-radius);overflow-wrap:anywhere}
+.tt-ui form .tt-meeting-member label{flex-direction:row;align-items:center}
+.tt-meeting-member input{flex:none}
+.tt-heatmap-hint{display:none}
+@media(max-width:420px){.tt-heatmap-hint{display:block;color:var(--tt-muted)}}

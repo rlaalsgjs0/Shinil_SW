@@ -1,10 +1,11 @@
 import {intersect,availableRanges} from './cal-common-availability.js';
 import {buildSlotsWithDateRanges} from './cal-slot-engine.js';
 import {areIntervalsOverlapping} from './date-fns-overlap.js';
-import { addDays, weekday, hhmm, slotState } from './availability.js';
+import { addDays, weekday, hhmm, createSlotReader } from './availability.js';
 
 export function windowState(data,memberId,date,from,duration,includeAvoid=false) {
-  return windowStatus(n=>slotState(data,memberId,date,n,n+30),from,duration,includeAvoid);
+  const read=createSlotReader(data,memberId,date);
+  return windowStatus(n=>read(n,n+30),from,duration,includeAvoid);
 }
 
 function windowStatus(readSlot,from,duration,includeAvoid) {
@@ -19,7 +20,14 @@ function windowStatus(readSlot,from,duration,includeAvoid) {
   if(unknown)return {status:'unknown'};
   return {status:'available',avoided};
 }
-export function recommend(data, selected, opts) {
+export function recommend(data,selected,opts){
+  const steps=recommendSteps(data,selected,opts);
+  let step=steps.next();
+  while(!step.done)step=steps.next();
+  return step.value;
+}
+
+export function* recommendSteps(data, selected, opts) {
   const {startDate,endDate,duration=60,from=540,to=1320,topN=5,weekends=false,includeAvoid=false,mode='all',required=[],overlap=false,notBefore=''}=opts;
   if(!selected.length) return [];
   const result=[];
@@ -27,9 +35,9 @@ export function recommend(data, selected, opts) {
   for(let date=startDate;date<=endDate;date=addDays(date,1)){
     const day=weekday(date); if(!weekends&&(day===0||day===6)) continue;
     const members=selected.map(id=>{
-      const slots=new Map();
+      const slots=new Map(),read=createSlotReader(data,id,date);
       return {id,readSlot(n){
-        if(!slots.has(n))slots.set(n,slotState(data,id,date,n,n+30));
+        if(!slots.has(n))slots.set(n,read(n,n+30));
         return slots.get(n);
       }};
     });
@@ -43,6 +51,7 @@ export function recommend(data, selected, opts) {
       if(!attending.length||required.some(id=>!attending.includes(id))||(mode==='all'&&attending.length!==selected.length)) continue;
       result.push({date,start:hhmm(n),end:hhmm(n+duration),startMin:n,endMin:n+duration,attending,unavailable:states.filter(s=>s.status==='unavailable').map(s=>s.id),unknown:states.filter(s=>s.status==='unknown').map(s=>s.id),avoidCount:states.filter(s=>s.avoided).length,total:selected.length});
     }
+    yield;
   }
   result.sort((a,b)=>b.attending.length-a.attending.length||a.avoidCount-b.avoidCount||a.date.localeCompare(b.date)||a.startMin-b.startMin);
   const picked=[];

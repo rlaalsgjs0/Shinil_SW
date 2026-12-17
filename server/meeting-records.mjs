@@ -2,6 +2,7 @@ import {collaborationView} from './meeting-collaboration.mjs';
 import {all,one,run,id,now,audit,tx,mutateOnce} from './storage.mjs';
 import {fail,required,dateOK,json} from './http.mjs';
 import {taskStatus} from './task-progress.mjs';
+import {taskReadiness} from './task-readiness.mjs';
 
 function textField(value,label,limit){
  if(typeof value!=='string'||value.length>limit)fail(400,`${label}은(는) ${limit}자 이내로 입력하세요.`);
@@ -24,8 +25,10 @@ export function handleMeetingRecords({db,res,method,suffix,projectId,m,b}){
   const linked=new Set(all(db,'SELECT task_id FROM meeting_followups WHERE meeting_id=?',meetingId).map(row=>row.task_id));
   const roles=all(db,'SELECT r.task_id,r.member_id,r.status FROM roles r JOIN tasks t ON t.id=r.task_id WHERE t.project_id=?',projectId);
   const parents=new Set(tasks.map(t=>t.parent_id));
+  const edges=all(db,'SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id=d.task_id WHERE t.project_id=?',projectId);
+  const readiness=taskReadiness(tasks,roles,edges);
   return json(res,200,{notes,can_edit:canEdit,collaboration:collaborationView(db,meeting,m),
-   followups:tasks.filter(t=>linked.has(t.id)).map(t=>({id:t.id,title:t.title,due_date:t.due_date,status:parents.has(t.id)?null:taskStatus(roles.filter(r=>r.task_id===t.id))})),
+   followups:tasks.filter(t=>linked.has(t.id)).map(t=>({id:t.id,title:t.title,due_date:t.due_date,status:parents.has(t.id)?null:taskStatus(roles.filter(r=>r.task_id===t.id),readiness.get(t.id))})),
    available_tasks:canEdit?tasks.filter(t=>!linked.has(t.id)).map(({id,title})=>({id,title})):[]});
  }
  if(!canEdit)fail(403,'방장 또는 해당 회의 참석자만 회의 결과를 수정할 수 있습니다. 취소된 회의는 읽기 전용입니다.');

@@ -388,13 +388,18 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    const body={...data,estimate:data.estimate===''?null:Number(data.estimate),member_id:data.member_id||null};
    const path=`/projects/${pid()}/roles`;
    if(id)await action(()=>api(`${path}/${id}`,'PATCH',{...body,version:Number(version)}));
-   else await action(()=>api(path,'POST',{...body,task_id:task}));
+   else {
+    form.dataset.requestId ||= createRequestId();
+    await action(()=>api(path,'POST',{...body,task_id:task,requestId:form.dataset.requestId}));
+   }
    state.modal=state.modal?.returnToTask||null;
    await refresh();
    return true;
   }
   if(form.id==='comment-form'){
-   await action(()=>api(`/projects/${pid()}/comments`,'POST',{task_id:id,body:data.body}));
+   form.dataset.requestId ||= createRequestId();
+   await action(()=>api(`/projects/${pid()}/comments`,'POST',{task_id:id,body:data.body,requestId:form.dataset.requestId}));
+   delete form.dataset.requestId;
    form.reset();
    await loadComments(id);
    return true;

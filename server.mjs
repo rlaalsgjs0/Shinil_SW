@@ -78,7 +78,10 @@ export function createApp(db=openDb(),{trustedProxyIp=process.env.TRUSTED_PROXY_
       const p=one(requestDb,'SELECT * FROM projects WHERE id=?',projectId);
       if(!p)fail(404,'프로젝트를 찾을 수 없습니다.');
       const context={db:requestDb,res,method,projectId,suffix,m,p,b,query:url.searchParams};
-      for(const handler of projectHandlers)if(handler(context))return;
+      for(const handler of projectHandlers){
+        const handled=handler(context);
+        if(handled instanceof Promise?await handled:handled)return;
+      }
       fail(404,'요청을 찾을 수 없습니다.');
     }catch(error){
       const status=error.status||500;

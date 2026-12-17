@@ -25,7 +25,14 @@ test('권한, 순환 검증, 역할 완료와 선행 관계 삭제가 실제 업
   const a=(await call('/tasks','POST',{title:'자료 조사'})).data.id;
   const b=(await call('/tasks','POST',{title:'자료 정리'})).data.id;
   const r=(await call('/roles','POST',{task_id:a,member_id:memberId,description:'조사'})).data.id;
-  await call('/roles','POST',{task_id:b,member_id:memberId,description:'정리'});
+  const successor=(await call('/roles','POST',{task_id:b,member_id:memberId,description:'정리'})).data.id;
+  const unassigned=(await call('/roles','POST',{task_id:a,description:'검토'})).data.id;
+  assert.equal((await call('/roles/'+unassigned,'PATCH',{version:1,status:'done'})).status,409);
+  db.prepare("UPDATE roles SET status='done' WHERE id=?").run(unassigned);
+  const oldBundle=(await call('/tasks')).data;
+  assert.equal(oldBundle.tasks.find(t=>t.id===a).progress,0);
+  assert.ok(oldBundle.board.unassigned.includes(a));
+  assert.equal((await call('/roles/'+unassigned,'DELETE',{version:1})).status,200);
   const edge={task_id:b,predecessor_id:a};
   assert.equal((await call('/tasks/dependencies','POST',edge,member)).status,403);
   assert.equal((await call('/tasks/dependencies','POST',edge)).status,200);
@@ -35,6 +42,7 @@ test('권한, 순환 검증, 역할 완료와 선행 관계 삭제가 실제 업
   assert.deepEqual(bundle.board.todo,[a]);
   assert.deepEqual(bundle.board.blocked,[b]);
   assert.deepEqual(bundle.tasks.find(t=>t.id===b).blocked_by,[a]);
+  assert.equal((await call('/roles/'+successor,'PATCH',{version:1,status:'done'},member)).status,409);
   assert.equal((await call('/roles/'+r,'PATCH',{version:1,status:'done'},member)).status,200);
   bundle=(await call('/tasks')).data;
   assert.deepEqual(bundle.board.done,[a]);
@@ -43,6 +51,12 @@ test('권한, 순환 검증, 역할 완료와 선행 관계 삭제가 실제 업
   assert.equal(bundle.progress,0.5);
   assert.equal((await call('/tasks/dependencies','DELETE',edge,member)).status,403);
   assert.equal((await call('/tasks/dependencies','DELETE',edge)).status,200);
+  const group=(await call('/tasks','POST',{title:'상위 과제'})).data.id;
+  const child=(await call('/tasks','POST',{title:'하위 과제',parent_id:group})).data.id;
+  assert.equal((await call('/tasks/dependencies','POST',{task_id:child,predecessor_id:group})).status,409);
+  assert.equal((await call('/tasks/dependencies','POST',{task_id:child,predecessor_id:b})).status,200);
+  assert.equal((await call('/tasks/dependencies','POST',{task_id:b,predecessor_id:group})).status,409);
+  assert.equal((await call('/tasks/dependencies','DELETE',{task_id:child,predecessor_id:b})).status,200);
   bundle=(await call('/tasks')).data;
   assert.deepEqual(bundle.dependencies,[]);
   assert.deepEqual(bundle.tasks.find(t=>t.id===b).depends_on,[]);

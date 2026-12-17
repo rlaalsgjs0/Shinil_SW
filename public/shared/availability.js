@@ -53,17 +53,26 @@ function covers(intervals,from,to){
   return uncoveredMinutes(intervals,from,to).length===0;
 }
 
-export function slotState(data,memberId,date,from,to) {
-  const segments=scheduleSegments(data,memberId,date).filter(segment=>intersects(segment.start,segment.end,from,to));
-  const start=`${date}T${hhmm(from)}:00`;
-  const end=to===1440?`${addDays(date,1)}T00:00:00`:`${date}T${hhmm(to)}:00`;
-  const busyMeeting=data.meetings.some(meeting=>confirmedMeetingFor(meeting,memberId)&&meeting.start_at<end&&meeting.end_at>start);
-  if(busyMeeting||segments.some(({item})=>item.kind==='sleep'||item.status==='unavailable'))return 'unavailable';
-
+export function createSlotReader(data,memberId,date) {
+  const segments=scheduleSegments(data,memberId,date);
+  const nextDay=addDays(date,1);
+  const meetings=data.meetings.filter(meeting=>confirmedMeetingFor(meeting,memberId)&&
+    meeting.start_at<nextDay+'T00:00:00'&&meeting.end_at>date+'T00:00:00');
   const confirmed=data.confirmations.some(entry=>entry.member_id===memberId&&entry.start_date<=date&&entry.end_date>=date);
-  const available=segments.filter(({item})=>item.status==='available');
-  const avoid=segments.filter(({item})=>item.kind==='avoid'||item.status==='avoid');
-  if(avoid.length)return confirmed||covers([...available,...avoid],from,to)?'avoid':'unknown';
-  if(confirmed||covers(available,from,to))return 'available';
-  return 'unknown';
+  return (from,to)=>{
+    const start=`${date}T${hhmm(from)}:00`;
+    const end=to===1440?`${nextDay}T00:00:00`:`${date}T${hhmm(to)}:00`;
+    if(meetings.some(meeting=>meeting.start_at<end&&meeting.end_at>start))return 'unavailable';
+
+    const overlapping=segments.filter(segment=>intersects(segment.start,segment.end,from,to));
+    if(overlapping.some(({item})=>item.kind==='sleep'||item.status==='unavailable'))return 'unavailable';
+    const available=overlapping.filter(({item})=>item.status==='available');
+    const avoid=overlapping.filter(({item})=>item.kind==='avoid'||item.status==='avoid');
+    if(avoid.length)return confirmed||covers([...available,...avoid],from,to)?'avoid':'unknown';
+    return confirmed||covers(available,from,to)?'available':'unknown';
+  };
+}
+
+export function slotState(data,memberId,date,from,to) {
+  return createSlotReader(data,memberId,date)(from,to);
 }
