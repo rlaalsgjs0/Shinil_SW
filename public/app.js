@@ -74,6 +74,7 @@ const backgroundResources={
  dashboard:['schedules','tasks','meetings','notifications','noticeSummary','analytics'],
  mine:['schedules','notifications','noticeSummary'],
  team:['schedules','meetings','prefs','notifications','noticeSummary'],
+ 'team-overview':['schedules','tasks','meetings','notifications','noticeSummary'],
  tasks:['tasks','notifications','noticeSummary'],
  progress:['tasks','notifications','noticeSummary','analytics'],
  settings:['notifications','noticeSummary'],
@@ -96,7 +97,7 @@ async function applyLocation(){
   toast('다른 프로젝트의 회의 링크입니다. 해당 팀 계정으로 접속해 주세요.');
   return;
  }
- if(changes.tab==='mine'||changes.tab==='team'){
+ if(['mine','team','team-overview'].includes(changes.tab)){
   if(changes.tab==='mine'&&state.tab!=='mine'&&requestedPeriod())changes.mobileDay=requestedPeriod().start_date;
   if(!await navigateCalendar({...changes,modal:null},{record:false}))return;
  }else{
@@ -125,7 +126,9 @@ async function navigateCalendar(changes,{record=true}={}){
  try{
   const root=`/projects/${pid()}`;
   const scheduled=api(calendarSchedulePath(pid(),next));
-  const resources=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team')?['meetings','prefs','notifications','noticeSummary']:['notifications','noticeSummary'];
+  const overview=next.tab==='team-overview';
+  const enteringTeam=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team');
+  const resources=overview||enteringTeam?backgroundResources[next.tab].filter(key=>key!=='schedules'):['notifications','noticeSummary'];
   const [schedules,...values]=await Promise.all([scheduled,...resources.map(key=>api(root+resourcePaths[key]))]);
   if(version!==loadVersion)return false;
   Object.assign(state,changes,{schedules},Object.fromEntries(resources.map((key,index)=>[key,values[index]])));
@@ -192,15 +195,15 @@ async function load({background=false,viewOnly=false,focusPage=false}={}){
 const member=id=>{const m=state.project?.members.find(x=>x.id===id);return m?m.nickname:'미배정'};
 const mine=()=>state.me?.id;
 const activeMembers=()=>state.project.members.filter(x=>x.active);
-const teamSections=[['team','시간표·회의'],['tasks','과제·역할'],['progress','진행 현황']];
+const teamSections=[['team-overview','요약'],['team','시간표·회의'],['tasks','과제·역할'],['progress','진행 현황']];
 const isTeamSection=tab=>teamSections.some(([key])=>key===tab);
 const pageTitles={
- dashboard:'대시보드',mine:'내 일정',team:'팀 일정',
- tasks:'팀 일정',progress:'팀 일정',settings:'설정',
+ dashboard:'대시보드',mine:'내 일정','team-overview':'팀 일정 대시보드',team:'팀 시간표·회의',
+ tasks:'과제·역할',progress:'진행 현황',settings:'설정',
 };
 function nav(){
- const current=isTeamSection(state.tab)?'team':state.tab;
- const links=[['dashboard','대시보드'],['mine','내 일정'],['team','팀 일정'],['settings','설정']];
+ const current=isTeamSection(state.tab)?'team-overview':state.tab;
+ const links=[['dashboard','대시보드'],['mine','내 일정'],['team-overview','팀 일정'],['settings','설정']];
  return links.map(([key,title])=>`<button data-tab="${key}" class="${current===key?'active':''}" ${current===key?'aria-current="page"':''}>${title}</button>`).join('');
 }
 function teamSectionNav(){
@@ -240,7 +243,7 @@ function render({focusPage=false}={}){
    <main class="main" id="main-content" tabindex="-1" data-view="${state.tab}">
     <header class="page"><h1 id="page-title" tabindex="-1">${pageTitle}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span>${pageActions(noticeButton())}</header>
     ${isTeamSection(state.tab)?teamSectionNav():''}
-    ${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}
+    ${({dashboard:dashboardView,mine:mineView,team:teamView,'team-overview':teamOverview,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}
    </main>
   </div>
  </div><nav class="bottom-nav" aria-label="프로젝트 메뉴" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;
@@ -574,8 +577,9 @@ document.addEventListener('input',e=>{
   if(results)results.outerHTML=progressResults();
  }
 });
-document.addEventListener('click',async e=>{const tab=e.target.closest('[data-tab],[data-team-section]');if(tab){const next=tab.dataset.teamSection||tab.dataset.tab;if(next==='mine'||next==='team'){
+document.addEventListener('click',async e=>{const tab=e.target.closest('[data-tab],[data-team-section]');if(tab){const next=tab.dataset.teamSection||tab.dataset.tab;if(['mine','team','team-overview'].includes(next)){
  const changes={tab:next,modal:null};
+ if(next==='team'&&state.tab==='team-overview')changes.heatDate=dateNow();
  if(next==='mine'&&state.tab!=='mine'&&requestedPeriod())changes.mobileDay=requestedPeriod().start_date;
  await navigateCalendar(changes);
  }else{try{await navigatePage({tab:next,modal:null});}catch(err){toast(err.message);}}return}const copy=e.target.closest('[data-copy]');if(copy){try{await navigator.clipboard.writeText(copy.dataset.copy);toast('복사했습니다.')}catch{toast('복사할 수 없습니다. 텍스트를 직접 선택해 주세요.')}return}const x=e.target.closest('[data-action]');if(!x)return;const a=x.dataset.action;try{if(dashboardFeature.click(a,x))return;
@@ -648,7 +652,7 @@ const {authView,loadInvite}=accessFeature;
 const scheduleFeature=createScheduleFeature(state,{api,action,pid,mine,render,refresh,navigateCalendar,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted});
 const {mineView,scheduleForm,quickBusyForm,syncScheduleForm,toggleScheduleSelection}=scheduleFeature;
 const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,navigatePage,recordView,toast,openModal});
-const {teamView,submissionProgress,meetingShareForm,meetingEditForm}=meetingFeature;
+const {teamView,teamOverview,submissionProgress,meetingShareForm,meetingEditForm}=meetingFeature;
 const taskFeature=createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView});
 const {tasksView,deadlineText}=taskFeature;
 for(const [event,handler] of [['dragstart',taskFeature.dragStart],['dragover',taskFeature.dragOver],['drop',taskFeature.drop],['dragend',taskFeature.dragEnd]])document.addEventListener(event,handler);
