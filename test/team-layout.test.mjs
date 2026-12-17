@@ -4,11 +4,11 @@ import {createMeetingFeature} from '../public/features/meetings.js';
 import {helpTip,pageActions} from '../public/shared/ui.js';
 
 const members=[{id:'a',nickname:'A'},{id:'b',nickname:'B'}];
-function renderTeam(selected){
+function renderTeam(selected,taskBundle={board:{todo:[],doing:[],review:[],done:[],unassigned:[],blocked:[]},progress:null}){
  const previous=globalThis.document;
  globalThis.document={addEventListener(){}};
  try{
-  const state={heatDate:'2026-12-18',selected,required:[],schedules:{schedules:[],exceptions:[],confirmations:[],meetings:[]},meetings:[],me:{role:'member'},prefs:{},tab:'team'};
+  const state={heatDate:'2026-12-18',selected,required:[],schedules:{schedules:[],exceptions:[],confirmations:[],meetings:[]},meetings:[],tasks:taskBundle,me:{role:'member'},prefs:{},tab:'team'};
   return createMeetingFeature(state,{activeMembers:()=>members,member:id=>members.find(m=>m.id===id)?.nickname,availabilityPeriod:()=>({start_date:'2026-12-18',end_date:'2026-12-22'}),requestedPeriod:()=>null}).teamView();
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 }
@@ -20,6 +20,15 @@ test('team timetable contains common availability and one attendee picker before
  assert.equal((html.match(/class="member-select"/g)||[]).length,2);
  assert.match(html,/참석 대상 <b>2명<\/b>/);
  assert.match(html,/팀원별 가능 시간/);
+});
+
+test('team overview counts leaf tasks by workflow status and shows the measured progress',()=>{
+ const html=renderTeam(['a','b'],{
+  board:{todo:['a'],doing:['b'],review:['c'],done:['d'],unassigned:['e'],blocked:['f']},progress:0.375,
+ });
+ assert.match(html,/전체 6개/);
+ assert.match(html,/<dt>진행·검토<\/dt><dd class="pill doing">2<\/dd>/);
+ assert.match(html,/<progress value="38" max="100" aria-label="전체 과제 진행률">/);
 });
 
 test('no selected attendees disables recommendation and shows empty common availability',()=>{

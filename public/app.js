@@ -73,7 +73,7 @@ function checkRecommendation(schedules){
 const backgroundResources={
  dashboard:['schedules','tasks','meetings','notifications','noticeSummary','analytics'],
  mine:['schedules','notifications','noticeSummary'],
- team:['schedules','meetings','prefs','notifications','noticeSummary'],
+ team:['schedules','tasks','meetings','prefs','notifications','noticeSummary'],
  tasks:['tasks','notifications','noticeSummary'],
  progress:['tasks','notifications','noticeSummary','analytics'],
  settings:['notifications','noticeSummary'],
@@ -125,7 +125,7 @@ async function navigateCalendar(changes,{record=true}={}){
  try{
   const root=`/projects/${pid()}`;
   const scheduled=api(calendarSchedulePath(pid(),next));
-  const resources=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team')?['meetings','prefs','notifications','noticeSummary']:['notifications','noticeSummary'];
+  const resources=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team')?['tasks','meetings','prefs','notifications','noticeSummary']:['notifications','noticeSummary'];
   const [schedules,...values]=await Promise.all([scheduled,...resources.map(key=>api(root+resourcePaths[key]))]);
   if(version!==loadVersion)return false;
   Object.assign(state,changes,{schedules},Object.fromEntries(resources.map((key,index)=>[key,values[index]])));

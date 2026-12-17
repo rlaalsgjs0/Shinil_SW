@@ -315,6 +315,18 @@ def verify_layout(browser, base, width):
             }""")
             assert not geometry, (width, tab, "shared control geometry", geometry)
             if tab == "team":
+                overview = page.locator(".team-overview")
+                expect(overview.get_by_role("heading", name="주간 팀 시간표")).to_be_visible()
+                expect(overview.get_by_role("heading", name="과제 현황")).to_be_visible()
+                expect(overview.locator(".team-overview-week li")).to_have_count(7)
+                assert overview.evaluate("""el => [...el.children].every(card => card.scrollWidth <= card.clientWidth + 1)"""), width
+                if width in (320, 1440):
+                    overview.get_by_role("button", name="팀 시간표 자세히 보기").click()
+                    expect(page.locator("#team-timetable")).to_be_focused()
+                    overview.get_by_role("button", name="과제 현황 자세히 보기").click()
+                    expect(page.locator("#progress-filters")).to_be_visible()
+                    menu.locator("button[data-tab=team]").click()
+                    expect(overview).to_be_visible()
                 assert page.locator(".team-quick-nav").evaluate("""nav => {
                     const buttons=[...nav.querySelectorAll("button")], rects=buttons.map(b=>b.getBoundingClientRect());
                     return buttons.length===3 && rects.every(r=>r.height>=44 && r.top===rects[0].top) &&
