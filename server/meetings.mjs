@@ -1,3 +1,4 @@
+import {handleMeetingRecords} from './meeting-records.mjs';
 import { all, one, run, id, now, audit, notify, tx, mutateOnce, meetingsWithAttendees } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
 import { owner } from './auth.mjs';
@@ -17,6 +18,7 @@ function meetingCheck(db,m,b,excludeId=null){const selected=[...new Set(b.select
 const meetingEnd=(date,time)=>time==='24:00'?`${addDays(date,1)}T00:00:00`:`${date}T${time}:00`;
 
 export function handleMeetings({db, res, method, suffix, projectId, m, b}){
+  if(handleMeetingRecords({db,res,method,suffix,projectId,m,b}))return true;
   const exportMatch=suffix.match(/^meetings\/([^/]+)\/calendar\.ics$/);
   if(method==='GET'&&exportMatch){
     const meeting=one(db,'SELECT * FROM meetings WHERE id=? AND project_id=?',exportMatch[1],projectId);

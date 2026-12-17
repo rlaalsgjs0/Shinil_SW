@@ -361,6 +361,34 @@ def verify_legacy_schedule_insights(browser, base):
         expect(common.locator(".common-ranges")).to_have_count(0)
 
 
+def verify_legacy_meeting_record(browser, base):
+    with browser.new_context(viewport={"width": 390, "height": 900}, is_mobile=True, has_touch=True) as context:
+        page = context.new_page()
+        created = create_project(page, base, "회의 협업 검증")
+        root = base + "/api/projects/" + created["projectId"]
+        me = page.request.get(base + "/api/me").json()
+        date = "2099-11-25"
+        post(page, root + "/confirmations", {"start_date": date, "end_date": date})
+        meeting = post(page, root + "/meetings", {"date": date, "start": "09:00", "end": "09:30", "from": 540, "to": 570, "duration": 30, "startDate": date, "endDate": date, "weekends": True, "selected": [me["id"]], "title": "회의록 검증"})
+        page.goto(base + "/#tab=team&project=" + created["projectId"] + "&meeting=" + meeting["id"])
+        card = page.locator("#meeting-" + meeting["id"])
+        expect(card).to_be_visible()
+        card.get_by_role("button", name="회의록 · 후속 과제").click()
+        modal = page.get_by_role("dialog")
+        modal.locator("textarea[name=minutes]").fill("검증 회의 내용")
+        modal.locator("textarea[name=decisions]").fill("자료 보완")
+        modal.get_by_role("button", name="회의록 저장").click()
+        expect(modal.locator("#meeting-notes-form")).to_have_attribute("data-version", "1")
+        modal.get_by_text("새 후속 과제 만들기", exact=True).click()
+        modal.locator("input[name=title]").fill("회의 후속 검증 과제")
+        modal.get_by_role("button", name="과제 생성 및 연결").click()
+        expect(modal.get_by_text("회의 후속 검증 과제", exact=True)).to_be_visible()
+        expect(modal.locator("textarea[name=minutes]")).to_have_value("검증 회의 내용")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        modal.get_by_role("button", name="과제 보기").click()
+        expect(page.locator(".task-title").get_by_text("회의 후속 검증 과제", exact=True)).to_be_visible()
+
+
 def main():
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
@@ -373,6 +401,8 @@ def main():
                 verify_legacy_workflow(browser, base)
             with test_server() as base:
                 verify_legacy_schedule_insights(browser, base)
+            with test_server() as base:
+                verify_legacy_meeting_record(browser, base)
             with test_server() as base:
                 for width in (390, 1440):
                     verify_workspace(browser, base, width)

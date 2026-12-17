@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {openDb,DB_SCHEMA_VERSION} from '../db.mjs';
+import {startTestApp} from './support/http.mjs';
+
+test('회의록과 후속 과제: 팀 격리, 참석자 권한, 버전 충돌, 실제 과제 연동 및 취소',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const project=await request('/projects','POST',{name:'회의 결과 검증',nickname:'방장'});
+  const owner=project.cookie,root='/projects/'+project.data.projectId;
+  const member=(await request('/join','POST',{code:project.data.inviteCode,nickname:'참석자'})).cookie;
+  const observer=(await request('/join','POST',{code:project.data.inviteCode,nickname:'다른 조원'})).cookie;
+  const other=await request('/projects','POST',{name:'다른 프로젝트',nickname:'방장'});
+  const ownerId=(await request('/me','GET',undefined,owner)).data.id;
+  const memberId=(await request('/me','GET',undefined,member)).data.id;
+  const date='2099-11-25';
+  const call=(path,method='GET',body,session=owner)=>request(root+path,method,body,session);
+  for(const session of [owner,member])assert.equal((await call('/confirmations','POST',{start_date:date,end_date:date},session)).status,201);
+  const created=await call('/meetings','POST',{date,start:'09:00',end:'09:30',from:540,to:570,duration:30,startDate:date,endDate:date,weekends:true,selected:[ownerId,memberId],title:'검증 회의'});
+  assert.equal(created.status,201);
+  const mid=created.data.id,path='/meetings/'+mid,record=path+'/record',followups=path+'/follow-ups';
+  assert.equal((await call(record,'GET',undefined,'')).status,401);
+  assert.equal((await call(record,'GET',undefined,other.cookie)).status,403);
+  assert.equal((await request('/projects/'+other.data.projectId+record,'GET',undefined,other.cookie)).status,404);
+  let data=(await call(record,'GET',undefined,observer)).data;
+  assert.equal(data.can_edit,false);
+  assert.equal(data.notes.version,0);
+  const body={minutes:'회의 내용\n두 번째 줄',decisions:'자료를 보완한다',version:0};
+  assert.equal((await call(record,'PATCH',body,observer)).status,403);
+  assert.equal((await call(record,'PATCH',body,member)).status,200);
+  assert.equal((await call(record,'PATCH',body)).status,409);
+  assert.equal((await call(record,'PATCH',{...body,version:1,minutes:'x'.repeat(12001)})).status,400);
+  data=(await call(record,'GET',undefined,observer)).data;
+  assert.equal(data.notes.minutes,body.minutes);
+  assert.equal(data.notes.decisions,body.decisions);
+  assert.equal(data.notes.version,1);
+  const task=(await call('/tasks','POST',{title:'기존 과제'})).data.id;
+  const foreign=(await request('/projects/'+other.data.projectId+'/tasks','POST',{title:'다른 팀 과제'},other.cookie)).data.id;
+  assert.equal((await call(followups,'POST',{task_id:foreign},member)).status,404);
+  assert.equal((await call(followups,'POST',{task_id:task},observer)).status,403);
+  assert.equal((await call(followups,'POST',{task_id:task},member)).status,201);
+  assert.equal((await call(followups,'POST',{task_id:task},member)).status,201);
+  const newBody={title:'후속 과제',due_date:date,requestId:'followup-once'};
+  const made=await call(followups,'POST',newBody,member);
+  assert.equal(made.status,201);
+  assert.equal((await call(followups,'POST',newBody,member)).data.task_id,made.data.task_id);
+  const tid=made.data.task_id;
+  const bundle=(await call('/tasks')).data;
+  assert.equal(bundle.tasks.find(t=>t.id===tid).creator_id,memberId);
+  assert.equal(bundle.tasks.find(t=>t.id===tid).due_date,date);
+  assert.equal(bundle.tasks.length,2);
+  data=(await call(record)).data;
+  assert.equal(data.followups.length,2);
+  assert.equal(data.available_tasks.length,0);
+  assert.equal((await call(followups,'DELETE',{task_id:task},observer)).status,403);
+  assert.equal((await call(followups,'DELETE',{task_id:task})).status,200);
+  assert.ok((await call('/tasks')).data.tasks.some(t=>t.id===task));
+  assert.equal((await call(followups,'POST',{task_id:task})).status,201);
+  assert.equal((await call('/tasks/'+task,'DELETE',{version:1})).status,200);
+  assert.deepEqual((await call(record)).data.followups.map(t=>t.id),[tid]);
+  assert.equal((await call(path,'PATCH',{version:1,cancel:true})).status,200);
+  data=(await call(record)).data;
+  assert.equal(data.can_edit,false);
+  assert.equal(data.notes.minutes,body.minutes);
+  assert.equal((await call(record,'PATCH',{...body,version:1})).status,403);
+  assert.equal((await call(followups,'DELETE',{task_id:tid})).status,403);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+ }finally{await close();db.close();}
+});
+
+test('기존 v7 DB를 v8로 올려도 기존 회의와 과제의 내용이 유지된다',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'legacy-meeting-migrate-')),path=join(dir,'teamtime.sqlite');
+ let db=openDb(path);
+ try{
+  db.exec(`INSERT INTO projects(id,name,invite_hash,created_at) VALUES ('p','팀','hash','today');
+   INSERT INTO meetings(id,project_id,title,start_at,end_at,updated_at) VALUES ('m','p','기존 회의','2099-11-25T09:00:00','2099-11-25T09:30:00','today');
+   INSERT INTO tasks(id,project_id,title,created_at,updated_at) VALUES ('t','p','기존 과제','today','today');
+   DROP TABLE meeting_followups; DROP TABLE meeting_notes; PRAGMA user_version=7;`);
+  db.close();db=openDb(path);
+  assert.equal(DB_SCHEMA_VERSION,8);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version,8);
+  assert.equal(db.prepare('SELECT title FROM meetings WHERE id=?').get('m').title,'기존 회의');
+  assert.equal(db.prepare('SELECT title FROM tasks WHERE id=?').get('t').title,'기존 과제');
+  db.exec("INSERT INTO meeting_followups VALUES ('m','t'); DELETE FROM tasks WHERE id='t';");
+  assert.equal(db.prepare('SELECT count(*) n FROM meeting_followups').get().n,0);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+ }finally{if(db.isOpen)db.close();rmSync(dir,{recursive:true,force:true});}
+});

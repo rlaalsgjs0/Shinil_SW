@@ -71,7 +71,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    const collapsed=state.collapsed.has(task.id);
    const progress=task.progress===null?'':`${Math.round(task.progress*100)}%`;
    const due=task.due_date?deadlineText(task):'';
-   return `<div class="task depth-${depth}">
+   return `<div class="task depth-${depth}" id="task-${esc(task.id)}" tabindex="-1">
     <div class="task-row">
      <div class="task-identity">
       ${children.length?`<button type="button" class="link small task-toggle" data-action="toggle-task" data-id="${task.id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}" aria-controls="task-children-${task.id}">${collapsed?'▶':'▼'}</button>`:'<span class="task-leaf" aria-hidden="true"></span>'}

@@ -4,7 +4,7 @@ import { renderCalendarFrame, calendarToday, calendarTime } from '../calendar.js
 import { API_BASE, APP_PATH } from '../config.js';
 import { viewHash } from '../navigation.js';
 import { addDays, calendarWeek, minutes as min, weekday as day } from '../shared/availability.js';
-import { $, esc, week, dateNow, hm, createRequestId, meetingGroup } from '../view.js';
+import { $, esc, week, dateNow, hm, createRequestId, meetingGroup, label, fmt } from '../view.js';
 
 const meetingViews=[
  {key:'upcoming',label:'예정',empty:'진행 중이거나 예정된 회의가 없습니다.'},
@@ -12,7 +12,7 @@ const meetingViews=[
  {key:'cancelled',label:'취소',empty:'취소된 회의가 없습니다.'},
 ];
 
-export function createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal}){
+export function createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,navigatePage,recordView,toast,openModal}){
  document.addEventListener('keydown',e=>{
   if(!e.target.matches('[data-action="heat-cell"]'))return;
   const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
@@ -60,6 +60,38 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
  }
  function meetingShareForm(meeting){
   return `<label>공유 문구<textarea readonly>${esc(meetingShareText(meeting))}</textarea></label>`;
+ }
+ function meetingRecordForm(modal){
+  const meeting=modal.meeting,record=modal.record,notes=record.notes;
+  const draft=modal.draft??notes;
+  return `<div class="meeting-record">
+   <p><b>${esc(meeting.title)}</b> · ${esc(meetingTime(meeting))}</p>
+   <p class="muted tiny">회의록과 후속 과제는 프로젝트 팀원에게 공유됩니다. 방장 및 참석자만 수정할 수 있습니다.</p>
+   <section><h3>회의록 · 결정 사항</h3>
+   ${notes.updated_at?`<p class="muted tiny">마지막 저장: ${esc(fmt(notes.updated_at))}</p>`:''}
+   ${record.can_edit?`<form id="meeting-notes-form" data-id="${esc(meeting.id)}" data-version="${notes.version}">
+    <label>회의록<textarea name="minutes" rows="6" maxlength="12000">${esc(draft.minutes)}</textarea></label>
+    <label>결정 사항<textarea name="decisions" rows="4" maxlength="6000">${esc(draft.decisions)}</textarea></label>
+    <div class="row"><button>회의록 저장</button><button type="button" class="ghost" data-action="reload-meeting-record">최신 회의록 불러오기</button></div>
+   </form>`:`<p class="muted tiny">읽기 전용</p><div class="record-text">${esc(notes.minutes||'작성된 회의록이 없습니다.')}</div><h4>결정 사항</h4><div class="record-text">${esc(notes.decisions||'등록된 결정 사항이 없습니다.')}</div>`}
+   </section>
+   <section><h3>후속 과제 · ${record.followups.length}개</h3>
+    <div class="list">${record.followups.map(task=>`<article class="list-item"><div class="row between"><b>${esc(task.title)}</b><span class="pill ${task.status||'unknown'}">${task.status?label(task.status):'상위 과제'}</span></div><p class="muted tiny">${esc(task.due_date||'마감일 없음')}</p><div class="row"><button class="small ghost" data-action="open-followup-task" data-id="${esc(task.id)}">과제 보기</button>${record.can_edit?`<button class="small ghost" data-action="unlink-followup" data-id="${esc(task.id)}">연결 해제</button>`:''}</div></article>`).join('')||'<p class="muted">연결된 과제가 없습니다.</p>'}</div>
+    ${record.can_edit?`<details class="followup-editor"><summary>기존 과제 연결</summary>${record.available_tasks.length?`<form id="meeting-link-task-form" data-id="${esc(meeting.id)}"><label>과제<select name="task_id" required><option value="">과제 선택</option>${record.available_tasks.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}</select></label><button>과제 연결</button></form>`:'<p class="muted">연결 가능한 과제가 없습니다.</p>'}</details>
+    <details class="followup-editor"><summary>새 후속 과제 만들기</summary><form id="meeting-create-task-form" data-id="${esc(meeting.id)}"><label>과제 제목<input name="title" maxlength="150" required></label><label>마감일<input type="date" name="due_date"></label><button>과제 생성 및 연결</button></form><p class="muted tiny">새 과제는 전체 과제에도 등록됩니다. 담당 역할은 과제 화면에서 배정하세요.</p></details>`:''}
+   </section>
+  </div>`;
+ }
+ function recordPath(meetingId){return `/projects/${pid()}/meetings/${encodeURIComponent(meetingId)}`;}
+ async function updateRecordLinks(){
+  const modal=state.modal;
+  if(modal?.type!=='meeting-record')return;
+  const form=$('#meeting-notes-form');
+  const draft=form?{minutes:form.elements.minutes.value,decisions:form.elements.decisions.value}:undefined;
+  const latest=await api(recordPath(modal.meeting.id)+'/record');
+  if(state.modal!==modal)return;
+  state.modal={...modal,draft,record:{...latest,notes:modal.record.notes}};
+  render();
  }
  function meetingEditForm(meeting){
   const date=meeting.start_at.slice(0,10);
@@ -110,6 +142,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     ${meeting.agenda?`<p class="meeting-agenda">${esc(meeting.agenda)}</p>`:''}
     <p class="muted tiny">${meeting.attendees.map(member).map(esc).join(', ')}</p>
     <div class="row meeting-actions">
+     <button class="small ghost" data-action="meeting-record" data-id="${key}">회의록 · 후속 과제</button>
      <button class="small ghost" data-action="copy-meeting" data-id="${key}">회의 정보 복사</button>
      ${cancelled?'':`<a class="small ghost meeting-download" href="${API_BASE}/projects/${encodeURIComponent(pid())}/meetings/${encodeURIComponent(meeting.id)}/calendar.ics" download>캘린더에 추가 (.ics)</a>`}
      ${owner&&!cancelled?`<button class="small ghost" data-action="edit-meeting" data-id="${key}">수정</button><button class="small danger" data-action="cancel-meeting" data-id="${key}" data-version="${meeting.version}">취소</button>`:''}
@@ -258,6 +291,18 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   return true;
  }
  async function submit(form,data){
+  if(form.id==='meeting-notes-form'){
+   const modal=state.modal;
+   const notes=await action(()=>api(recordPath(form.dataset.id)+'/record','PATCH',{minutes:data.minutes,decisions:data.decisions,version:Number(form.dataset.version)}));
+   if(state.modal===modal){state.modal={...modal,draft:null,record:{...modal.record,notes}};render();}
+   return true;
+  }
+  if(form.id==='meeting-link-task-form'||form.id==='meeting-create-task-form'){
+   form.dataset.requestId ||= createRequestId();
+   await action(()=>api(recordPath(form.dataset.id)+'/follow-ups','POST',{...data,requestId:form.dataset.requestId}));
+   await updateRecordLinks();
+   return true;
+  }
   if(form.id==='recommend-form'){const body={...data,selected:state.selected,required:state.required,duration:Number(data.duration),topN:Number(data.topN),from:min(data.from),to:data.to==='00:00'?1440:min(data.to),upcoming:true,weekends:!!data.weekends,includeAvoid:!!data.includeAvoid,overlap:!!data.overlap};await searchMeetings(body);return true}
   if(form.id==='meeting-form'){form.dataset.requestId ||= createRequestId();const r=state.recommend.items[Number(form.dataset.index)];const attendees=[...form.querySelectorAll('input[name=attendee]:checked')].map(x=>x.value);const body={...state.recommend.options,selected:[...r.attending,...r.unavailable,...r.unknown],date:r.date,start:r.start,end:r.end,attendees,title:data.title,agenda:data.agenda,requestId:form.dataset.requestId};let meetingId;try{({id:meetingId}=await action(()=>api(`/projects/${pid()}/meetings`,'POST',body)));}
   catch(error){
@@ -295,6 +340,50 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   }
  }
  async function click(a,x){
+  if(a==='meeting-record'){
+   const meeting=state.meetings.find(item=>item.id===x.dataset.id);
+   if(!meeting)return true;
+   x.disabled=true;
+   const projectId=pid();
+   try{
+    const record=await api(recordPath(meeting.id)+'/record');
+    if(pid()===projectId&&state.tab==='team'&&x.isConnected)openModal({type:'meeting-record',title:'회의록 · 후속 과제',meeting,record},x);
+   }finally{x.disabled=false;}
+   return true;
+  }
+  if(a==='reload-meeting-record'){
+   const modal=state.modal,form=$('#meeting-notes-form');
+   if(modal?.type!=='meeting-record'||!form)return true;
+   const notes=modal.record.notes;
+   if((form.elements.minutes.value!==notes.minutes||form.elements.decisions.value!==notes.decisions)&&!confirm('작성 중인 변경 사항을 버리고 최신 회의록을 불러올까요?'))return true;
+   x.disabled=true;
+   try{
+    const record=await api(recordPath(modal.meeting.id)+'/record');
+    if(state.modal===modal){state.modal={...modal,draft:null,record};render();}
+   }finally{x.disabled=false;}
+   return true;
+  }
+  if(a==='unlink-followup'){
+   if(!confirm('연결만 해제할까요? 기존 과제는 삭제되지 않습니다.'))return true;
+   const modal=state.modal;
+   if(modal?.type!=='meeting-record')return true;
+   x.disabled=true;
+   try{
+    await action(()=>api(recordPath(modal.meeting.id)+'/follow-ups','DELETE',{task_id:x.dataset.id}));
+    await updateRecordLinks();
+   }finally{x.disabled=false;}
+   return true;
+  }
+  if(a==='open-followup-task'){
+   const taskId=x.dataset.id;
+   const notes=$('#meeting-notes-form');
+   const stored=state.modal?.record?.notes;
+   if(notes&&stored&&(notes.elements.minutes.value!==stored.minutes||notes.elements.decisions.value!==stored.decisions)&&!confirm('저장하지 않은 회의록 변경 사항이 있습니다. 과제 화면으로 이동할까요?'))return true;
+   state.collapsed.clear();
+   await navigatePage({tab:'tasks',taskView:'all',modal:null});
+   document.getElementById(`task-${taskId}`)?.focus();
+   return true;
+  }
   if(a==='team-availability-day'){
    await navigateCalendar({heatDate:x.dataset.date});
    document.querySelector(`[data-action="team-availability-day"][data-date="${x.dataset.date}"]`)?.focus({preventScroll:true});
@@ -365,5 +454,5 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   if(a==='edit-meeting'){openModal({type:'meeting-edit',title:'회의 수정',data:state.meetings.find(m=>m.id===x.dataset.id)},x);return true}
   if(a==='cancel-meeting'){if(!confirm('이 회의를 취소할까요? 참석자의 시간표에 추가된 회의 점유도 제거됩니다.'))return true;await action(()=>api(`/projects/${pid()}/meetings/${x.dataset.id}`,'PATCH',{version:Number(x.dataset.version),cancel:true}));await refresh();await focusMeeting(x.dataset.id);return true}
  }
- return {teamView,submissionProgress,meetingShareForm,meetingEditForm,nextMeetingView,focusMeeting,submit,click};
+ return {teamView,submissionProgress,meetingShareForm,meetingEditForm,meetingRecordForm,nextMeetingView,focusMeeting,submit,click};
 }

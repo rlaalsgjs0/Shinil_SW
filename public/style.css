@@ -740,3 +740,13 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 .availability-comparison progress{width:100%;height:10px;accent-color:var(--accent)}
 .conflict-items li{gap:8px;flex-wrap:wrap;overflow-wrap:anywhere;margin-top:8px}
 @media(max-width:650px){.common-week{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Legacy meeting record retains the shared modal, form, and list styles. */
+.meeting-record section{margin-block:16px;padding-top:12px;border-top:1px solid var(--edge)}
+.meeting-record h3{margin:0 0 12px}
+.meeting-record textarea{width:100%;resize:vertical}
+.record-text{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:var(--control-radius);background:var(--surface-subtle)}
+.followup-editor{margin-top:12px}
+.followup-editor summary{padding:10px 0;cursor:pointer}
+.meeting-record .list-item{overflow-wrap:anywhere}
+.task:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
