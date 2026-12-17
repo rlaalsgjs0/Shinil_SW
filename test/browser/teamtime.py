@@ -325,7 +325,7 @@ def verify_layout(browser, base, width):
                     expect(page.locator("#team-timetable")).to_be_focused()
                     overview.get_by_role("button", name="과제 현황 자세히 보기").click()
                     expect(page.locator("#progress-filters")).to_be_visible()
-                    menu.locator("button[data-tab=team]").click()
+                    menu.filter(has_text="팀 일정").click()
                     expect(overview).to_be_visible()
                 assert page.locator(".team-quick-nav").evaluate("""nav => {
                     const buttons=[...nav.querySelectorAll("button")], rects=buttons.map(b=>b.getBoundingClientRect());
