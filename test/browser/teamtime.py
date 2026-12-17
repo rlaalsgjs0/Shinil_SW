@@ -331,6 +331,36 @@ def verify_legacy_workflow(browser, base):
         expect(page.locator(".progress-results").get_by_text("후행 작업 검증", exact=True)).to_have_count(0)
 
 
+def verify_legacy_schedule_insights(browser, base):
+    with browser.new_context(viewport={"width": 390, "height": 900}, is_mobile=True, has_touch=True) as context:
+        page = context.new_page()
+        created = create_project(page, base, "기존 일정 분석")
+        root = base + "/api/projects/" + created["projectId"]
+        date = "2099-11-25"
+        post(page, root + "/schedules", {"kind": "date", "date": date, "start_min": 540, "end_min": 660, "status": "available", "title": "가능 검증", "preserve_weekly": True})
+        post(page, root + "/schedules", {"kind": "date", "date": date, "start_min": 600, "end_min": 630, "status": "unavailable", "title": "막힌 시간 검증", "preserve_weekly": True})
+        page.goto(base + "/#tab=mine")
+        expect(page.locator("#mobile-day")).to_be_visible()
+        page.locator("#mobile-day").fill(date)
+        conflicts = page.locator(".schedule-conflicts")
+        expect(conflicts).to_contain_text("1건")
+        expect(conflicts).to_contain_text("10:00~10:30")
+        expect(conflicts).to_contain_text("가능 검증")
+        conflicts.get_by_role("button", name="수정").first.click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        page.keyboard.press("Escape")
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("#heat-date").fill(date)
+        common = page.locator(".team-availability-insights")
+        expect(common).to_contain_text("09:00~10:00")
+        expect(common).to_contain_text("10:30~11:00")
+        expect(common.locator(".availability-comparison progress")).to_have_attribute("value", "90")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.get_by_role("button", name="전체 해제", exact=True).click()
+        expect(common).to_contain_text("참석 대상에서 팀원을 선택하세요")
+        expect(common.locator(".common-ranges")).to_have_count(0)
+
+
 def main():
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
@@ -341,6 +371,8 @@ def main():
                 verify_version_switch(browser, base)
             with test_server() as base:
                 verify_legacy_workflow(browser, base)
+            with test_server() as base:
+                verify_legacy_schedule_insights(browser, base)
             with test_server() as base:
                 for width in (390, 1440):
                     verify_workspace(browser, base, width)

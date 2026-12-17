@@ -1,8 +1,9 @@
+import {weekAvailability} from '../shared/schedule-insights.js';
 import {helpTip} from '../shared/ui.js';
-import { renderCalendarFrame, calendarToday } from '../calendar.js';
+import { renderCalendarFrame, calendarToday, calendarTime } from '../calendar.js';
 import { API_BASE, APP_PATH } from '../config.js';
 import { viewHash } from '../navigation.js';
-import { addDays, calendarWeek, minutes as min, slotState, weekday as day } from '../shared/availability.js';
+import { addDays, calendarWeek, minutes as min, weekday as day } from '../shared/availability.js';
 import { $, esc, week, dateNow, hm, createRequestId, meetingGroup } from '../view.js';
 
 const meetingViews=[
@@ -137,12 +138,27 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   document.getElementById(`meeting-${id}`)?.focus();
   return true;
  }
- function teamCalendar(start,selected){
- const dates=Array.from({length:7},(_,i)=>addDays(start,i));
- const columns=dates.map((d,j)=>`<div class="calendar-day-track ${d===calendarToday()?'is-today':''}" data-date="${d}"><div class="team-slot-layer">${Array.from({length:48},(_,i)=>{const n=i*30,states=selected.map(id=>slotState(state.schedules,id,d,n,n+30)),ok=states.filter(x=>x==='available').length,unknown=states.filter(x=>x==='unknown').length;return `<button type="button" class="heat heat-${!selected.length||unknown?'unknown':ok===selected.length?'all':ok?'some':'none'}" title="가능 ${ok} / 선택 ${selected.length} · 미입력 ${unknown}" data-action="heat-cell" data-date="${d}" data-min="${n}" data-slot="${i*7+j}" tabindex="${(state.heatSlot??0)===i*7+j?0:-1}" aria-label="${d.slice(5)} ${week[day(d)]}요일 ${hm(n)}, ${selected.length}명 중 ${ok}명 가능, 미입력 ${unknown}명" aria-haspopup="dialog"></button>`}).join('')}</div></div>`).join('');
+ function teamCalendar(weekData,selected){
+ const dates=weekData.map(day=>day.date);
+ const columns=dates.map((d,j)=>`<div class="calendar-day-track ${d===calendarToday()?'is-today':''}" data-date="${d}"><div class="team-slot-layer">${Array.from({length:48},(_,i)=>{const n=i*30,{available:ok,unknown}=weekData[j].slots[i];return `<button type="button" class="heat heat-${!selected.length||unknown?'unknown':ok===selected.length?'all':ok?'some':'none'}" title="가능 ${ok} / 선택 ${selected.length} · 미입력 ${unknown}" data-action="heat-cell" data-date="${d}" data-min="${n}" data-slot="${i*7+j}" tabindex="${(state.heatSlot??0)===i*7+j?0:-1}" aria-label="${d.slice(5)} ${week[day(d)]}요일 ${hm(n)}, ${selected.length}명 중 ${ok}명 가능, 미입력 ${unknown}명" aria-haspopup="dialog"></button>`}).join('')}</div></div>`).join('');
  return renderCalendarFrame({dates,columns,team:true});
  }
+ function commonAvailabilityView(weekData,selected){
+  const current=weekData.find(row=>row.date===state.heatDate)||weekData[0];
+  const duration=n=>`${Math.floor(n/60)}시간${n%60?' '+n%60+'분':''}`;
+  return `<section class="card team-availability-insights" aria-labelledby="common-availability-title">
+   <div class="row between"><h2 id="common-availability-title" tabindex="-1">공통 가능 시간</h2><span class="pill">${selected.length}명 선택</span></div>
+   ${selected.length?`<p class="muted tiny">선택한 팀원 모두 가능으로 확인된 시간만 표시합니다. 기피·미입력·확정 회의는 제외합니다.</p>
+    <div class="common-week" aria-label="요일별 공통 가능 시간">${weekData.map(row=>`<button type="button" class="${row.date===current.date?'':'ghost'}" data-action="team-availability-day" data-date="${row.date}" aria-pressed="${row.date===current.date}"><span>${week[day(row.date)]} ${row.date.slice(5)}</span><strong>${duration(row.commonMinutes)}</strong></button>`).join('')}</div>
+    <h3>${current.date} · 공통 시간대</h3>
+    ${current.ranges.length?`<ul class="common-ranges">${current.ranges.map(range=>`<li class="pill available">${calendarTime(range.start)}~${calendarTime(range.end)} · ${duration(range.end-range.start)}</li>`).join('')}</ul>`:'<p class="muted">확인된 공통 가능 시간이 없습니다.</p>'}
+    ${current.unknownMinutes?`<p class="tiny muted">선택 팀원 중 미입력이 있는 시간: ${duration(current.unknownMinutes)} (공통 가능 시간에 포함하지 않음)</p>`:''}
+    <h3>선택한 팀원별 가능 시간</h3>
+    <div class="availability-comparison">${current.byMember.map(row=>`<div class="list-item"><div class="row between"><b>${esc(member(row.id))}</b><span>${duration(row.availableMinutes)} 가능</span></div><progress value="${row.availableMinutes}" max="1440" aria-label="${esc(member(row.id))} 하루 가능 시간"></progress>${row.unknownMinutes?`<span class="muted tiny">미입력 ${duration(row.unknownMinutes)}</span>`:''}</div>`).join('')}</div>`:'<p class="muted">회의 추천의 참석 대상에서 팀원을 선택하세요.</p>'}
+  </section>`;
+ }
  function teamView(){const start=calendarWeek(state.heatDate).startDate,selected=state.selected;const prefs=state.prefs||{};
+  const weekData=weekAvailability(state.schedules,selected,start);
   const defaults=availabilityPeriod(),active=requestedPeriod();
   const suggestedRange=state.recommend?.options;
   const startDate=suggestedRange?.startDate??active?.start_date??(prefs.startDate>=dateNow()?prefs.startDate:defaults.start_date);
@@ -187,7 +203,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     </form>
     ${state.recommendError?`<p class="alert error" id="recommend-error" role="alert" tabindex="-1">${esc(state.recommendError)}</p>`:''}
     ${recommendResults()}
-   </section>${meetingsView()}</div><section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2>주간 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(start,selected)}</section>`}
+   </section>${meetingsView()}</div><section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2>주간 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(weekData,selected)}</section>${commonAvailabilityView(weekData,selected)}`}
  function recommendResults(){
   if(!state.recommend)return state.recommendNeedsRefresh?'<p class="alert" role="status">팀 일정이 변경됐어요. 회의 시간을 다시 검색해 주세요.</p>':'';
   const {items,options,unknownMembers}=state.recommend;
@@ -279,6 +295,11 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   }
  }
  async function click(a,x){
+  if(a==='team-availability-day'){
+   await navigateCalendar({heatDate:x.dataset.date});
+   document.querySelector(`[data-action="team-availability-day"][data-date="${x.dataset.date}"]`)?.focus({preventScroll:true});
+   return true;
+  }
   if(a==="team-calendar-nav"||a==="team-calendar-today"){await navigateCalendar({heatDate:a==="team-calendar-today"?dateNow():addDays(state.heatDate,Number(x.dataset.offset))});return true}
   if(['remind-availability','request-availability','request-result-availability'].includes(a)){
    let body={};
