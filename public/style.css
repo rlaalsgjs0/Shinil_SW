@@ -951,3 +951,12 @@ main[data-view="team"]>.flow-compact>.row{margin-inline-start:auto}
 /* Align dashboard heading baselines as well as the info icon. */
 .dashboard-widget .card .help-heading>h2{margin:0}
 .dashboard-metric>.help-heading{min-height:24px}
+
+/* Bulk attendee actions lead the same wrapping row as individual names. */
+.team-attendees .attendee-checks{align-items:center;gap:8px}
+.attendee-bulk{display:flex;align-items:center;gap:6px;flex:0 0 auto;max-width:100%}
+.team-attendees .attendee-bulk button,.team-attendees .attendee-checks>label{min-height:44px}
+.team-attendees .attendee-bulk button{white-space:nowrap}
+.team-attendees .attendee-checks>label{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
+.team-attendees .attendee-checks>label input{flex-shrink:0;margin:0}
+@media(max-width:320px){.attendee-bulk{flex-wrap:wrap}}

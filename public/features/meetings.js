@@ -42,7 +42,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    </div>
   </section>`;
  }
- function selectedChecks(){return `<div class="row"><button type="button" class="small ghost" data-action="select-all">전체 선택</button><button type="button" class="small ghost" data-action="select-none">전체 해제</button></div><div class="member-checks">${activeMembers().map(m=>`<label><input type="checkbox" class="member-select" value="${m.id}" ${state.selected.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div>`}
+ function selectedChecks(){return `<div class="member-checks attendee-checks"><div class="attendee-bulk" role="group" aria-label="전체 참석 대상 선택"><button type="button" class="small ghost" data-action="select-all">전체 선택</button><button type="button" class="small ghost" data-action="select-none">전체 해제</button></div>${activeMembers().map(m=>`<label><input type="checkbox" class="member-select" value="${m.id}" ${state.selected.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div>`}
  function meetingStatus(meeting){
   return meeting.status==='cancelled'?'취소됨':meeting.version>1?'변경됨':'확정';
  }

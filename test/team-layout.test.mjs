@@ -41,3 +41,13 @@ test('team calendar help is immediately adjacent to the title, before the date r
  const heading=html.indexOf('<h2>팀 시간표</h2>');
  assert.ok(html.indexOf('class="help-tip"',heading)<html.indexOf('class="calendar-range"',heading));
 });
+
+test('bulk attendee actions precede the individual names inside the same wrapping row',()=>{
+ const html=renderTeam(['a','b']);
+ const row=html.indexOf('class="member-checks attendee-checks"');
+ const all=html.indexOf('data-action="select-all"',row);
+ const none=html.indexOf('data-action="select-none"',row);
+ const first=html.indexOf('class="member-select"',row);
+ assert.ok(row>=0&&all>row&&none>all&&first>none);
+ assert.match(html.slice(row,first),/class="attendee-bulk" role="group"/);
+});
