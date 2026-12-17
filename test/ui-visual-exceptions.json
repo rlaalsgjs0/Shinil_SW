@@ -1,0 +1,702 @@
+[
+  {
+    "selector": "input[type=color]",
+    "property": "width",
+    "value": "48px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": "input[type=color]",
+    "property": "height",
+    "value": "39px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": "textarea",
+    "property": "min-height",
+    "value": "85px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": "h2",
+    "property": "line-height",
+    "value": "1.3",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": "p",
+    "property": "line-height",
+    "value": "1.55",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".card",
+    "property": "box-shadow",
+    "value": "0 3px 12px transparent",
+    "category": "appearance",
+    "reason": "Candidate for semantic token reuse; verify theme behavior."
+  },
+  {
+    "selector": ".schedule-grid,.heat-grid",
+    "property": "min-width",
+    "value": "760px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".schedule-grid>*,.heat-grid>*",
+    "property": "min-height",
+    "value": "31px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".schedule-grid .head,.heat-grid .head",
+    "property": "z-index",
+    "value": "1",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".legend",
+    "property": "height",
+    "value": "14px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".legend",
+    "property": "width",
+    "value": "135px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".legend",
+    "property": "background",
+    "value": "linear-gradient(90deg,rgba(47,112,187,.08),rgba(47,112,187,.54))",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": "#toast",
+    "property": "max-width",
+    "value": "380px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".weekday-choice input",
+    "property": "width",
+    "value": "16px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".weekday-choice input",
+    "property": "height",
+    "value": "16px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".calendar-scroll",
+    "property": "max-height",
+    "value": "700px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-header,.calendar-body",
+    "property": "min-width",
+    "value": "658px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-header",
+    "property": "z-index",
+    "value": "4",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".calendar-event-layer",
+    "property": "z-index",
+    "value": "2",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".calendar-event",
+    "property": "border",
+    "value": "1px solid",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-event",
+    "property": "border-left-width",
+    "value": "4px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-event:focus-visible",
+    "property": "outline-offset",
+    "value": "1px",
+    "category": "focus",
+    "reason": "Review focus visibility, clipping and forced-colors behavior."
+  },
+  {
+    "selector": ".calendar-scroll",
+    "property": "min-height",
+    "value": "320px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-event.selected",
+    "property": "outline",
+    "value": "3px solid var(--focus-ring)",
+    "category": "focus",
+    "reason": "Review focus visibility, clipping and forced-colors behavior."
+  },
+  {
+    "selector": ".calendar-event.selected",
+    "property": "box-shadow",
+    "value": "0 0 0 1px white inset",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".auth-invite",
+    "property": "max-width",
+    "value": "460px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".availability-cancel summary",
+    "property": "min-height",
+    "value": "32px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": "@font-face",
+    "property": "font-weight",
+    "value": "45 920",
+    "category": "font-metadata",
+    "reason": "Variable font supported weight range, not a UI text weight."
+  },
+  {
+    "selector": "h1",
+    "property": "line-height",
+    "value": "1.16",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".sidebar",
+    "property": "background",
+    "value": "#f3f4f9",
+    "category": "appearance",
+    "reason": "Candidate for semantic token reuse; verify theme behavior."
+  },
+  {
+    "selector": ".teamtime-mark",
+    "property": "width",
+    "value": "30px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".teamtime-mark",
+    "property": "height",
+    "value": "30px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".teamtime-mark::before",
+    "property": "width",
+    "value": "13px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".teamtime-mark::before",
+    "property": "height",
+    "value": "13px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".teamtime-mark::before",
+    "property": "border",
+    "value": "1.5px solid currentColor",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".teamtime-mark::before",
+    "property": "box-shadow",
+    "value": "inset 0 0 0 2px var(--accent)",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".project-avatar, .account-avatar",
+    "property": "width",
+    "value": "30px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".project-avatar, .account-avatar",
+    "property": "height",
+    "value": "30px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".task",
+    "property": "border-inline-start-width",
+    "value": "2px",
+    "category": "appearance",
+    "reason": "Candidate for semantic token reuse; verify theme behavior."
+  },
+  {
+    "selector": ".auth",
+    "property": "width",
+    "value": "min(100% - 32px, 1060px)",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".auth-head h1",
+    "property": "line-height",
+    "value": "1.16",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".auth-result, .auth-invite",
+    "property": "max-width",
+    "value": "580px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".loading[role=status]",
+    "property": "width",
+    "value": "min(calc(100% - 32px), 28rem)",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".heat-grid .heat-axis",
+    "property": "z-index",
+    "value": "1",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".heat-grid .head",
+    "property": "z-index",
+    "value": "2",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".heat-grid .head.heat-axis",
+    "property": "z-index",
+    "value": "3",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".team-section-nav",
+    "property": "max-width",
+    "value": "540px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".notice-count",
+    "property": "background",
+    "value": "#b42318",
+    "category": "appearance",
+    "reason": "Candidate for semantic token reuse; verify theme behavior."
+  },
+  {
+    "selector": ".notice-count",
+    "property": "min-width",
+    "value": "19px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".notice-count",
+    "property": "line-height",
+    "value": "15px",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".dashboard-donut svg",
+    "property": "width",
+    "value": "140px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".chart-legend",
+    "property": "min-width",
+    "value": "120px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-heading,.heat-grid .head",
+    "property": "min-height",
+    "value": "72px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-event",
+    "property": "border-left",
+    "value": "3px solid",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".heat-grid",
+    "property": "min-width",
+    "value": "660px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".heat-grid button.heat",
+    "property": "border",
+    "value": "1px solid transparent",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".heat-grid button.heat",
+    "property": "min-height",
+    "value": "40px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".heat-legend i",
+    "property": "width",
+    "value": "13px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".heat-legend i",
+    "property": "height",
+    "value": "13px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".heat-legend i",
+    "property": "border",
+    "value": "1px solid #0001",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".team-shared-calendar",
+    "property": "max-height",
+    "value": "700px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".team-shared-calendar .calendar-axis",
+    "property": "z-index",
+    "value": "3",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".team-shared-calendar .calendar-heading:first-child",
+    "property": "z-index",
+    "value": "5",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".team-shared-calendar",
+    "property": "min-height",
+    "value": "320px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".task-status-chart progress",
+    "property": "height",
+    "value": "8px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".nav button[aria-current=\"page\"]::before",
+    "property": "width",
+    "value": "3px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".common-week button",
+    "property": "min-height",
+    "value": "56px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".workflow-move form label",
+    "property": "min-width",
+    "value": "100px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".skip-link:not([hidden])",
+    "property": "z-index",
+    "value": "30",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": "#main-content:focus,#project-analysis:focus,.meeting-record section:focus",
+    "property": "outline-offset",
+    "value": "3px",
+    "category": "focus",
+    "reason": "Review focus visibility, clipping and forced-colors behavior."
+  },
+  {
+    "selector": ".modal",
+    "property": "max-height",
+    "value": "min(90dvh,calc(100dvh - 32px))",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".modal>header",
+    "property": "z-index",
+    "value": "2",
+    "category": "layer",
+    "reason": "Review local stacking context and overlay ordering."
+  },
+  {
+    "selector": ".result-region:focus-visible",
+    "property": "outline-offset",
+    "value": "4px",
+    "category": "focus",
+    "reason": "Review focus visibility, clipping and forced-colors behavior."
+  },
+  {
+    "selector": ".result-region[aria-busy=true]",
+    "property": "min-height",
+    "value": "60px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".modal",
+    "property": "max-height",
+    "value": "calc(100dvh - 16px)",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".modal :focus-visible,.result-region:focus-visible,.skip-link:focus",
+    "property": "outline",
+    "value": "2px solid Highlight",
+    "category": "focus",
+    "reason": "Review focus visibility, clipping and forced-colors behavior."
+  },
+  {
+    "selector": ".dashboard-widget>.dashboard-metric",
+    "property": "min-height",
+    "value": "168px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".dashboard-widget>.dashboard-metric",
+    "property": "min-height",
+    "value": "160px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".sr-only",
+    "property": "width",
+    "value": "1px",
+    "category": "accessibility",
+    "reason": "Screen-reader-only geometry; preserve accessible content."
+  },
+  {
+    "selector": ".sr-only",
+    "property": "height",
+    "value": "1px",
+    "category": "accessibility",
+    "reason": "Screen-reader-only geometry; preserve accessible content."
+  },
+  {
+    "selector": ".help-tip",
+    "property": "line-height",
+    "value": "1",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ":where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger",
+    "property": "line-height",
+    "value": "1",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".help-tip-text",
+    "property": "max-width",
+    "value": "calc(100vw - 32px)",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".help-tip-trigger:focus-visible",
+    "property": "outline-offset",
+    "value": "1px",
+    "category": "focus",
+    "reason": "Review focus visibility, clipping and forced-colors behavior."
+  },
+  {
+    "selector": ".dashboard-metric .metric-detail",
+    "property": "min-height",
+    "value": "18px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".task-name>button.task-toggle",
+    "property": "line-height",
+    "value": "1",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".task-progress progress",
+    "property": "height",
+    "value": "6px",
+    "category": "dimension",
+    "reason": "Review responsive layout and interactive target size."
+  },
+  {
+    "selector": ".theme-preview",
+    "property": "height",
+    "value": "66px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".theme-preview",
+    "property": "border",
+    "value": "1px solid var(--preview-edge)",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".theme-preview i",
+    "property": "border",
+    "value": "1px solid var(--preview-edge)",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".dashboard-availability>.availability-summary.flow-compact>h2",
+    "property": "line-height",
+    "value": "1.25",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".dashboard-widget .card h2",
+    "property": "line-height",
+    "value": "1.3",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".dashboard-widget .card .stat",
+    "property": "line-height",
+    "value": "1.15",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ":is(main[data-view],.modal) h2",
+    "property": "line-height",
+    "value": "1.3",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".modal>header h2",
+    "property": "line-height",
+    "value": "1.25",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ":is(main[data-view],.modal) .analysis-metrics b",
+    "property": "line-height",
+    "value": "1.25",
+    "category": "typography",
+    "reason": "Candidate for typography normalization; verify text clipping."
+  },
+  {
+    "selector": ".team-summary-heat-track",
+    "property": "height",
+    "value": "20px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-chevron",
+    "property": "width",
+    "value": "9px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-chevron",
+    "property": "height",
+    "value": "9px",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  },
+  {
+    "selector": ".calendar-chevron",
+    "property": "border-width",
+    "value": "0 2px 2px 0",
+    "category": "specialized",
+    "reason": "Review data or miniature geometry and theme contrast."
+  }
+]
