@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;line-height:1.5}
+body{margin:0;line-height:var(--leading-body)}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;border:0;border-radius:var(--control-radius);padding:var(--space-2) var(--space-4);background:var(--accent);color:var(--color-white);font-weight:var(--type-weight-heading)}
 button:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
@@ -7,7 +7,7 @@ button:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 .danger{background:var(--color-danger)}
 .small{padding:var(--space-1) var(--space-2);font-size:.8rem}
 .link{background:none;color:var(--accent-ink);padding:var(--space-1)}
-input,select,textarea{border:var(--border-width) solid var(--field-edge);border-radius:var(--control-radius);background:var(--surface);color:var(--ink);padding:var(--space-2) var(--space-3);min-width:0;line-height:1.5}
+input,select,textarea{border:var(--border-width) solid var(--field-edge);border-radius:var(--control-radius);background:var(--surface);color:var(--ink);padding:var(--space-2) var(--space-3);min-width:0;line-height:var(--leading-body)}
 input:is([type=text],[type=password],[type=email],[type=search],[type=number],[type=date],[type=time],:not([type])),select{min-height:var(--control-height)}
 input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
 input[type=color]{padding:2px;width:48px;height:39px}
@@ -16,9 +16,9 @@ label{display:flex;flex-direction:column;gap:var(--gap-label);font-size:var(--fo
 label.check{flex-direction:row;align-items:center;gap:var(--space-2)}
 form{display:grid;gap:var(--space-3)}
 .nav{display:grid;gap:var(--space-1)}
-h1{font-size:1.7rem;line-height:1.2;letter-spacing:-.025em;margin:0}
+h1{font-size:1.7rem;line-height:var(--leading-tight);letter-spacing:-.025em;margin:0}
 h2{font-size:1.16rem;line-height:1.3;margin:0 0 var(--space-3)}
-h3{font-size:var(--font-body);line-height:1.35;margin:0 0 var(--space-2)}
+h3{font-size:var(--font-body);line-height:var(--leading-compact);margin:0 0 var(--space-2)}
 p{line-height:1.55}
 .muted{color:var(--muted)}
 .tiny{font-size:.79rem}
@@ -116,8 +116,8 @@ p{line-height:1.55}
 .calendar-event-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
 .calendar-event{position:absolute;pointer-events:auto;text-align:left;padding:var(--space-1) 5px;border-radius:var(--radius-small);border:1px solid;border-left-width:4px;overflow:hidden;display:flex;flex-direction:column;gap:var(--gap-icon);justify-content:flex-start;font-weight:500;min-width:0;user-select:none}
 .calendar-event.available{background:#c8edd8;border-color:#22a563;color:#155a35}.calendar-event.unavailable{background:#fbd7dc;border-color:#df515c;color:#812832}.calendar-event.avoid{background:#fff0b8;border-color:#e8b82f;color:#705308}
-.calendar-event-title{font-size:.8125rem;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;line-height:1.2}
-.calendar-event-status{font-size:var(--font-caption);line-height:1.2;white-space:nowrap}.calendar-event-time{font-size:var(--font-caption);line-height:1.2;white-space:nowrap}.calendar-event.short{padding-top:2px;gap:0}.calendar-event.short .calendar-event-time{display:none}
+.calendar-event-title{font-size:.8125rem;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;line-height:var(--leading-tight)}
+.calendar-event-status{font-size:var(--font-caption);line-height:var(--leading-tight);white-space:nowrap}.calendar-event-time{font-size:var(--font-caption);line-height:var(--leading-tight);white-space:nowrap}.calendar-event.short{padding-top:2px;gap:0}.calendar-event.short .calendar-event-time{display:none}
 .calendar-event:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:1px}.calendar-mobile{display:none}
 .calendar-single .calendar-header,.calendar-single .calendar-body{grid-template-columns:56px minmax(0,1fr);min-width:0}.calendar-single .calendar-heading span{display:inline;margin-left:var(--space-2)}.calendar-single .calendar-event-title{font-size:.84rem}
 
@@ -230,7 +230,7 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
  min-height: var(--control-height);
 }
 :where(.row, .calendar-controls) > :is(button, .meeting-download) {
- line-height: 1.35;
+ line-height: var(--leading-compact);
 }
 .modal header h2 { margin: 0; }
 .modal header button { min-width: var(--control-height); min-height: var(--control-height); flex: 0 0 auto; }
@@ -308,6 +308,10 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
  --font-small: .8rem;
  --font-label: .88rem;
  --font-body: 1rem;
+ --leading-body: 1.5;
+ --leading-compact: 1.35;
+ --leading-tight: 1.2;
+ --leading-label: 1.4;
  /* Spacing contract: 2/4/8/12/16/24px, selected by relationship, not by page. */
  --gap-icon: 2px;
  --gap-label: var(--space-1);
@@ -394,7 +398,7 @@ a { color: var(--accent-ink); text-underline-offset: .22em; }
  background: linear-gradient(90deg, transparent 45%, currentColor 45% 55%, transparent 55%) top center / 100% 54% no-repeat;
 }
 .sidebar-project { padding: 9px; border-radius: var(--control-radius); background: var(--surface); border: var(--border-width) solid var(--edge); }
-.project-name { font-size: .86rem; font-weight: 760; line-height: 1.35; overflow-wrap: anywhere; }
+.project-name { font-size: .86rem; font-weight: 760; line-height: var(--leading-compact); overflow-wrap: anywhere; }
 .project-avatar, .account-avatar {
  display: grid;
  place-items: center;
@@ -481,7 +485,7 @@ input, select, textarea { accent-color: var(--accent); }
   padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
   background: var(--surface); border-top: var(--border-width) solid var(--edge);
  }
- .bottom-nav button { min-width: 0; width: 100%; min-height: var(--control-height); padding: var(--space-1) 2px; background: transparent; color: var(--muted); font-size: .75rem; line-height: 1.2; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+ .bottom-nav button { min-width: 0; width: 100%; min-height: var(--control-height); padding: var(--space-1) 2px; background: transparent; color: var(--muted); font-size: .75rem; line-height: var(--leading-tight); white-space: normal; word-break: normal; overflow-wrap: anywhere; }
  .auth-workspace { grid-template-columns: 1fr; gap: var(--space-6); }
  .auth-head { padding-block: var(--space-2); }
  .auth-brand { margin-bottom: var(--space-4); }
@@ -515,7 +519,7 @@ input, select, textarea { accent-color: var(--accent); }
 .field-action input[type=date] { width: 100%; font-size:var(--font-body); }
 .field-action :is(input,button), #confirm-form > button {
  min-height: var(--control-height);
- line-height: 1.4;
+ line-height: var(--leading-label);
 }
 #confirm-form > button { align-self: end; }
 
@@ -632,7 +636,7 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
  overflow-wrap: anywhere;
 }
 
-.section-info{position:relative;display:inline-flex;flex-shrink:0;align-items:center}.section-info-trigger{background:transparent;color:inherit;border:0;box-shadow:none;padding:0;min-width:var(--control-height);min-height:var(--control-height);font-size:19px;cursor:help}.section-info-tip{display:none;position:absolute;right:0;top:100%;z-index:var(--layer-tooltip);width:min(280px,75vw);padding:var(--inset-panel);border:var(--border-width) solid currentColor;border-radius:var(--control-radius);background:Canvas;color:CanvasText;font-size:var(--type-meta);font-weight:var(--type-weight-body);white-space:normal;line-height:1.5;box-shadow:0 4px 16px #0002}.section-info:hover .section-info-tip,.section-info:focus-within .section-info-tip{display:block}.section-info-heading{align-items:center}
+.section-info{position:relative;display:inline-flex;flex-shrink:0;align-items:center}.section-info-trigger{background:transparent;color:inherit;border:0;box-shadow:none;padding:0;min-width:var(--control-height);min-height:var(--control-height);font-size:19px;cursor:help}.section-info-tip{display:none;position:absolute;right:0;top:100%;z-index:var(--layer-tooltip);width:min(280px,75vw);padding:var(--inset-panel);border:var(--border-width) solid currentColor;border-radius:var(--control-radius);background:Canvas;color:CanvasText;font-size:var(--type-meta);font-weight:var(--type-weight-body);white-space:normal;line-height:var(--leading-body);box-shadow:0 4px 16px #0002}.section-info:hover .section-info-tip,.section-info:focus-within .section-info-tip{display:block}.section-info-heading{align-items:center}
 
 .help-tip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;cursor:help;color:var(--ink);font-size:var(--font-body);flex:none}.help-tip-text{display:none;position:absolute;right:0;top:100%;z-index:var(--layer-tooltip);width:min(260px,75vw);padding:var(--inset-panel);border:var(--border-width) solid var(--edge);border-radius:var(--control-radius);background:var(--surface-subtle);color:var(--ink);font-size:.8rem;font-weight:var(--type-weight-body);text-align:left;white-space:normal;box-shadow:0 4px 14px #0002}.help-tip:hover .help-tip-text,.help-tip:focus .help-tip-text{display:block}.help-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
 
@@ -836,7 +840,7 @@ body:has(.modal-wrap){overflow:hidden}
 @media(min-width:1250px){.meeting-workspace{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .meeting-workspace > .card {display:flex;flex-direction:column;min-width:0}
 .meeting-workspace .meeting-actions {flex-wrap:wrap}
-:where(main,.auth,.modal) button:is(.small,.link):not(.calendar-event,.calendar-hour,.slot,.heat) {min-height:var(--compact-height);line-height:1.35}
+:where(main,.auth,.modal) button:is(.small,.link):not(.calendar-event,.calendar-hour,.slot,.heat) {min-height:var(--compact-height);line-height:var(--leading-compact)}
 :where(main,.auth,.modal) button:is(.task-toggle,.task-actions button) {min-width:var(--compact-height)}
 .modal :is(button.small,button.ghost,button.link,a.small,summary){min-height:var(--control-height)}
 .meeting-download {min-height:var(--compact-height)}
@@ -888,7 +892,7 @@ body:has(.modal-wrap){overflow:hidden}
 :where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger{display:grid;place-items:center;inline-size:var(--inline-target);block-size:var(--inline-target);min-inline-size:var(--inline-target);min-block-size:var(--inline-target);padding:0;border:0;background:transparent;color:var(--muted);line-height:1;border-radius:var(--radius-pill);flex:none}
 .help-tip-trigger svg{display:block;width:var(--icon-inline-size);height:var(--icon-inline-size);pointer-events:none}
 .help-tip:hover .help-tip-text,.help-tip:focus-within .help-tip-text{display:block}
-.help-tip-text{line-height:1.5;z-index:var(--layer-help);text-wrap:pretty;max-width:calc(100vw - 32px);overflow-wrap:anywhere}
+.help-tip-text{line-height:var(--leading-body);z-index:var(--layer-help);text-wrap:pretty;max-width:calc(100vw - 32px);overflow-wrap:anywhere}
 .help-heading,.section-info-heading{display:flex;align-items:center;gap:var(--gap-icon)}
 .calendar-panel-header{display:flex;align-items:center;gap:var(--space-3)}
 .help-heading{justify-content:flex-start;flex-wrap:wrap}
@@ -1049,7 +1053,7 @@ form>p,form>h3,form>h4{margin-block:0}
 /* P0 task overview: compact scan-friendly list with disclosed management actions. */
 .task-overview{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--gap-content)}
 .task-summary{display:grid;gap:var(--gap-content);min-width:0}
-.task-name>.task-title{display:inline-flex;align-items:center;min-width:0;min-height:var(--inline-target);padding:0;font-size:var(--font-body);font-weight:750;line-height:1.4;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.task-name>.task-title{display:inline-flex;align-items:center;min-width:0;min-height:var(--inline-target);padding:0;font-size:var(--font-body);font-weight:750;line-height:var(--leading-label);text-align:start;white-space:normal;overflow-wrap:anywhere}
 .task-name>.task-title:hover{text-decoration:underline}
 .task-meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--gap-label) var(--gap-control);font-size:.83rem;color:var(--muted)}
 .task-meta>span{min-width:0;overflow-wrap:anywhere}
@@ -1152,11 +1156,11 @@ form>p,form>h3,form>h4{margin-block:0}
 }
 .availability-summary-meta{display:grid;gap:var(--gap-label);min-width:0;overflow-wrap:anywhere}
 .dashboard-availability .availability-summary-meta>.availability-summary-count{
- font-size:var(--type-body);line-height:1.4;color:var(--ink)
+ font-size:var(--type-body);line-height:var(--leading-label);color:var(--ink)
 }
 .availability-summary-count strong{font-weight:var(--type-weight-control);font-variant-numeric:tabular-nums}
 .dashboard-availability .availability-summary-meta>:is(.availability-summary-period,.availability-summary-pending){
- font-size:var(--type-meta);line-height:1.5;
+ font-size:var(--type-meta);line-height:var(--leading-body);
 }
 .availability-summary-period time{white-space:nowrap;font-variant-numeric:tabular-nums}
 .dashboard-availability>.availability-summary.flow-compact>.availability-summary-actions{
@@ -1183,17 +1187,17 @@ form>p,form>h3,form>h4{margin-block:0}
 }
 main[data-view] #page-title{
  font-size:var(--type-page);font-weight:var(--type-weight-heading);
- line-height:1.2;letter-spacing:-.02em;
+ line-height:var(--leading-tight);letter-spacing:-.02em;
 }
 .dashboard-widget>.card,.dashboard-availability .onboard{
- font-size:var(--type-body);font-weight:var(--type-weight-body);line-height:1.5;letter-spacing:0;
+ font-size:var(--type-body);font-weight:var(--type-weight-body);line-height:var(--leading-body);letter-spacing:0;
 }
 .dashboard-widget .card h2{
  font-size:var(--type-card);font-weight:var(--type-weight-heading);
  line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere;
 }
 .dashboard-widget .card h3{
- font-size:var(--type-body);font-weight:var(--type-weight-heading);line-height:1.35;
+ font-size:var(--type-body);font-weight:var(--type-weight-heading);line-height:var(--leading-compact);
 }
 .dashboard-widget .card :is(b,strong){font-weight:var(--type-weight-control)}
 .dashboard-widget .card .stat{
@@ -1201,16 +1205,16 @@ main[data-view] #page-title{
  line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
 }
 .dashboard-widget .card :is(.muted,.tiny,small,time,.metric-detail,.pill){
- font-size:var(--type-meta);line-height:1.5;
+ font-size:var(--type-meta);line-height:var(--leading-body);
 }
 .dashboard-widget .card :is(.muted,.tiny,small,time,.metric-detail){font-weight:var(--type-weight-body)}
 .dashboard-widget .card .pill{font-weight:var(--type-weight-control)}
 .dashboard-widget .card .table :is(th,td){
- font-size:var(--type-control);line-height:1.5;font-variant-numeric:tabular-nums;
+ font-size:var(--type-control);line-height:var(--leading-body);font-variant-numeric:tabular-nums;
 }
 .dashboard-widget .card .table th{font-weight:var(--type-weight-control)}
 :is(.dashboard-widget,.dashboard-toolbar,.dashboard-availability) button:not(.help-tip-trigger){
- font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
+ font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:var(--leading-label);
 }
 .dashboard-widget .card .dashboard-item{
  font-size:var(--type-body);font-weight:var(--type-weight-control);
@@ -1218,7 +1222,7 @@ main[data-view] #page-title{
 .dashboard-widget .card .dashboard-item .tiny{color:var(--muted)}
 .dashboard-widget .widget-controls{font-size:var(--type-control)}
 .dashboard-widget :is(.task-status-chart,.member-chart) .row{
- font-size:var(--type-control);line-height:1.5;
+ font-size:var(--type-control);line-height:var(--leading-body);
 }
 .dashboard-widget :is(.task-status-chart,.member-chart) .row>:first-child{
  font-weight:var(--type-weight-body);min-width:0;overflow-wrap:anywhere;
@@ -1243,49 +1247,49 @@ main[data-view] #page-title{
 /* Apply the same type roles to the workspace and its dialogs. Calendar cells
    retain a compact scale because their height represents elapsed time. */
 :is(main[data-view],.modal){
- font-size:var(--type-body);font-weight:var(--type-weight-body);line-height:1.5;letter-spacing:0;
+ font-size:var(--type-body);font-weight:var(--type-weight-body);line-height:var(--leading-body);letter-spacing:0;
 }
 :is(main[data-view],.modal) h2{
  font-size:var(--type-card);font-weight:var(--type-weight-heading);line-height:1.3;letter-spacing:-.015em;
 }
 :is(main[data-view],.modal) :is(h3,h4){
- font-size:var(--type-body);font-weight:var(--type-weight-heading);line-height:1.35;letter-spacing:0;
+ font-size:var(--type-body);font-weight:var(--type-weight-heading);line-height:var(--leading-compact);letter-spacing:0;
 }
 .modal>header h2{font-size:var(--type-section);line-height:1.25}
 :is(main[data-view],.modal) :is(b,strong){font-weight:var(--type-weight-control)}
 :is(main[data-view],.modal) :is(.tiny,small,.task-meta,.save-status,.calendar-legend,.calendar-hour-label,.calendar-heading span,.deadline-list-date time,.help-tip-text,.section-info-tip){
- font-size:var(--type-meta);font-weight:var(--type-weight-body);line-height:1.5;
+ font-size:var(--type-meta);font-weight:var(--type-weight-body);line-height:var(--leading-body);
 }
 :is(main[data-view],.modal) .pill{
- font-size:var(--type-meta);font-weight:var(--type-weight-control);line-height:1.5;
+ font-size:var(--type-meta);font-weight:var(--type-weight-control);line-height:var(--leading-body);
 }
 :is(main[data-view],.modal) :is(label,legend,summary,.calendar-range){
- font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
+ font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:var(--leading-label);
 }
 :is(main[data-view],.modal) button:where(:not(.help-tip-trigger,.section-info-trigger,.calendar-event,.calendar-hour,.heat,[data-action="close-modal"])){
- font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
+ font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:var(--leading-label);
 }
 :is(main[data-view],.modal) :is(input:not([type=checkbox],[type=radio]),select,textarea){
- font-size:var(--font-body);font-weight:var(--type-weight-body);line-height:1.5;
+ font-size:var(--font-body);font-weight:var(--type-weight-body);line-height:var(--leading-body);
 }
 :is(main[data-view],.modal) .task-name>.task-title{
  font-size:var(--type-body);font-weight:var(--type-weight-heading);
 }
 :is(main[data-view],.modal) .table :is(th,td){
- font-size:var(--type-control);line-height:1.5;
+ font-size:var(--type-control);line-height:var(--leading-body);
 }
 :is(main[data-view],.modal) .table th{font-weight:var(--type-weight-control)}
 :is(main[data-view],.modal) :is(time,.calendar-range,.calendar-hour-label,.calendar-date-number,.calendar-event-time,.task-progress .tiny,.analysis-metrics b){
  font-variant-numeric:tabular-nums;
 }
 :is(main[data-view],.modal) .calendar-date-number{font-size:var(--type-section);font-weight:var(--type-weight-control)}
-:is(main[data-view],.modal) .calendar-event-title{font-size:var(--type-meta);font-weight:var(--type-weight-control);line-height:1.2}
+:is(main[data-view],.modal) .calendar-event-title{font-size:var(--type-meta);font-weight:var(--type-weight-control);line-height:var(--leading-tight)}
 :is(main[data-view],.modal) .calendar-heading{font-size:var(--type-meta);font-weight:var(--type-weight-control)}
 :is(main[data-view],.modal) .analysis-metrics b{font-size:var(--type-section);font-weight:var(--type-weight-heading);line-height:1.25}
 .sidebar .project-name,.sidebar .nav button,.bottom-nav button{
- font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
+ font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:var(--leading-label);
 }
-.sidebar .account-identity{font-size:var(--type-control);line-height:1.4}
+.sidebar .account-identity{font-size:var(--type-control);line-height:var(--leading-label)}
 .sidebar .account-identity small{font-size:var(--type-meta);font-weight:var(--type-weight-body)}
 /* Keep calendar field labels intact; let the toolbar wrap the whole control. */
 :is(main[data-view],.modal) .calendar-controls label{
@@ -1406,7 +1410,7 @@ main[data-view] #page-title{
 .team-summary-kpis>.card{margin:0;display:grid;gap:var(--gap-label);align-content:start;min-width:0}
 .team-summary-kpis progress{display:block;width:100%;min-width:0;height:8px;accent-color:var(--accent)}
 .team-summary-kpis :is(h2,p,.stat){margin:0}
-.team-summary-kpis .stat{font-size:var(--type-stat);line-height:1.2;font-weight:var(--type-weight-heading);font-variant-numeric:tabular-nums}
+.team-summary-kpis .stat{font-size:var(--type-stat);line-height:var(--leading-tight);font-weight:var(--type-weight-heading);font-variant-numeric:tabular-nums}
 .team-summary .team-overview-schedule{grid-column:1/-1}
 .team-summary .team-summary-head{gap:var(--gap-control);align-items:center}
 .team-summary .team-summary-head h2{margin:0;flex:1 1 auto}
