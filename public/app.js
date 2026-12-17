@@ -325,7 +325,47 @@ function accountSettingsView(){
    </form>`:'<p class="muted tiny">권한을 넘기려면 먼저 조원을 초대하세요.</p>'}`:''}
  </section>`;
 }
-function settingsView(){const p=state.project;return `<div class="cols settings-layout"><div class="stack"><section class="card"><h2>프로젝트 정보</h2>${state.me.role==='owner'?`<form id="project-form"><label>이름<input name="name" value="${esc(p.name)}" required></label><label>설명<textarea name="description">${esc(p.description)}</textarea></label><label>목표 종료일<input type="date" name="goal_date" value="${esc(p.goal_date||'')}"></label><label class="check"><input type="checkbox" name="invite_open" ${p.invite_open?'checked':''} ${p.status&&p.status!=='active'?'disabled':''}>신규 참여 허용</label><button>설정 저장</button></form>`:`<p>${esc(p.description||'설명 없음')}</p><p>목표 종료일: ${p.goal_date||'미설정'}</p>`}</section>${managementPanel(p,state.me.role==='owner')}${DEMO_MODE?'<section class="card"><h2>초대</h2><p class="muted tiny">시연 프로젝트는 현재 브라우저에서만 열 수 있습니다.</p></section>':`<section class="card"><h2>초대</h2><p class="muted tiny">초대 코드는 프로젝트 참여용입니다. 개인 복구 코드와 다릅니다.</p><span class="pill ${p.invite_open?'available':'unavailable'}">${p.invite_open?'참여 가능':'참여 중단'}</span>${state.me.role==='owner'?`<p>보안상 기존 초대 코드는 다시 표시하지 않습니다. 새 코드를 발급하면 이전 코드는 무효가 됩니다.</p><div class="row"><button data-action="rotate-invite" ${p.status&&p.status!=='active'?'disabled':''}>코드·링크 재발급</button><button class="danger" data-action="close-invite">신규 참여 중단</button></div>${state.invite?`<div class="recovery"><code>${esc(state.invite)}</code></div><div class="row"><button class="ghost" data-copy="${esc(state.invite)}">코드 복사</button><button class="ghost" data-copy="${esc(location.origin+'/#invite='+encodeURIComponent(state.invite))}">링크 복사</button></div>`:''}`:''}</section>`}</div><div class="stack">${accountSettingsView()}<section class="card"><h2>멤버 관리</h2>${activeMembers().map(m=>`<div class="list-item row between" id="member-${esc(m.id)}" tabindex="-1"><div><b>${esc(m.nickname)}</b> <span class="pill">${m.role==='owner'?'방장':'조원'}</span> </div>${state.me.role==='owner'&&m.role!=='owner'?`<button class="small danger" data-action="remove-member" data-id="${m.id}">제외</button>`:m.id===mine()&&m.role!=='owner'?`<button class="small danger" data-action="leave">탈퇴</button>`:''}</div>`).join('')}${state.me.role==='owner'&&p.inactive_member_count?`<p class="muted tiny">${p.inactive_member_count}명의 기존 탈퇴·제외 멤버 기록이 남아 있습니다.</p><button class="danger" data-action="cleanup-members">기존 개인 기록 영구 삭제</button>`:''}</section><section class="card"><h2>최근 변경 이력</h2><div id="audit-list" class="list"><button class="ghost" data-action="load-audit">이력 불러오기</button></div></section></div></div>`}
+function settingsView(){
+ const p=state.project,owner=state.me.role==='owner',inactive=p.status&&p.status!=='active';
+ const members=activeMembers();
+ return `<div class="cols settings-layout">
+  <section class="card">
+   <h2>프로젝트 정보</h2>
+   ${owner?`<form id="project-form">
+    <div class="form-row settings-project-fields">
+     <label>이름<input name="name" value="${esc(p.name)}" required></label>
+     <label>목표 종료일<input type="date" name="goal_date" value="${esc(p.goal_date||'')}"></label>
+    </div>
+    <label>설명<textarea name="description" rows="2">${esc(p.description)}</textarea></label>
+    <div class="row settings-project-actions">
+     <label class="check"><input type="checkbox" name="invite_open" ${p.invite_open?'checked':''} ${inactive?'disabled':''}>신규 참여 허용</label>
+     <button>설정 저장</button>
+    </div>
+   </form>`:`<p>${esc(p.description||'설명 없음')}</p><p>목표 종료일: ${esc(p.goal_date||'미설정')}</p>`}
+  </section>
+  <section class="card settings-members">
+   <div class="row between"><h2>멤버 관리</h2><span class="muted tiny">${members.length}명</span></div>
+   <ul class="settings-member-list">${members.map(m=>`<li class="row between" id="member-${esc(m.id)}" tabindex="-1">
+    <div><b>${esc(m.nickname)}</b> <span class="pill">${m.role==='owner'?'방장':'조원'}</span></div>
+    ${owner&&m.role!=='owner'?`<button class="small danger" data-action="remove-member" data-id="${m.id}">제외</button>`:m.id===mine()&&m.role!=='owner'?`<button class="small danger" data-action="leave">탈퇴</button>`:''}
+   </li>`).join('')}</ul>
+   ${owner&&p.inactive_member_count?`<p class="muted tiny">${p.inactive_member_count}명의 기존 탈퇴·제외 멤버 기록이 남아 있습니다.</p><button class="danger" data-action="cleanup-members">기존 개인 기록 영구 삭제</button>`:''}
+   <section class="settings-invite">
+    <div class="row between"><h3>초대</h3>${DEMO_MODE?'':`<span class="pill ${p.invite_open?'available':'unavailable'}">${p.invite_open?'참여 가능':'참여 중단'}</span>`}</div>
+    ${DEMO_MODE?'<p class="muted tiny">시연 프로젝트는 현재 브라우저에서만 열 수 있습니다.</p>':owner?`
+     <p class="muted tiny">새 초대 코드를 발급하면 이전 코드는 무효가 됩니다.</p>
+     <div class="row"><button data-action="rotate-invite" ${inactive?'disabled':''}>코드·링크 재발급</button><button class="danger" data-action="close-invite">신규 참여 중단</button></div>
+     ${state.invite?`<div class="recovery"><code>${esc(state.invite)}</code></div><div class="row"><button class="ghost" data-copy="${esc(state.invite)}">코드 복사</button><button class="ghost" data-copy="${esc(location.origin+'/#invite='+encodeURIComponent(state.invite))}">링크 복사</button></div>`:''}
+    `:'<p class="muted tiny">초대 코드는 새 멤버가 프로젝트에 참여할 때 사용합니다.</p>'}
+   </section>
+  </section>
+  <div class="stack">${managementPanel(p,owner)}</div>
+  <div class="stack">
+   ${accountSettingsView()}
+   <section class="card"><h2>최근 변경 이력</h2><div id="audit-list" class="list"><button class="ghost" data-action="load-audit">이력 불러오기</button></div></section>
+  </div>
+ </div>`;
+}
 function progressPage(){
  const f=state.filter,tasks=state.tasks.tasks;
  const picked=f.members||[];
