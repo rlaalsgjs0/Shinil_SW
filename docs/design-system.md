@@ -105,3 +105,7 @@ Use `--type-brand` (1.125rem), `--type-badge` (.6875rem) for compact notificatio
 ### Remaining spacing review inventory
 
 `test/ui-spacing-exceptions.json` records the remaining literal spacing declarations by selector, property, value and rationale. This is a review inventory, not final accessibility approval. The contract test rejects new selector/value combinations and obsolete entries. Responsive gutters, dense calendar geometry, miniature previews and compact controls require visual review before final acceptance. Legacy banner entries remain candidates for normalization. The lightweight CSS scan does not distinguish identical selectors in different media contexts; browser checks remain necessary.
+
+### Remaining visual declaration review inventory
+
+`test/ui-visual-exceptions.json` records remaining detected visual literals by selector, property, value, category and review rationale. Entries are candidates for normalization or justified exceptions, not blanket approval. The test rejects new selector/value combinations and stale entries. Font-face metadata and screen-reader-only geometry must not be normalized as ordinary UI dimensions. The scan is limited to the existing visual property detector and does not distinguish media contexts; computed styles and browser accessibility checks are still required.
