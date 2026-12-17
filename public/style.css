@@ -603,7 +603,7 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 /* Secondary views stay within the team workspace on desktop and mobile. */
 .team-section-nav {
  display: grid;
- grid-template-columns: repeat(3,minmax(0,1fr));
+ grid-template-columns: repeat(4,minmax(0,1fr));
  gap: var(--space-2);
  max-width: 540px;
  margin-block-end: var(--space-5);
@@ -1382,4 +1382,4 @@ main[data-view] #page-title{
 .team-overview-metrics>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:var(--gap-control)}
 .team-overview-metrics dd{margin:0;font-variant-numeric:tabular-nums}
 .team-overview-progress{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--gap-control)}
-.team-overview-progress>progress{width:100%;min-width:0}
+.team-overview-progress>progress{width:100%;min-width:0;accent-color:var(--accent)}

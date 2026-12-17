@@ -206,10 +206,12 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     <details class="availability-member-details"><summary>팀원별 가능 시간</summary><div class="availability-comparison">${current.byMember.map(row=>`<div class="list-item"><div class="row between"><b>${esc(member(row.id))}</b><span>${duration(row.availableMinutes)} 가능</span></div><progress value="${row.availableMinutes}" max="1440" aria-label="${esc(member(row.id))} 하루 가능 시간"></progress>${row.unknownMinutes?`<span class="muted tiny">미입력 ${duration(row.unknownMinutes)}</span>`:''}</div>`).join('')}</div></details>`:'<p class="muted">팀원을 선택하면 공통 가능 시간이 표시됩니다.</p>'}
   </section>`;
  }
- function teamOverview(weekData,selected){
+ function teamOverview(){
+  const today=dateNow(),selected=state.selected;
+  const weekData=weekAvailability(state.schedules,selected,calendarWeek(today).startDate);
   const first=weekData[0].date,last=weekData.at(-1).date;
   const meetings=state.meetings.filter(m=>m.status==='confirmed'&&m.start_at.slice(0,10)>=first&&m.start_at.slice(0,10)<=last);
-  const counts=new Map(),today=dateNow();
+  const counts=new Map();
   for(const meeting of meetings){
    const date=meeting.start_at.slice(0,10);
    counts.set(date,(counts.get(date)??0)+1);
@@ -235,13 +237,13 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
       </li>`;
      }).join('')}
     </ol>
-    <button type="button" class="ghost" data-action="jump-section" data-target="team-timetable">팀 시간표 자세히 보기</button>
+    <button type="button" class="ghost" data-tab="team">팀 시간표 자세히 보기</button>
    </section>
    <section class="card team-overview-tasks" aria-labelledby="team-overview-tasks-title">
     <div class="row between"><h2 id="team-overview-tasks-title">과제 현황</h2><span class="tiny muted">전체 ${total}개</span></div>
     ${total?`<dl class="team-overview-metrics">${metrics.map(([name,count,key])=>`<div><dt>${name}</dt><dd class="pill ${key}">${count}</dd></div>`).join('')}</dl>`:'<p class="muted">등록된 과제가 없습니다.</p>'}
     ${progress===null?'':`<div class="team-overview-progress"><span class="tiny muted">전체 진행률</span><progress value="${progress}" max="100" aria-label="전체 과제 진행률"></progress><strong>${progress}%</strong></div>`}
-    <button type="button" class="ghost" data-tab="progress">과제 현황 자세히 보기</button>
+    <button type="button" class="ghost" data-tab="tasks">과제 현황 자세히 보기</button>
    </section>
   </div>`;
  }
@@ -251,8 +253,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   const suggestedRange=state.recommend?.options;
   const startDate=suggestedRange?.startDate??active?.start_date??(prefs.startDate>=dateNow()?prefs.startDate:defaults.start_date);
   const endDate=suggestedRange?.endDate??active?.end_date??(prefs.endDate>=dateNow()?prefs.endDate:defaults.end_date);
-  return `${teamOverview(weekData,selected)}
-   ${state.me.role==='owner'?submissionProgress():''}
+  return `${state.me.role==='owner'?submissionProgress():''}
    <nav class="team-quick-nav" aria-label="팀 일정 구역"><button type="button" class="ghost" data-action="jump-section" data-target="team-timetable">팀 시간표</button><button type="button" class="ghost" data-action="jump-section" data-target="meeting-recommendation">회의 시간 추천</button><button type="button" class="ghost" data-action="jump-section" data-target="confirmed-meetings">회의 일정</button></nav>
    <section class="card team-calendar" id="team-timetable" tabindex="-1"><div class="row between team-calendar-header"><div class="team-calendar-title"><div class="help-heading"><h2>팀 시간표</h2>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span></div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><fieldset id="team-attendees" tabindex="-1" class="recommend-attendees team-attendees">
       <legend>참석 대상 ${helpTip("이곳에서 선택한 팀원은 팀 시간표, 공통 가능 시간과 회의 시간 추천에 함께 적용됩니다.")}</legend>
@@ -531,5 +532,5 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   if(a==='edit-meeting'){openModal({type:'meeting-edit',title:'회의 수정',data:state.meetings.find(m=>m.id===x.dataset.id)},x);return true}
   if(a==='cancel-meeting'){if(!confirm('이 회의를 취소할까요? 참석자의 시간표에 추가된 회의 점유도 제거됩니다.'))return true;await action(()=>api(`/projects/${pid()}/meetings/${x.dataset.id}`,'PATCH',{version:Number(x.dataset.version),cancel:true}));await refresh();await focusMeeting(x.dataset.id);return true}
  }
- return {teamView,submissionProgress,meetingShareForm,meetingEditForm,meetingRecordForm,nextMeetingView,focusMeeting,submit,click};
+ return {teamView,teamOverview,submissionProgress,meetingShareForm,meetingEditForm,meetingRecordForm,nextMeetingView,focusMeeting,submit,click};
 }

@@ -87,10 +87,10 @@ def verify_browser(browser, base, width):
             const copy = form.querySelector('button').getBoundingClientRect();
             return date.top === copy.top && date.bottom === copy.bottom && date.height === 44;
         }""")
-        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team-overview]:visible").click()
         page.locator("button[data-team-section=progress]").click()
-        expect(page).to_have_title("팀 일정 · 팀타임")
-        expect(page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible")).to_have_attribute("aria-current", "page")
+        expect(page).to_have_title("진행 현황 · 팀타임")
+        expect(page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team-overview]:visible")).to_have_attribute("aria-current", "page")
         expect(page.locator("button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
         search = page.get_by_label("제목 검색")
         search.fill("일치하지 않는 과제 이름")
@@ -101,7 +101,8 @@ def verify_browser(browser, base, width):
         expect(page.locator(".progress-results").get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
         page.locator("button[data-team-section=tasks]").click()
         expect(page.locator("main[data-view=tasks] .task-title").get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
-        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team-overview]:visible").click()
+        page.locator("button[data-team-section=team]").click()
         expect(page.get_by_text("프로토타입 중간 점검", exact=True)).to_be_visible()
         page.get_by_role("button", name="추천 찾기").click()
         page.get_by_role("button", name="이 시간으로 회의 확정").first.click()
@@ -143,7 +144,7 @@ def verify_browser(browser, base, width):
         })
         other_team = create_project(other, base, "다른 업무 팀")
 
-        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team-overview]:visible").click()
         page.locator("button[data-team-section=tasks]").click()
         page.get_by_role("button", name="내 할 일", exact=True).click()
         expect(page).to_have_url(base + "/#tab=team&section=tasks&view=mine")
@@ -162,7 +163,8 @@ def verify_browser(browser, base, width):
         page.goto(base + "/#tab=progress")
         expect(page.locator("button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
         expect(page.get_by_label("제목 검색")).to_be_visible()
-        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team-overview]:visible").click()
+        page.locator("button[data-team-section=team]").click()
         card = page.locator("#meeting-" + meeting["id"])
         expect(card).to_be_visible()
         card.get_by_role("button", name="회의 정보 복사").click()
@@ -250,9 +252,11 @@ def verify_layout(browser, base, width):
         }"""), (width, "dashboard typography roles")
         menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
         expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
-        for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"), ("team", "팀 일정"), ("tasks", "팀 일정"), ("progress", "팀 일정"), ("settings", "설정")):
-            parent = "team" if tab in ("tasks", "progress") else tab
-            if tab in ("tasks", "progress"):
+        for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"),
+                           ("team-overview", "팀 일정 대시보드"), ("team", "팀 시간표·회의"),
+                           ("tasks", "과제·역할"), ("progress", "진행 현황"), ("settings", "설정")):
+            parent = "team-overview" if tab in ("team", "tasks", "progress") else tab
+            if tab in ("team", "tasks", "progress"):
                 page.locator(f"button[data-team-section={tab}]").click()
             else:
                 page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={tab}]:visible").click()
@@ -263,8 +267,8 @@ def verify_layout(browser, base, width):
             expect(page.locator(".account-identity small")).not_to_be_empty()
             expect(page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={parent}]:visible")).to_have_attribute("aria-current", "page")
             expect(menu).to_have_count(4)
-            if parent == "team":
-                expect(page.locator("button[data-team-section]")).to_have_text(["시간표·회의", "과제·역할", "진행 현황"])
+            if parent == "team-overview":
+                expect(page.locator("button[data-team-section]")).to_have_text(["요약", "시간표·회의", "과제·역할", "진행 현황"])
                 expect(page.locator(f"button[data-team-section={tab}]")).to_have_attribute("aria-pressed", "true")
                 assert page.locator("button[data-team-section]").evaluate_all(
                     "buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)"
@@ -314,19 +318,28 @@ def verify_layout(browser, base, width):
                 return errors;
             }""")
             assert not geometry, (width, tab, "shared control geometry", geometry)
-            if tab == "team":
+            if tab == "team-overview":
                 overview = page.locator(".team-overview")
                 expect(overview.get_by_role("heading", name="주간 팀 시간표")).to_be_visible()
                 expect(overview.get_by_role("heading", name="과제 현황")).to_be_visible()
                 expect(overview.locator(".team-overview-week li")).to_have_count(7)
+                expect(page.locator("#team-timetable, #recommend-form, .task-board")).to_have_count(0)
                 assert overview.evaluate("""el => [...el.children].every(card => card.scrollWidth <= card.clientWidth + 1)"""), width
                 if width in (320, 1440):
+                    expect(page).to_have_url(base + "/demo#tab=team")
                     overview.get_by_role("button", name="팀 시간표 자세히 보기").click()
-                    expect(page.locator("#team-timetable")).to_be_focused()
+                    expect(page).to_have_url(base + "/demo#tab=team&section=schedule")
+                    expect(page.locator("#team-timetable")).to_be_visible()
+                    expect(overview).to_have_count(0)
+                    page.go_back()
+                    expect(overview).to_be_visible()
                     overview.get_by_role("button", name="과제 현황 자세히 보기").click()
-                    expect(page.locator("#progress-filters")).to_be_visible()
+                    expect(page.locator("main[data-view=tasks]")).to_be_visible()
+                    expect(overview).to_have_count(0)
                     menu.filter(has_text="팀 일정").click()
                     expect(overview).to_be_visible()
+            if tab == "team":
+                expect(page.locator(".team-overview")).to_have_count(0)
                 assert page.locator(".team-quick-nav").evaluate("""nav => {
                     const buttons=[...nav.querySelectorAll("button")], rects=buttons.map(b=>b.getBoundingClientRect());
                     return buttons.length===3 && rects.every(r=>r.height>=44 && r.top===rects[0].top) &&
@@ -827,7 +840,8 @@ def verify_legacy_schedule_insights(browser, base):
         conflicts.get_by_role("button", name="수정").first.click()
         expect(page.get_by_role("dialog")).to_be_visible()
         page.keyboard.press("Escape")
-        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team-overview]:visible").click()
+        page.locator("button[data-team-section=team]").click()
         page.locator("#heat-date").fill(date)
         common = page.locator(".team-availability-insights")
         expect(common).to_contain_text("09:00~10:00")
