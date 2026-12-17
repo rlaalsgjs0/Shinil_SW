@@ -34,11 +34,30 @@ export function weeklyWidget(state,date){
   const updated=state.tasks.roles.filter(r=>r.updated_at?.slice(0,10)===day).length;
   return {day,created,updated};
  });
- return {id:'weekly-activity',title:'최근 7일 업무 활동',size:3,html:`<section class="card"><h2>최근 7일 업무 활동</h2><p class="muted tiny">현재 남아 있는 과제의 생성일과 역할의 마지막 수정일 기준이며, 전체 변경 이력은 아닙니다.</p><table class="table"><thead><tr><th scope="col">날짜</th><th scope="col">새 과제</th><th scope="col">수정된 역할</th></tr></thead><tbody>${recent.map(d=>`<tr><th scope="row">${esc(d.day.slice(5))}</th><td>${d.created}</td><td>${d.updated}</td></tr>`).join('')}</tbody></table></section>`};
+ return {id:'weekly-activity',title:'최근 7일 업무 활동',size:3,html:`<section class="card"><div class="help-heading"><h2>최근 7일 업무 활동</h2>${helpTip("현재 남아 있는 과제의 생성일과 역할의 마지막 수정일 기준이며, 전체 변경 이력은 아닙니다.")}</div><table class="table"><thead><tr><th scope="col">날짜</th><th scope="col">새 과제</th><th scope="col">수정된 역할</th></tr></thead><tbody>${recent.map(d=>`<tr><th scope="row">${esc(d.day.slice(5))}</th><td>${d.created}</td><td>${d.updated}</td></tr>`).join('')}</tbody></table></section>`};
 }
 export function createDashboard({state,mine,pid,deadlines,submissionProgress,submitted,requestedPeriod,progressBar,meetingFeature,taskFeature,render}){
 let editing=false;
-function view(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');const charts=dashboardCharts(state);const widgets=[{id:'progress',title:'전체 진행률',size:1,html:`<section class="card"><div class="help-heading"><h2>전체 진행률</h2>${helpTip("완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.")}</div>${progressBar(state.tasks.progress)}</section>`},{id:'roles',title:'내 진행 중 역할',size:1,html:`<section class="card"><h2>내 진행 중 역할</h2><div class="stat">${roles.filter(r=>r.status==='doing').length}</div><span class="muted">전체 ${roles.length}개</span><div><button class="link" data-action="show-task-view" data-view="mine">내 할 일 보기</button></div></section>`},{id:'soon',title:'마감 임박',size:1,html:`<section class="card"><h2>마감 임박</h2><div class="stat">${due.filter(t=>t.days>=0&&t.days<=3).length}</div><span class="muted tiny">3일 이내</span><div><button type="button" class="link" data-action="dashboard-deadline" data-deadline="soon">마감 임박 과제 보기</button></div></section>`},{id:'late',title:'기한 초과',size:1,html:`<section class="card"><h2>기한 초과</h2><div class="stat">${due.filter(t=>t.days<0).length}</div><div><button type="button" class="link" data-action="dashboard-deadline" data-deadline="late">기한 초과 과제 보기</button></div></section>`},{id:'unassigned',title:'미배정 과제',size:1,html:`<section class="card"><h2>미배정 과제</h2><div class="stat">${unassigned.length}</div></section>`},{id:'tasks',title:'과제 상태',size:3,html:charts[0]},{id:'members',title:'팀원별 역할 진행률',size:3,html:charts[1]},{id:'meeting',title:'다가오는 회의',size:3,html:meetingFeature.nextMeetingView()},{id:'deadline',title:'다가오는 마감',size:3,html:taskFeature.nextDeadlineView()},...actionWidgets(state,mine(),due),...dailyWidgets(state,mine(),dateNow()),analysisWidget(state.analytics),weeklyWidget(state,dateNow()),projectOverviewWidget(state.project)];return `${state.me.role==='owner'?submissionProgress():''}<div class="onboard row between"><span>${submitted(mine())?'가능 시간을 제출했어요.':requestedPeriod()?'방장이 요청한 기간의 가능 시간을 제출해 주세요.':'이번 주 가능 시간을 제출해 회의 시간을 정해 보세요.'}</span><button class="ghost" data-action="open-availability">${submitted(mine())?'제출한 시간 확인':'가능 시간 제출'}</button></div>`+renderWidgetLayout(widgets,scope(),editing)}
+function view(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');const charts=dashboardCharts(state);const metric=(id,title,value,detail,action='')=>({id,title,size:1,html:`<section class="card dashboard-metric"><h2>${title}</h2><div class="stat">${value}</div><div class="metric-detail">${detail||''}</div>${action}</section>`});
+ const ownOpen=roles.filter(r=>r.status!=='done').length;
+ const ratio=state.tasks.progress;
+ const all=[
+  metric('progress','전체 진행률',ratio==null?'—':Math.round(ratio*100)+'%',ratio==null?'등록된 과제 없음':`<progress class="progress" value="${Math.round(ratio*100)}" max="100" aria-label="과제 진행률"></progress>${helpTip("완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.")}`),
+  metric('roles','내 할 일',ownOpen,'전체 '+roles.length+'개','<button class="link metric-action" data-action="show-task-view" data-view="mine">내 할 일 보기</button>'),
+  metric('soon','마감 임박',due.filter(t=>t.days>=0&&t.days<=3).length,'3일 이내','<button type="button" class="link metric-action" data-action="dashboard-deadline" data-deadline="soon" aria-label="마감 임박 과제 보기">과제 보기</button>'),
+  metric('late','기한 초과',due.filter(t=>t.days<0).length,'','<button type="button" class="link metric-action" data-action="dashboard-deadline" data-deadline="late" aria-label="기한 초과 과제 보기">과제 보기</button>'),
+  metric('unassigned','미배정 과제',unassigned.length,''),
+  {id:'tasks',title:'과제 상태',size:3,html:charts[0]},
+  {id:'members',title:'팀원별 역할 진행률',size:3,html:charts[1]},
+  {id:'meeting',title:'다가오는 회의',size:3,html:meetingFeature.nextMeetingView()},
+  {id:'deadline',title:'다가오는 마감',size:3,html:taskFeature.nextDeadlineView()},
+  ...actionWidgets(state,mine(),due),...dailyWidgets(state,mine(),dateNow()),analysisWidget(state.analytics),weeklyWidget(state,dateNow()),projectOverviewWidget(state.project)
+ ];
+ const defaults=['progress','roles','soon','late','tasks','members','today-agenda','meeting','urgent-own','unread-notices'];
+ const order=new Map(defaults.map((id,i)=>[id,i]));
+ const widgets=all.map(w=>({...w,hidden:!order.has(w.id)})).sort((a,b)=>(order.get(a.id)??99)-(order.get(b.id)??99));
+ return `<div class="dashboard-availability">${state.me.role==='owner'?submissionProgress():''}<div class="onboard row between"><span>${submitted(mine())?'내 가용 시간 제출 완료':requestedPeriod()?'요청된 가용 시간을 제출하세요.':'이번 주 가용 시간을 제출하세요.'}</span><button class="ghost" data-action="open-availability">${submitted(mine())?'제출 시간 확인':'가능 시간 제출'}</button></div></div>`+renderWidgetLayout(widgets,scope(),editing)}
+
 const scope=()=>JSON.stringify([pid(),mine()]);
 function click(a,x){if(a==='dashboard-edit'){editing=!editing;render();return true}if(a.startsWith('dashboard-widget-')){editWidgetLayout(scope(),a.slice(17),x.dataset.id);render();return true}return false}
 return {view,click};}

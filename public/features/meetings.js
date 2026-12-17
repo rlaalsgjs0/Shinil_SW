@@ -32,10 +32,10 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
  function submissionProgress(){
   const period=availabilityPeriod(),members=activeMembers(),missing=members.filter(m=>!submitted(m.id,period));
   const remind=missing.some(m=>m.id!==mine());
-  return `<section class="card flow-card">
-   <h2>${requestedPeriod()?'요청 기간 가능 시간':'이번 주 가능 시간'} · ${members.length-missing.length}/${members.length}명 제출</h2>
+  return `<section class="card flow-card ${state.tab==='dashboard'?'flow-compact':''}">
+   <h2>${requestedPeriod()?'가용 시간':'이번 주 가용 시간'} · ${members.length-missing.length}/${members.length}명 제출</h2>
    <p>${period.start_date} ~ ${period.end_date}</p>
-   <p class="muted">${missing.length?`제출 대기 · ${missing.map(m=>esc(m.nickname)).join(', ')}`:'모든 팀원이 제출했어요.'}</p>
+   <p class="muted">${missing.length?`제출 대기 · ${missing.map(m=>esc(m.nickname)).join(', ')}`:'전원 제출 완료'}</p>
    <div class="row">
     ${state.tab==='dashboard'?'<button data-tab="team">회의 시간 찾기</button>':''}
     ${remind?'<button class="ghost" data-action="remind-availability">미제출 팀원에게 알림</button>':''}
