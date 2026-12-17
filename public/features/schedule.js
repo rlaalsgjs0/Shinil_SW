@@ -151,7 +151,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    const status=data.kind==='sleep'?'unavailable':data.kind==='avoid'?'avoid':data.status;
    form.dataset.requestId ||= createRequestId();
    const body={kind:data.kind,days,date:data.kind==='date'?data.date:null,start_min:from,end_min:to,status,title:data.title,color:SCHEDULE_COLORS[status],share_title:!!data.share_title,requestId:form.dataset.requestId};
-   if(form.dataset.id){const old=state.schedules.schedules.find(x=>x.id===form.dataset.id);await action(()=>api(`/projects/${pid()}/schedules/${old.id}`,'PATCH',{...body,version:old.version,preserve_weekly:old.kind!=='date'}))}
+   if(form.dataset.id){const old=state.schedules.schedules.find(x=>x.id===form.dataset.id);await action(()=>api(`/projects/${pid()}/schedules/${old.id}`,'PATCH',{...body,version:old.version,...(old.kind!=='date'?{preserve_weekly:true}:{})}))}
    else await action(()=>api(`/projects/${pid()}/schedules`,'POST',{...body,preserve_weekly:!data.replace_weekly}));
    state.modal=null;await refresh();return true
   }

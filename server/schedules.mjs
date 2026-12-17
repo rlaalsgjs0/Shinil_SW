@@ -140,7 +140,7 @@ export function handleSchedules({db, res, method, suffix, projectId, m, p, b, qu
     const schedules=validateScheduleList({...current,...b});
     const index=Math.max(0,schedules.findIndex(x=>x.day===current.day)),x=schedules[index];
     const dateOverlay=current.kind==='date'&&!one(db,'SELECT 1 FROM date_exceptions WHERE member_id=? AND date=?',m.id,current.date);
-    if(x.kind==='date'&&b.preserve_weekly!==true&&!dateOverlay)run(db,'INSERT OR IGNORE INTO date_exceptions VALUES (?,?)',m.id,x.date);
+    if(x.kind==='date'&&(b.preserve_weekly===false||(b.preserve_weekly!==true&&!dateOverlay)))run(db,'INSERT OR IGNORE INTO date_exceptions VALUES (?,?)',m.id,x.date);
     run(db,'UPDATE schedules SET kind=?,day=?,date=?,start_min=?,end_min=?,status=?,title=?,color=?,share_title=?,version=version+1 WHERE id=?',x.kind,x.day,x.date,x.start,x.end,x.status,x.title,x.color,x.share,s.id);
     audit(db,projectId,m.id,'schedule',s.id,'updated');
     const ids=[s.id,...schedules.filter((_,i)=>i!==index).map(x=>insertSchedule(db,projectId,m.id,x))];
