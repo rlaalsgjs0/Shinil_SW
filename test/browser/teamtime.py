@@ -201,6 +201,29 @@ def verify_layout(browser, base, width):
                 a.right<=c.right+1 && card.scrollWidth<=card.clientWidth+1 &&
                 [...actions.querySelectorAll("button")].every(b=>b.getBoundingClientRect().height>=44);
         }"""), (width, "availability title, metadata, action layout")
+        # Assert the computed type roles rather than just the declared CSS tokens.
+        assert page.locator("main[data-view=dashboard]").evaluate("""main => {
+            const style=el=>getComputedStyle(el), size=el=>parseFloat(style(el).fontSize),
+                headings=[...main.querySelectorAll(".dashboard-widget .card h2")],
+                stats=[...main.querySelectorAll(".dashboard-metric .stat")],
+                details=[...main.querySelectorAll(".metric-detail:not(:empty)")],
+                charts=[...main.querySelectorAll(".task-status-chart .row, .member-chart .row")],
+                buttons=[...main.querySelectorAll(".dashboard-toolbar button,.dashboard-availability button,.dashboard-metric .metric-action")],
+                bars=[...main.querySelectorAll(".task-status-chart progress,.member-chart progress")],
+                same=(els,prop)=>els.length>0&&els.every(el=>style(el)[prop]===style(els[0])[prop]);
+            return headings.length>=6 && stats.length>=4 && same(headings,"fontSize") &&
+                same(headings,"fontWeight") && headings.every(el=>style(el).fontWeight==="700") &&
+                same(stats,"fontSize") && stats.every(el=>style(el).fontWeight==="700" &&
+                    style(el).fontVariantNumeric.includes("tabular-nums") && size(el)>size(headings[0])) &&
+                details.every(el=>size(el)>=13 && size(el)<size(headings[0])) &&
+                charts.length>0 && charts.every(el=>size(el)===14 &&
+                    style(el.lastElementChild).fontVariantNumeric.includes("tabular-nums") &&
+                    style(el.lastElementChild).fontWeight==="600") &&
+                buttons.every(el=>size(el)===14 && style(el).fontWeight==="600") &&
+                bars.length>0 && bars.every(el=>el.getBoundingClientRect().height===8) &&
+                size(main.querySelector("#page-title"))>size(main.querySelector(".availability-summary h2")) &&
+                size(main.querySelector(".availability-summary h2"))>size(headings[0]);
+        }"""), (width, "dashboard typography roles")
         menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
         expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
         for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"), ("team", "팀 일정"), ("tasks", "팀 일정"), ("progress", "팀 일정"), ("settings", "설정")):

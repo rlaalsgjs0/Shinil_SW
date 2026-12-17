@@ -681,8 +681,6 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 header.page {align-items:center;margin-bottom:24px}
 .card,.result {box-shadow:var(--surface-shadow)}
 .dashboard-widget>.card {padding:clamp(14px,2vw,22px)}
-.dashboard-widget .stat {font-size:clamp(1.6rem,2.5vw,2.2rem);line-height:1.15}
-.dashboard-widget .card h2 {font-size:1rem;font-weight:700}
 .dashboard-toolbar {padding:12px 0;border-bottom:1px solid var(--edge)}
 .dashboard-item+.dashboard-item {border-top:1px solid var(--edge)}
 .list-item,.result {padding:16px}
@@ -827,8 +825,6 @@ body:has(.modal-wrap){overflow:hidden}
 .dashboard-availability{display:grid;gap:8px;margin-block-end:12px}
 .dashboard-availability .flow-compact{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:12px 16px;margin:0}
 .dashboard-availability .flow-compact h2,.dashboard-availability .flow-compact p{margin:0}
-.dashboard-availability .flow-compact h2{font-size:1rem}
-.dashboard-availability .flow-compact p{font-size:.85rem}
 .dashboard-availability .flow-compact .row{margin-inline-start:auto}
 .dashboard-availability .onboard{margin:0;padding:8px 16px}
 .dashboard-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0 16px;padding:0;border:0}
@@ -843,9 +839,8 @@ body:has(.modal-wrap){overflow:hidden}
 .widget-span-3{grid-column:span 6}
 .widget-span-6{grid-column:span 12}
 .dashboard-widget>.dashboard-metric{min-height:168px;gap:6px;align-self:stretch}
-.dashboard-metric h2{line-height:1.4}
-.dashboard-metric .stat{font-size:clamp(1.6rem,2.5vw,2.2rem);margin:0;font-variant-numeric:tabular-nums}
-.dashboard-metric .metric-detail{display:flex;align-items:center;gap:6px;min-height:24px;font-size:.82rem;color:var(--muted)}
+.dashboard-metric .stat{margin:0}
+.dashboard-metric .metric-detail{display:flex;align-items:center;gap:6px;min-height:24px;color:var(--muted)}
 .dashboard-metric progress{flex:1;min-width:0}
 .dashboard-metric .metric-action{align-self:flex-start;margin-block-start:auto}
 .dashboard-widget:has(>.dashboard-metric){align-self:stretch}
@@ -1135,16 +1130,16 @@ form>p,form>h3,form>h4{margin-block:0}
  align-items:center;gap:var(--gap-group) var(--gap-section);
 }
 .dashboard-availability>.availability-summary.flow-compact>h2{
- margin:0;font-size:clamp(1.17rem,1.6vw,1.4rem);font-weight:800;line-height:1.2;
- letter-spacing:-.035em;text-align:start;
+ margin:0;font-size:var(--dashboard-font-section);font-weight:var(--dashboard-weight-heading);line-height:1.25;
+ letter-spacing:-.02em;text-align:start;
 }
 .availability-summary-meta{display:grid;gap:var(--gap-label);min-width:0;overflow-wrap:anywhere}
 .dashboard-availability .availability-summary-meta>.availability-summary-count{
- font-size:.92rem;line-height:1.35;color:var(--ink)
+ font-size:var(--dashboard-font-body);line-height:1.4;color:var(--ink)
 }
-.availability-summary-count strong{font-weight:750;font-variant-numeric:tabular-nums}
+.availability-summary-count strong{font-weight:var(--dashboard-weight-control);font-variant-numeric:tabular-nums}
 .dashboard-availability .availability-summary-meta>:is(.availability-summary-period,.availability-summary-pending){
- font-size:.78rem;line-height:1.45;
+ font-size:var(--dashboard-font-meta);line-height:1.5;
 }
 .availability-summary-period time{white-space:nowrap;font-variant-numeric:tabular-nums}
 .dashboard-availability>.availability-summary.flow-compact>.availability-summary-actions{
@@ -1154,4 +1149,77 @@ form>p,form>h3,form>h4{margin-block:0}
 @container dashboard-availability (min-width:760px){
  .dashboard-availability>.availability-summary.flow-compact{grid-template-columns:max-content minmax(0,1fr) auto}
  .dashboard-availability>.availability-summary.flow-compact>.availability-summary-actions{grid-column:auto;justify-content:flex-end}
+}
+
+/* Dashboard type scale: one role, one size/weight/line-height.
+   Keep the project's Pretendard stack and theme colors; no changes outside the dashboard. */
+main[data-view="dashboard"]{
+ --dashboard-font-page:clamp(1.75rem,2.25vw,2rem);
+ --dashboard-font-section:1.25rem;
+ --dashboard-font-card:1.0625rem;
+ --dashboard-font-stat:clamp(1.75rem,2.35vw,2.125rem);
+ --dashboard-font-body:.9375rem;
+ --dashboard-font-control:.875rem;
+ --dashboard-font-meta:.8125rem;
+ --dashboard-weight-body:400;
+ --dashboard-weight-control:600;
+ --dashboard-weight-heading:700;
+}
+main[data-view="dashboard"] #page-title{
+ font-size:var(--dashboard-font-page);font-weight:var(--dashboard-weight-heading);
+ line-height:1.2;letter-spacing:-.02em;
+}
+.dashboard-widget>.card,.dashboard-availability .onboard{
+ font-size:var(--dashboard-font-body);font-weight:var(--dashboard-weight-body);line-height:1.5;letter-spacing:0;
+}
+.dashboard-widget .card h2{
+ font-size:var(--dashboard-font-card);font-weight:var(--dashboard-weight-heading);
+ line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere;
+}
+.dashboard-widget .card h3{
+ font-size:var(--dashboard-font-body);font-weight:var(--dashboard-weight-heading);line-height:1.35;
+}
+.dashboard-widget .card :is(b,strong){font-weight:var(--dashboard-weight-control)}
+.dashboard-widget .card .stat{
+ font-size:var(--dashboard-font-stat);font-weight:var(--dashboard-weight-heading);
+ line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+}
+.dashboard-widget .card :is(.muted,.tiny,small,time,.metric-detail,.pill){
+ font-size:var(--dashboard-font-meta);line-height:1.5;
+}
+.dashboard-widget .card :is(.muted,.tiny,small,time,.metric-detail){font-weight:var(--dashboard-weight-body)}
+.dashboard-widget .card .pill{font-weight:var(--dashboard-weight-control)}
+.dashboard-widget .card .table :is(th,td){
+ font-size:var(--dashboard-font-control);line-height:1.5;font-variant-numeric:tabular-nums;
+}
+.dashboard-widget .card .table th{font-weight:var(--dashboard-weight-control)}
+:is(.dashboard-widget,.dashboard-toolbar,.dashboard-availability) button:not(.help-tip-trigger){
+ font-size:var(--dashboard-font-control);font-weight:var(--dashboard-weight-control);line-height:1.4;
+}
+.dashboard-widget .card .dashboard-item{
+ font-size:var(--dashboard-font-body);font-weight:var(--dashboard-weight-control);
+}
+.dashboard-widget .card .dashboard-item .tiny{color:var(--muted)}
+.dashboard-widget .widget-controls{font-size:var(--dashboard-font-control)}
+.dashboard-widget :is(.task-status-chart,.member-chart) .row{
+ font-size:var(--dashboard-font-control);line-height:1.5;
+}
+.dashboard-widget :is(.task-status-chart,.member-chart) .row>:first-child{
+ font-weight:var(--dashboard-weight-body);min-width:0;overflow-wrap:anywhere;
+}
+.dashboard-widget :is(.task-status-chart,.member-chart) .row>:last-child{
+ font-weight:var(--dashboard-weight-control);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.dashboard-widget :is(.task-status-chart,.member-chart) progress{
+ appearance:none;-webkit-appearance:none;display:block;width:100%;height:8px;
+ border:0;border-radius:var(--radius-pill);overflow:hidden;background:var(--edge);accent-color:var(--accent);
+}
+.dashboard-widget :is(.task-status-chart,.member-chart) progress::-webkit-progress-bar{
+ border-radius:var(--radius-pill);background:var(--edge);
+}
+.dashboard-widget :is(.task-status-chart,.member-chart) progress::-webkit-progress-value{
+ background:var(--accent);border-radius:var(--radius-pill);
+}
+.dashboard-widget :is(.task-status-chart,.member-chart) progress::-moz-progress-bar{
+ background:var(--accent);border-radius:var(--radius-pill);
 }
