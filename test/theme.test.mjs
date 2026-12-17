@@ -48,3 +48,17 @@ test('theme text, controls and focus have sufficient declared contrast',()=>{
   }
  }
 });
+
+test('synthesis text and control contrast in light and dark themes',()=>{
+ const candidate=readFileSync(new URL('../synthesis/ui/design.css',import.meta.url),'utf8');
+ const extract=block=>Object.fromEntries([...block.matchAll(/--tt-([\w-]+):\s*(#[a-f\d]{3,6})\s*(?=;|$)/gi)].map(([,k,v])=>[k,v]));
+ const base=extract(candidate.match(/\.tt-ui\{([^}]+)\}/)[1]);
+ const dark=extract(candidate.match(/\.tt-ui\[data-theme="dark"\]\{([^}]+)\}/)[1]);
+ for(const [id,c] of [['light',base],['dark',{...base,...dark}]]){
+  for(const [fg,bg,min] of [['text','surface',4.5],['text','bg',4.5],['muted','surface',4.5],['muted','bg',4.5],['primary','surface',4.5],['primary','bg',4.5],['field-border','surface',3]]){
+   assert.ok(c[fg]&&c[bg],id+': missing token');
+   const a=luminance(c[fg]),b=luminance(c[bg]),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   assert.ok(ratio>=min,id+': '+fg+'/'+bg+' '+ratio.toFixed(2));
+  }
+ }
+});
