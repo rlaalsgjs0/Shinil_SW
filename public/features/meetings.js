@@ -1,3 +1,4 @@
+import {renderTeamOverview} from './team-overview.js';
 import {collaborationPanel} from './meeting-collaboration.js';
 import {weekAvailability} from '../shared/schedule-insights.js';
 import {helpTip} from '../shared/ui.js';
@@ -207,45 +208,8 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   </section>`;
  }
  function teamOverview(){
-  const today=dateNow(),selected=state.selected;
-  const weekData=weekAvailability(state.schedules,selected,calendarWeek(today).startDate);
-  const first=weekData[0].date,last=weekData.at(-1).date;
-  const meetings=state.meetings.filter(m=>m.status==='confirmed'&&m.start_at.slice(0,10)>=first&&m.start_at.slice(0,10)<=last);
-  const counts=new Map();
-  for(const meeting of meetings){
-   const date=meeting.start_at.slice(0,10);
-   counts.set(date,(counts.get(date)??0)+1);
-  }
-  const board=state.tasks.board;
-  const total=Object.values(board).reduce((sum,ids)=>sum+ids.length,0);
-  const metrics=[
-   ['완료',board.done.length,'done'],['진행·검토',board.doing.length+board.review.length,'doing'],
-   ['할 일·미배정',board.todo.length+board.unassigned.length,'todo'],['차단',board.blocked.length,'blocked'],
-  ];
-  const progress=state.tasks.progress==null?null:Math.round(state.tasks.progress*100);
-  return `<div class="team-overview">
-   <section class="card team-overview-schedule" aria-labelledby="team-overview-schedule-title">
-    <div class="row between"><h2 id="team-overview-schedule-title">주간 팀 시간표</h2><span class="tiny muted">${first.slice(5)} ~ ${last.slice(5)}</span></div>
-    <p class="tiny muted">${selected.length?`선택 ${selected.length}명 공통 가능 시간`:'팀원을 선택하면 공통 가능 시간을 볼 수 있습니다.'}</p>
-    <ol class="team-overview-week" aria-label="요일별 공통 가능 시간과 확정 회의">
-     ${weekData.map(({date,commonMinutes})=>{
-      const duration=commonMinutes?`${Math.floor(commonMinutes/60)?Math.floor(commonMinutes/60)+'시간 ':''}${commonMinutes%60?commonMinutes%60+'분':''}`.trim():'없음';
-      const count=counts.get(date)??0;
-      return `<li${date===today?' aria-current="date"':''}><time datetime="${date}">${week[day(date)]} ${date.slice(8)}</time>
-       ${selected.length?`<strong>${duration}</strong>`:''}
-       ${count?`<span class="tiny">회의 ${count}건</span>`:''}
-      </li>`;
-     }).join('')}
-    </ol>
-    <button type="button" class="ghost" data-tab="team">팀 시간표 자세히 보기</button>
-   </section>
-   <section class="card team-overview-tasks" aria-labelledby="team-overview-tasks-title">
-    <div class="row between"><h2 id="team-overview-tasks-title">과제 현황</h2><span class="tiny muted">전체 ${total}개</span></div>
-    ${total?`<dl class="team-overview-metrics">${metrics.map(([name,count,key])=>`<div><dt>${name}</dt><dd class="pill ${key}">${count}</dd></div>`).join('')}</dl>`:'<p class="muted">등록된 과제가 없습니다.</p>'}
-    ${progress===null?'':`<div class="team-overview-progress"><span class="tiny muted">전체 진행률</span><progress value="${progress}" max="100" aria-label="전체 과제 진행률"></progress><strong>${progress}%</strong></div>`}
-    <button type="button" class="ghost" data-tab="tasks">과제 현황 자세히 보기</button>
-   </section>
-  </div>`;
+  const now=state.meetingViewRenderedAt=Date.now();
+  return renderTeamOverview(state,{now});
  }
  function teamView(){const start=calendarWeek(state.heatDate).startDate,selected=state.selected;const prefs=state.prefs||{};
   const weekData=weekAvailability(state.schedules,selected,start);
