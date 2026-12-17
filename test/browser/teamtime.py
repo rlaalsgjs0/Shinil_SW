@@ -334,6 +334,26 @@ def verify_layout(browser, base, width):
                 return errors;
             }""")
             assert not geometry, (width, tab, "shared control geometry", geometry)
+            # Check rendered component states, not only token declarations.
+            state_errors = page.locator("main[data-view]").evaluate("""main => {
+                const errors = [], css = el => getComputedStyle(el);
+                const visible = sel => [...main.querySelectorAll(sel)].filter(el => el.getClientRects().length);
+                for (const el of visible("button:disabled")) {
+                    if (css(el).cursor !== "not-allowed" || Math.abs(parseFloat(css(el).opacity)-.45)>.01)
+                        errors.push(["disabled button", el.textContent.trim(), css(el).cursor, css(el).opacity]);
+                }
+                const probe = document.createElement("span");
+                probe.style.color = "var(--muted)";
+                main.append(probe);
+                const muted = css(probe).color;
+                probe.remove();
+                for (const el of visible(".empty")) {
+                    if (css(el).color !== muted)
+                        errors.push(["empty state color", el.textContent.trim().slice(0,45), css(el).color]);
+                }
+                return errors;
+            }""")
+            assert not state_errors, (width, tab, "shared component states", state_errors)
             if tab == "team-overview":
                 overview = page.locator(".team-overview")
                 expect(overview.get_by_role("heading", name="주간 팀 시간표")).to_be_visible()
