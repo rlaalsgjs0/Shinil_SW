@@ -210,6 +210,10 @@ def verify_layout(browser, base, width):
             else:
                 page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={tab}]:visible").click()
             expect(page.locator("#page-title")).to_have_text(title)
+            expect(page.locator(".workspace-bar, .workspace-project, .workspace-role")).to_have_count(0)
+            expect(page.locator(".workspace-pane > main:first-child")).to_have_count(1)
+            expect(page.locator(".sidebar-project .project-name")).not_to_be_empty()
+            expect(page.locator(".account-identity small")).not_to_be_empty()
             expect(page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={parent}]:visible")).to_have_attribute("aria-current", "page")
             expect(menu).to_have_count(4)
             if parent == "team":
