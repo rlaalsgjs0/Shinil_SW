@@ -777,3 +777,44 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 .meeting-collaboration summary{cursor:pointer}
 .meeting-collaboration details form{margin-block:12px}
 .meeting-collaboration .list-item>span{min-width:0;overflow-wrap:anywhere}
+
+/* UIQS legacy follow-up: stable interaction targets, reflow and modal navigation. */
+.skip-link:not([hidden]){position:fixed;inset-block-start:8px;inset-inline-start:8px;z-index:30;min-height:44px;transform:translateY(calc(-100% - 16px))}
+.skip-link:focus{transform:none}
+#main-content:focus,#project-analysis:focus,.meeting-record section:focus{outline:2px solid var(--focus-ring);outline-offset:3px}
+.modal{max-height:min(90dvh,calc(100dvh - 32px));min-width:0;overflow-wrap:anywhere}
+.modal>header{position:sticky;inset-block-start:0;z-index:2;background:var(--surface);padding-block:8px 12px}
+.modal{scroll-padding-block-start:80px}
+.modal input:not([type=checkbox],[type=radio]),.modal select,.modal textarea{max-width:100%;min-width:0;font-size:1rem}
+.modal :is(button.small,button.ghost,button.link,a.small,summary){min-height:44px}
+.modal summary{display:list-item;padding-block:12px}
+.modal .member-checks label{min-height:44px;align-items:center;overflow-wrap:anywhere}
+.modal .member-checks input{flex-shrink:0}
+.notice-toolbar,.notice-toolbar>.row{flex-wrap:wrap}
+#notice-history-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:var(--space-2);align-items:end}
+#notice-history-form label{min-width:0;margin:0}
+#notice-history-form button{min-height:44px}
+#notice-results .list-item>div{min-width:0;flex:1;overflow-wrap:anywhere}
+#notice-results .list-item>button{flex-shrink:0}
+.result-region{margin-block-start:var(--space-3);min-width:0}
+.result-region:focus-visible{outline:2px solid var(--focus-ring);outline-offset:4px}
+.result-region[aria-busy=true]{min-height:60px}
+.meeting-record-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);margin-block:16px}
+.meeting-record-nav button{white-space:normal}
+.meeting-record section[id]{scroll-margin-block-start:80px}
+.progress-jump{justify-content:flex-end;margin-block:0 var(--space-3)}
+.analysis-section{margin-block:var(--space-4);min-width:0;scroll-margin-block-start:16px}
+.analysis-metrics>div{min-width:0;overflow-wrap:anywhere}
+.analysis-section .analysis-inner{min-width:0}
+.analysis-section details summary{min-height:44px;padding-block:12px}
+@media(max-width:480px){
+ .modal-wrap{padding:8px}
+ .modal{padding:14px;max-height:calc(100dvh - 16px)}
+ #notice-history-form{grid-template-columns:minmax(0,1fr)}
+ #notice-history-form button{justify-self:start}
+ .analysis-risk{flex-direction:column;align-items:stretch}
+ .analysis-risk button{align-self:flex-start;min-height:44px}
+ .meeting-record-nav{gap:8px}
+}
+@media (forced-colors:active){.modal :focus-visible,.result-region:focus-visible,.skip-link:focus{outline:2px solid Highlight;outline-offset:2px}}
+body:has(.modal-wrap){overflow:hidden}

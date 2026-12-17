@@ -68,8 +68,9 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   return `<div class="meeting-record">
    <p><b>${esc(meeting.title)}</b> · ${esc(meetingTime(meeting))}</p>
    <p class="muted tiny">회의록과 후속 과제는 프로젝트 팀원에게 공유됩니다. 방장 및 참석자만 수정할 수 있습니다.</p>
+   <nav class="meeting-record-nav" aria-label="회의 상세 구역">${[['meeting-response-section','참석 응답'],['meeting-agenda-section','안건 및 결정'],['meeting-notes-section','회의록'],['meeting-followup-section','후속 과제']].map(([target,label])=>`<button type="button" class="small ghost" data-action="jump-section" data-target="${target}">${label}</button>`).join('')}</nav>
    ${collaborationPanel(meeting,record,mine())}
-   <section><h3>회의록 · 결정 사항</h3>
+   <section id="meeting-notes-section" tabindex="-1"><h3>회의록 · 결정 사항</h3>
    ${notes.updated_at?`<p class="muted tiny">마지막 저장: ${esc(fmt(notes.updated_at))}</p>`:''}
    ${record.can_edit?`<form id="meeting-notes-form" data-id="${esc(meeting.id)}" data-version="${notes.version}">
     <label>회의록<textarea name="minutes" rows="6" maxlength="12000">${esc(draft.minutes)}</textarea></label>
@@ -77,7 +78,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     <div class="row"><button>회의록 저장</button><button type="button" class="ghost" data-action="reload-meeting-record">최신 회의록 불러오기</button></div>
    </form>`:`<p class="muted tiny">읽기 전용</p><div class="record-text">${esc(notes.minutes||'작성된 회의록이 없습니다.')}</div><h4>결정 사항</h4><div class="record-text">${esc(notes.decisions||'등록된 결정 사항이 없습니다.')}</div>`}
    </section>
-   <section id="meeting-followup-section"><h3>후속 과제 · ${record.followups.length}개</h3>
+   <section id="meeting-followup-section" tabindex="-1"><h3>후속 과제 · ${record.followups.length}개</h3>
     <div class="list">${record.followups.map(task=>`<article class="list-item"><div class="row between"><b>${esc(task.title)}</b><span class="pill ${task.status||'unknown'}">${task.status?label(task.status):'상위 과제'}</span></div><p class="muted tiny">${esc(task.due_date||'마감일 없음')}</p><div class="row"><button class="small ghost" data-action="open-followup-task" data-id="${esc(task.id)}">과제 보기</button>${record.can_edit?`<button class="small ghost" data-action="unlink-followup" data-id="${esc(task.id)}">연결 해제</button>`:''}</div></article>`).join('')||'<p class="muted">연결된 과제가 없습니다.</p>'}</div>
     ${record.can_edit?`<details class="followup-editor"><summary>기존 과제 연결</summary>${record.available_tasks.length?`<form id="meeting-link-task-form" data-id="${esc(meeting.id)}"><label>과제<select name="task_id" required><option value="">과제 선택</option>${record.available_tasks.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}</select></label><button>과제 연결</button></form>`:'<p class="muted">연결 가능한 과제가 없습니다.</p>'}</details>
     <details class="followup-editor"><summary>새 후속 과제 만들기</summary><form id="meeting-create-task-form" data-id="${esc(meeting.id)}"><label>과제 제목<input name="title" maxlength="150" required></label><label>마감일<input type="date" name="due_date"></label><button>과제 생성 및 연결</button></form><p class="muted tiny">새 과제는 전체 과제에도 등록됩니다. 담당 역할은 과제 화면에서 배정하세요.</p></details>`:''}

@@ -13,6 +13,9 @@ PAGES = {
     "dashboard": "대시보드", "mine": "내 일정", "team": "팀 일정",
     "tasks": "팀 일정", "progress": "팀 일정", "settings": "설정",
 }
+EXTRA_STATES = {"loading", "entry", "copy", "meeting-dialog", "recommend-error", "roles", "empty",
+                "project-analysis", "project-search", "notice-history", "notice-settings", "meeting-collaboration"}
+ENHANCED_MODAL_STATES = {"project-search", "notice-history", "notice-settings", "meeting-collaboration"}
 START = """
 import {createApp} from './server.mjs'; import {openDb} from './db.mjs';
 const app=createApp(openDb(':memory:'),{requireBetaCode:true,betaCode:'local-uiqs'});
@@ -34,6 +37,11 @@ GEOMETRY = """() => {
    close:document.querySelector('.modal [data-action=close-modal]') ? box(document.querySelector('.modal [data-action=close-modal]')) : null,
    formTargets:[...document.querySelectorAll("form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.heat,.slot)")].filter(el=>el.getClientRects().length).map(box),
    dates:[...document.querySelectorAll('input[type=date]')].filter(el=>el.getClientRects().length).map(el=>el.labels.length),
+   enhancedControls:[...document.querySelectorAll(".modal :is(button,summary,select,input[type=search],input:not([type]),textarea)")]
+      .filter(el=>el.getClientRects().length&&!el.matches(':disabled')&&(!el.closest('details:not([open])')||el.matches('details:not([open]) > summary'))).map(box),
+   dialogContained:document.querySelector(".modal")?document.querySelector(".modal").scrollWidth<=document.querySelector(".modal").clientWidth+1:null,
+   dialogFocus:document.querySelector(".modal")?document.querySelector(".modal").contains(document.activeElement):null,
+   backgroundInert:document.querySelector(".modal")?[".app-shell",".bottom-nav",".version-switch"].every(sel=>document.querySelector(sel)?.inert):null,
    panel:document.querySelector('main .card') ? box(document.querySelector('main .card')) : null };
 }"""
 
@@ -55,7 +63,8 @@ def measure(browser, base, out):
 
             pending = []
             page.route("**/api/service", lambda route: pending.append(route))
-            page.goto(base, wait_until="domcontentloaded")
+            with page.expect_request("**/api/service"):
+                page.goto(base, wait_until="domcontentloaded")
             expect(page.get_by_text("팀타임을 불러오는 중…", exact=True)).to_be_visible()
             page.wait_for_function("document.readyState !== 'loading'")
             capture("loading")
@@ -111,6 +120,11 @@ def measure(browser, base, out):
                     expect(page.locator("#recommend-error")).to_be_focused()
                     capture("recommend-error")
                     page.unroute("**/recommend", fail)
+                    page.locator(".meeting-item [data-action=meeting-record]").first.click()
+                    expect(page.locator("#meeting-agenda-section")).to_be_visible()
+                    capture("meeting-collaboration")
+                    page.keyboard.press("Escape")
+                    expect(page.get_by_role("dialog")).to_have_count(0)
                 if tab == "tasks":
                     page.get_by_role("button", name="내 할 일", exact=True).click()
                     capture("roles")
@@ -120,6 +134,25 @@ def measure(browser, base, out):
                     capture("empty")
                     page.get_by_role("button", name="필터 초기화").click()
                     expect(page.get_by_label("제목 검색")).to_be_focused()
+                    page.get_by_role("button", name="프로젝트 분석 보기").click()
+                    expect(page.locator("#project-analysis")).to_be_focused()
+                    capture("project-analysis")
+                if tab == "dashboard":
+                    page.get_by_role("button",name="검색",exact=True).click()
+                    page.locator("#project-search").fill("프로토타입")
+                    expect(page.locator("#project-search-results")).to_have_attribute("aria-busy","false")
+                    capture("project-search")
+                    page.keyboard.press("Escape")
+                    expect(page.get_by_role("button",name="검색",exact=True)).to_be_focused()
+                    page.locator("[data-action=open-notices]").click()
+                    expect(page.locator("#notice-results")).to_have_attribute("aria-busy","false")
+                    expect(page.locator("#notice-results").get_by_text("검색 결과",exact=False)).to_be_visible()
+                    capture("notice-history")
+                    page.get_by_role("button",name="알림 설정",exact=True).click()
+                    expect(page.locator("#notice-settings-form")).to_be_visible()
+                    capture("notice-settings")
+                    page.keyboard.press("Escape")
+                    expect(page.locator("[data-action=open-notices]")).to_be_focused()
 
             observations[str(width)] = {"cases": cases, "page_errors": errors}
             print(width, len(cases), "states", flush=True)
@@ -136,12 +169,19 @@ def evidence_errors(observations):
             continue
         for error in row["page_errors"]:
             failures.append(f"{width}: page error: {error}")
-        expected = set(PAGES) | {"loading", "entry", "copy", "meeting-dialog", "recommend-error", "roles", "empty"}
+        expected = set(PAGES) | EXTRA_STATES
         for name in sorted(expected - row["cases"].keys()):
             failures.append(f"{width}: missing state {name}")
         for name, case in row["cases"].items():
             if case["document"] > case["viewport"] + 1:
                 failures.append(f"{width}/{name}: document horizontal overflow")
+            if name in ENHANCED_MODAL_STATES:
+                if not case.get("dialogContained"):
+                    failures.append(f"{width}/{name}: modal horizontal overflow")
+                if not case.get("dialogFocus") or not case.get("backgroundInert"):
+                    failures.append(f"{width}/{name}: modal focus or inert failure")
+                if not case.get("enhancedControls") or any(c["height"] < 40 for c in case["enhancedControls"]):
+                    failures.append(f"{width}/{name}: interactive target below 40px")
     return failures
 
 
