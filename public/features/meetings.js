@@ -2,7 +2,7 @@ import {renderTeamOverview} from './team-overview.js';
 import {collaborationPanel} from './meeting-collaboration.js';
 import {weekAvailability} from '../shared/schedule-insights.js';
 import {helpTip} from '../shared/ui.js';
-import { renderCalendarFrame, calendarToday, calendarTime } from '../calendar.js';
+import { renderCalendarFrame, renderCalendarToolbar, calendarToday, calendarTime } from '../calendar.js';
 import { API_BASE, APP_PATH } from '../config.js';
 import { viewHash } from '../navigation.js';
 import { addDays, calendarWeek, minutes as min, weekday as day } from '../shared/availability.js';
@@ -219,7 +219,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   const endDate=suggestedRange?.endDate??active?.end_date??(prefs.endDate>=dateNow()?prefs.endDate:defaults.end_date);
   return `${state.me.role==='owner'?submissionProgress():''}
    <nav class="team-quick-nav" aria-label="팀 일정 구역"><button type="button" class="ghost" data-action="jump-section" data-target="team-timetable">팀 시간표</button><button type="button" class="ghost" data-action="jump-section" data-target="meeting-recommendation">회의 시간 추천</button><button type="button" class="ghost" data-action="jump-section" data-target="confirmed-meetings">회의 일정</button></nav>
-   <section class="card team-calendar" id="team-timetable" tabindex="-1"><div class="row between team-calendar-header"><div class="team-calendar-title"><div class="help-heading"><h2>팀 시간표</h2>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span></div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><fieldset id="team-attendees" tabindex="-1" class="recommend-attendees team-attendees">
+   <section class="card team-calendar" id="team-timetable" tabindex="-1"><div class="row between team-calendar-header"><div class="team-calendar-title"><div class="help-heading"><h2>팀 시간표</h2>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div></div></div>${renderCalendarToolbar({date:state.heatDate,start,dateId:'heat-date',navigateAction:'team-calendar-nav',todayAction:'team-calendar-today'})}<fieldset id="team-attendees" tabindex="-1" class="recommend-attendees team-attendees">
       <legend>참석 대상 ${helpTip("이곳에서 선택한 팀원은 팀 시간표, 공통 가능 시간과 회의 시간 추천에 함께 적용됩니다.")}</legend>
       ${selectedChecks()}
      </fieldset>
