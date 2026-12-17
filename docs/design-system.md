@@ -101,3 +101,7 @@ These preserve existing component geometry. Checkbox glyph size is not the inter
 ### Specialized typography
 
 Use `--type-brand` (1.125rem), `--type-badge` (.6875rem) for compact notification counts, and `--type-metric` (1.5rem) for secondary numeric metrics. Primary page headings, section headings and statistics use the existing responsive typography roles. Verify badge legibility and heading wrapping at narrow widths.
+
+### Remaining spacing review inventory
+
+`test/ui-spacing-exceptions.json` records the remaining literal spacing declarations by selector, property, value and rationale. This is a review inventory, not final accessibility approval. The contract test rejects new selector/value combinations and obsolete entries. Responsive gutters, dense calendar geometry, miniature previews and compact controls require visual review before final acceptance. Legacy banner entries remain candidates for normalization. The lightweight CSS scan does not distinguish identical selectors in different media contexts; browser checks remain necessary.
