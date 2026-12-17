@@ -1,0 +1,146 @@
+[
+  {
+    "selector": "input[type=color]",
+    "property": "padding",
+    "value": "2px",
+    "reason": "Native color input swatch inset."
+  },
+  {
+    "selector": ".schedule-grid>*,.heat-grid>*",
+    "property": "padding",
+    "value": "5px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".modal header button",
+    "property": "padding",
+    "value": "2px var(--space-2)",
+    "reason": "Compact header control; target size must be checked."
+  },
+  {
+    "selector": ".calendar-heading span",
+    "property": "margin-top",
+    "value": "3px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".calendar-event",
+    "property": "padding",
+    "value": "var(--space-1) 5px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".calendar-event.short",
+    "property": "padding-top",
+    "value": "2px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".main",
+    "property": "padding",
+    "value": "34px clamp(18px,4vw,52px) 74px",
+    "reason": "Responsive workspace gutters and bottom navigation clearance."
+  },
+  {
+    "selector": ".demo-banner:not([hidden])",
+    "property": "gap",
+    "value": "var(--space-2) 14px",
+    "reason": "Legacy banner spacing pending layout review."
+  },
+  {
+    "selector": ".demo-banner-note",
+    "property": "margin-inline-start",
+    "value": "5px",
+    "reason": "Legacy banner alignment pending layout review."
+  },
+  {
+    "selector": ".bottom-nav button",
+    "property": "padding",
+    "value": "var(--space-1) 2px",
+    "reason": "Mobile navigation glyph inset; target size checked separately."
+  },
+  {
+    "selector": ".loading[role=status]",
+    "property": "margin-block-start",
+    "value": "clamp(28px, 8vh, 72px)",
+    "reason": "Viewport-dependent loading placement."
+  },
+  {
+    "selector": ".notice-count",
+    "property": "padding",
+    "value": "2px 5px",
+    "reason": "Compact notification badge geometry."
+  },
+  {
+    "selector": ".calendar-heading,.heat-grid .head",
+    "property": "padding",
+    "value": "10px 4px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".calendar-heading span,.heat-weekday",
+    "property": "margin",
+    "value": "0 0 5px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".calendar-event",
+    "property": "padding",
+    "value": "5px 7px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".calendar-event.short",
+    "property": "padding",
+    "value": "2px 5px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".heat-grid button.heat",
+    "property": "margin",
+    "value": "2px 3px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".team-slot-layer",
+    "property": "padding",
+    "value": "1px 3px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  },
+  {
+    "selector": ".dashboard-widget .member-chart",
+    "property": "margin",
+    "value": "2px 0",
+    "reason": "Compact chart layout."
+  },
+  {
+    "selector": ".dashboard-widget .member-chart progress",
+    "property": "margin-top",
+    "value": "5px",
+    "reason": "Compact chart layout."
+  },
+  {
+    "selector": ".modal .help-tip-trigger",
+    "property": "padding-inline-start",
+    "value": "3px",
+    "reason": "Glyph alignment within touch target."
+  },
+  {
+    "selector": ".theme-preview",
+    "property": "gap",
+    "value": "5px",
+    "reason": "Miniature theme preview geometry."
+  },
+  {
+    "selector": ".theme-preview",
+    "property": "padding",
+    "value": "7px",
+    "reason": "Miniature theme preview geometry."
+  },
+  {
+    "selector": ".team-summary-heat-track",
+    "property": "gap",
+    "value": "1px",
+    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+  }
+]
