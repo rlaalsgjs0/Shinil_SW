@@ -84,3 +84,16 @@ Calendar event fills, text and legend markers use `--calendar-{available,unavail
 ### Chart and heatmap palettes
 
 Use `--data-chart-{done,doing,review,todo,blocked,unassigned}` for task data and `--data-heat-{all,some,none,unknown}` for availability heatmaps. The existing palette is preserved. Do not use these data colors for general buttons or text; retain textual labels and verify contrast on each theme.
+
+### Specialized component dimensions
+
+- `--checkbox-size`: 18px
+- `--progress-height`: 10px
+- `--progress-compact-height`: 8px
+- `--progress-large-height`: 12px
+- `--legend-marker-size`: 12px
+- `--chart-marker-size`: 10px
+- `--calendar-date-size`: 34px
+- `--help-target-size`: 28px
+
+These preserve existing component geometry. Checkbox glyph size is not the interactive target size; the associated label must provide the required target. Compact help targets require accessibility verification, particularly on touch layouts.
