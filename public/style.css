@@ -769,3 +769,7 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 .recommend-attendance summary { min-block-size: var(--control-height); align-content: center; cursor: pointer; }
 .deadline-task-link { padding: 0; text-align: start; white-space: normal; }
 .task-summary-description { white-space: pre-wrap; }
+
+.calendar-member-filter { margin-block: var(--space-2); }
+.calendar-member-filter summary { min-block-size: var(--control-height); align-content: center; cursor: pointer; }
+.calendar-member-filter .member-checks { margin-block: var(--space-2); }

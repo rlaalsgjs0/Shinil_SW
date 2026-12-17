@@ -137,18 +137,57 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   document.getElementById(`meeting-${id}`)?.focus();
   return true;
  }
+ document.addEventListener('toggle',event=>{
+  if(event.target.matches?.('.calendar-member-filter')&&event.target.isConnected)state.calendarMembersOpen=event.target.open;
+ },true);
+ document.addEventListener('change',event=>{
+  if(event.target.name!=='calendar-member')return;
+  const filter=event.target.closest('.calendar-member-filter');
+  if(filter)updateCalendarMembers([...filter.querySelectorAll('input:checked')].map(input=>input.value));
+ });
+ function calendarMemberIds(){
+  const active=activeMembers().map(member=>member.id);
+  return state.calendarMembers===null?active:active.filter(id=>state.calendarMembers.includes(id));
+ }
+ function calendarMemberFilter(ids){
+  const members=activeMembers();
+  return `<details class="calendar-member-filter" ${state.calendarMembersOpen?'open':''}>
+   <summary>표시할 팀원 · <span id="calendar-member-count" role="status">${members.length}명 중 ${ids.length}명</span></summary>
+   <div class="row"><button type="button" class="small ghost" data-action="calendar-members-all">전체 선택</button></div>
+   <div class="member-checks">${members.map(member=>`<label><input type="checkbox" name="calendar-member" value="${esc(member.id)}" ${ids.includes(member.id)?'checked':''}>${esc(member.nickname)}</label>`).join('')}</div>
+  </details>`;
+ }
+ function calendarContent(start,ids){
+  return ids.length?teamCalendar(start,ids):'<p class="muted">시간표에 표시할 팀원을 선택하세요.</p>';
+ }
+ function updateCalendarMembers(ids){
+  state.calendarMembers=ids;
+  const filter=$('.calendar-member-filter');
+  state.calendarMembersOpen=filter.open;
+  const selected=calendarMemberIds();
+  for(const input of filter.querySelectorAll('input'))input.checked=selected.includes(input.value);
+  $('#calendar-member-count').textContent=`${activeMembers().length}명 중 ${selected.length}명`;
+  const grid=$('#team-calendar-grid');
+  const {scrollTop=0,scrollLeft=0}=grid.querySelector('.calendar-scroll')??{};
+  grid.innerHTML=calendarContent(calendarWeek(state.heatDate).startDate,selected);
+  const next=grid.querySelector('.calendar-scroll');
+  if(next){
+   next.scrollTop=scrollTop;
+   next.scrollLeft=scrollLeft;
+  }
+ }
  function teamCalendar(start,selected){
  const dates=Array.from({length:7},(_,i)=>addDays(start,i));
  const columns=dates.map((d,j)=>`<div class="calendar-day-track ${d===calendarToday()?'is-today':''}" data-date="${d}"><div class="team-slot-layer">${Array.from({length:48},(_,i)=>{const n=i*30,states=selected.map(id=>slotState(state.schedules,id,d,n,n+30)),ok=states.filter(x=>x==='available').length,unknown=states.filter(x=>x==='unknown').length;return `<button type="button" class="heat heat-${!selected.length||unknown?'unknown':ok===selected.length?'all':ok?'some':'none'}" title="가능 ${ok} / 선택 ${selected.length} · 미입력 ${unknown}" data-action="heat-cell" data-date="${d}" data-min="${n}" data-slot="${i*7+j}" tabindex="${(state.heatSlot??0)===i*7+j?0:-1}" aria-label="${d.slice(5)} ${week[day(d)]}요일 ${hm(n)}, ${selected.length}명 중 ${ok}명 가능, 미입력 ${unknown}명" aria-haspopup="dialog"></button>`}).join('')}</div></div>`).join('');
  return renderCalendarFrame({dates,columns,team:true});
  }
- function teamView(){const start=calendarWeek(state.heatDate).startDate,selected=state.selected;const prefs=state.prefs||{};
+ function teamView(){const start=calendarWeek(state.heatDate).startDate,selected=state.selected;const prefs=state.prefs||{},calendarMembers=calendarMemberIds();
   const defaults=availabilityPeriod(),active=requestedPeriod();
   const suggestedRange=state.recommend?.options;
   const startDate=suggestedRange?.startDate??active?.start_date??(prefs.startDate>=dateNow()?prefs.startDate:defaults.start_date);
   const endDate=suggestedRange?.endDate??active?.end_date??(prefs.endDate>=dateNow()?prefs.endDate:defaults.end_date);
   return `<div class="stack team-schedule-home">
-  <section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2 id="team-calendar-heading" tabindex="-1">팀 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(start,selected)}</section>
+  <section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2 id="team-calendar-heading" tabindex="-1">팀 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div>${calendarMemberFilter(calendarMembers)}<div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span><div id="team-calendar-grid">${calendarContent(start,calendarMembers)}</div></section>
    ${teamScheduleOverview()}
    ${state.me.role==='owner'?submissionProgress():''}
    <div class="meeting-workspace"><section class="card flow-card">
@@ -157,7 +196,8 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
      <fieldset class="recommend-attendees">
       <legend>참석 대상</legend>
       ${selectedChecks()}
-      <p class="muted tiny">${selected.length}명 선택 · 팀 시간표에도 같은 대상을 표시합니다.</p>
+      <p class="muted tiny">${selected.length}명 선택</p>
+      <button type="button" class="small ghost" data-action="copy-calendar-members">시간표에 표시된 팀원 가져오기</button>
      </fieldset>
      <div class="form-row">
       <label>조회 시작<input type="date" name="startDate" value="${esc(startDate)}" required></label>
@@ -338,11 +378,23 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    try{await searchMeetings(options);}finally{x.disabled=false;}
    return true;
   }
+  if(a==='calendar-members-all'){updateCalendarMembers(null);return true}
+  if(a==='copy-calendar-members'){
+   const ids=calendarMemberIds();
+   if(!ids.length){toast('시간표에 표시할 팀원을 먼저 선택하세요.');return true}
+   state.selected=ids;
+   state.required=state.required.filter(id=>ids.includes(id));
+   Object.assign(state,{recommend:null,recommendError:null,recommendNeedsRefresh:false});
+   render();
+   $('[data-action="copy-calendar-members"]')?.focus({preventScroll:true});
+   toast(`시간표에서 ${ids.length}명을 가져왔어요.`);
+   return true;
+  }
   if(a==='select-all'){state.selected=activeMembers().map(x=>x.id);state.recommend=null;render();return true}
   if(a==='select-none'){state.selected=[];state.required=[];state.recommend=null;render();return true}
   if(a==='heat-cell'){
    state.heatSlot=Number(x.dataset.slot);
-   openModal({type:'heat',title:'시간별 팀원 상태',date:x.dataset.date,min:Number(x.dataset.min)},x);
+   openModal({type:'heat',title:'시간별 팀원 상태',date:x.dataset.date,min:Number(x.dataset.min),memberIds:calendarMemberIds()},x);
    return true;
   }
   if(a==='meeting-view'){
