@@ -118,13 +118,13 @@ p{line-height:var(--leading-body)}
 .calendar-event.available{background:var(--calendar-available-bg);border-color:var(--calendar-available-edge);color:var(--calendar-available-ink)}.calendar-event.unavailable{background:var(--calendar-unavailable-bg);border-color:var(--calendar-unavailable-edge);color:var(--calendar-unavailable-ink)}.calendar-event.avoid{background:var(--calendar-avoid-bg);border-color:var(--calendar-avoid-edge);color:var(--calendar-avoid-ink)}
 .calendar-event-title{font-size:.8125rem;font-weight:var(--type-weight-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;line-height:var(--leading-tight)}
 .calendar-event-status{font-size:var(--font-caption);line-height:var(--leading-tight);white-space:nowrap}.calendar-event-time{font-size:var(--font-caption);line-height:var(--leading-tight);white-space:nowrap}.calendar-event.short{padding-top:2px;gap:0}.calendar-event.short .calendar-event-time{display:none}
-.calendar-event:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:1px}.calendar-mobile{display:none}
+.calendar-event:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset-compact)}.calendar-mobile{display:none}
 .calendar-single .calendar-header,.calendar-single .calendar-body{grid-template-columns:56px minmax(0,1fr);min-width:0}.calendar-single .calendar-heading span{display:inline;margin-left:var(--space-2)}.calendar-single .calendar-event-title{font-size:.84rem}
 
 @media(max-width:850px){.schedule-layout{display:flex;flex-direction:column}.schedule-main,.schedule-sidebar{width:100%}.calendar-desktop{display:none}.calendar-mobile{display:block}.calendar-scroll{max-height:60vh;min-height:320px}.calendar-controls label{flex:1}.calendar-controls input{width:100%}.weekday-choice{padding:var(--space-2)}}
 .schedule-selection-panel{border:var(--border-width) solid var(--accent);background:var(--accent-soft);border-radius:var(--control-radius);padding:var(--space-3);margin:var(--space-3) 0}
 .schedule-selection-panel p{margin:0 0 var(--gap-content)}.schedule-selection-panel .tiny{color:var(--muted)}
-.calendar-event.selected{outline:3px solid var(--focus-ring);outline-offset:-3px;box-shadow:0 0 0 1px white inset}
+.calendar-event.selected{outline:var(--focus-width-selected) solid var(--focus-ring);outline-offset:-3px;box-shadow:0 0 0 1px white inset}
 .schedule-list-selected{border-color:var(--accent);background:var(--accent-soft)}.schedule-select-checkbox{accent-color:var(--accent)}
 
 .auth-invite { max-width: 460px; }
@@ -277,6 +277,11 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
  --border-width: 1px;
  --focus-width: 2px;
  --focus-offset: 2px;
+ --focus-offset-compact: 1px;
+ --focus-offset-region: 3px;
+ --focus-offset-wide: 4px;
+ --focus-width-selected: 3px;
+ --layer-skip-link: 30;
  --motion-control: 150ms;
  --opacity-disabled: .45;
  --inset-empty: var(--space-6);
@@ -824,9 +829,9 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 .meeting-collaboration .list-item>span{min-width:0;overflow-wrap:anywhere}
 
 /* UIQS legacy follow-up: stable interaction targets, reflow and modal navigation. */
-.skip-link:not([hidden]){position:fixed;inset-block-start:8px;inset-inline-start:8px;z-index:30;min-height:var(--control-height);transform:translateY(calc(-100% - 16px))}
+.skip-link:not([hidden]){position:fixed;inset-block-start:8px;inset-inline-start:8px;z-index:var(--layer-skip-link);min-height:var(--control-height);transform:translateY(calc(-100% - 16px))}
 .skip-link:focus{transform:none}
-#main-content:focus,#project-analysis:focus,.meeting-record section:focus{outline:var(--focus-width) solid var(--focus-ring);outline-offset:3px}
+#main-content:focus,#project-analysis:focus,.meeting-record section:focus{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset-region)}
 .modal{max-height:min(90dvh,calc(100dvh - 32px));min-width:0;overflow-wrap:anywhere}
 .modal>header{position:sticky;inset-block-start:0;z-index:2;background:var(--surface);padding-block:var(--gap-content) var(--gap-group)}
 .modal{scroll-padding-block-start:80px}
@@ -842,7 +847,7 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 #notice-results .list-item>div{min-width:0;flex:1;overflow-wrap:anywhere}
 #notice-results .list-item>button{flex-shrink:0}
 .result-region{margin-block-start:var(--space-3);min-width:0}
-.result-region:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:4px}
+.result-region:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset-wide)}
 .result-region[aria-busy=true]{min-height:60px}
 .meeting-record-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);margin-block:var(--space-4)}
 .meeting-record-nav button{white-space:normal}
@@ -861,7 +866,7 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
  .analysis-risk button{align-self:flex-start;min-height:var(--control-height)}
  .meeting-record-nav{gap:var(--space-2)}
 }
-@media (forced-colors:active){.modal :focus-visible,.result-region:focus-visible,.skip-link:focus{outline:2px solid Highlight;outline-offset:var(--focus-offset)}}
+@media (forced-colors:active){.modal :focus-visible,.result-region:focus-visible,.skip-link:focus{outline:var(--focus-width) solid Highlight;outline-offset:var(--focus-offset)}}
 body:has(.modal-wrap){overflow:hidden}
 
 
@@ -933,7 +938,7 @@ body:has(.modal-wrap){overflow:hidden}
 .help-heading>.help-tip .help-tip-text{left:0;right:auto}
 .help-heading:has(>.help-tip) .help-tip-trigger{margin:0}
 /* Keep a 24px target on all screens without reserving excess inline space. */
-.help-tip-trigger:focus-visible{outline-offset:1px}
+.help-tip-trigger:focus-visible{outline-offset:var(--focus-offset-compact)}
 
 @media(max-width:480px){.help-tip .help-tip-text,.help-heading>.help-tip .help-tip-text,.team-attendees legend .help-tip-text{position:fixed;inset:auto 16px 80px;width:auto;max-width:none}}
 .team-quick-nav{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-block:var(--space-4)}
