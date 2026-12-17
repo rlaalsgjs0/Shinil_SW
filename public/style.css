@@ -1130,16 +1130,16 @@ form>p,form>h3,form>h4{margin-block:0}
  align-items:center;gap:var(--gap-group) var(--gap-section);
 }
 .dashboard-availability>.availability-summary.flow-compact>h2{
- margin:0;font-size:var(--dashboard-font-section);font-weight:var(--dashboard-weight-heading);line-height:1.25;
+ margin:0;font-size:var(--type-section);font-weight:var(--type-weight-heading);line-height:1.25;
  letter-spacing:-.02em;text-align:start;
 }
 .availability-summary-meta{display:grid;gap:var(--gap-label);min-width:0;overflow-wrap:anywhere}
 .dashboard-availability .availability-summary-meta>.availability-summary-count{
- font-size:var(--dashboard-font-body);line-height:1.4;color:var(--ink)
+ font-size:var(--type-body);line-height:1.4;color:var(--ink)
 }
-.availability-summary-count strong{font-weight:var(--dashboard-weight-control);font-variant-numeric:tabular-nums}
+.availability-summary-count strong{font-weight:var(--type-weight-control);font-variant-numeric:tabular-nums}
 .dashboard-availability .availability-summary-meta>:is(.availability-summary-period,.availability-summary-pending){
- font-size:var(--dashboard-font-meta);line-height:1.5;
+ font-size:var(--type-meta);line-height:1.5;
 }
 .availability-summary-period time{white-space:nowrap;font-variant-numeric:tabular-nums}
 .dashboard-availability>.availability-summary.flow-compact>.availability-summary-actions{
@@ -1151,64 +1151,63 @@ form>p,form>h3,form>h4{margin-block:0}
  .dashboard-availability>.availability-summary.flow-compact>.availability-summary-actions{grid-column:auto;justify-content:flex-end}
 }
 
-/* Dashboard type scale: one role, one size/weight/line-height.
-   Keep the project's Pretendard stack and theme colors; no changes outside the dashboard. */
-main[data-view="dashboard"]{
- --dashboard-font-page:clamp(1.75rem,2.25vw,2rem);
- --dashboard-font-section:1.25rem;
- --dashboard-font-card:1.0625rem;
- --dashboard-font-stat:clamp(1.75rem,2.35vw,2.125rem);
- --dashboard-font-body:.9375rem;
- --dashboard-font-control:.875rem;
- --dashboard-font-meta:.8125rem;
- --dashboard-weight-body:400;
- --dashboard-weight-control:600;
- --dashboard-weight-heading:700;
+/* Shared workspace type scale: one role, one size/weight/line-height. */
+:root{
+ --type-page:clamp(1.75rem,2.25vw,2rem);
+ --type-section:1.25rem;
+ --type-card:1.0625rem;
+ --type-stat:clamp(1.75rem,2.35vw,2.125rem);
+ --type-body:.9375rem;
+ --type-control:.875rem;
+ --type-meta:.8125rem;
+ --type-weight-body:400;
+ --type-weight-control:600;
+ --type-weight-heading:700;
 }
-main[data-view="dashboard"] #page-title{
- font-size:var(--dashboard-font-page);font-weight:var(--dashboard-weight-heading);
+main[data-view] #page-title{
+ font-size:var(--type-page);font-weight:var(--type-weight-heading);
  line-height:1.2;letter-spacing:-.02em;
 }
 .dashboard-widget>.card,.dashboard-availability .onboard{
- font-size:var(--dashboard-font-body);font-weight:var(--dashboard-weight-body);line-height:1.5;letter-spacing:0;
+ font-size:var(--type-body);font-weight:var(--type-weight-body);line-height:1.5;letter-spacing:0;
 }
 .dashboard-widget .card h2{
- font-size:var(--dashboard-font-card);font-weight:var(--dashboard-weight-heading);
+ font-size:var(--type-card);font-weight:var(--type-weight-heading);
  line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere;
 }
 .dashboard-widget .card h3{
- font-size:var(--dashboard-font-body);font-weight:var(--dashboard-weight-heading);line-height:1.35;
+ font-size:var(--type-body);font-weight:var(--type-weight-heading);line-height:1.35;
 }
-.dashboard-widget .card :is(b,strong){font-weight:var(--dashboard-weight-control)}
+.dashboard-widget .card :is(b,strong){font-weight:var(--type-weight-control)}
 .dashboard-widget .card .stat{
- font-size:var(--dashboard-font-stat);font-weight:var(--dashboard-weight-heading);
+ font-size:var(--type-stat);font-weight:var(--type-weight-heading);
  line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
 }
 .dashboard-widget .card :is(.muted,.tiny,small,time,.metric-detail,.pill){
- font-size:var(--dashboard-font-meta);line-height:1.5;
+ font-size:var(--type-meta);line-height:1.5;
 }
-.dashboard-widget .card :is(.muted,.tiny,small,time,.metric-detail){font-weight:var(--dashboard-weight-body)}
-.dashboard-widget .card .pill{font-weight:var(--dashboard-weight-control)}
+.dashboard-widget .card :is(.muted,.tiny,small,time,.metric-detail){font-weight:var(--type-weight-body)}
+.dashboard-widget .card .pill{font-weight:var(--type-weight-control)}
 .dashboard-widget .card .table :is(th,td){
- font-size:var(--dashboard-font-control);line-height:1.5;font-variant-numeric:tabular-nums;
+ font-size:var(--type-control);line-height:1.5;font-variant-numeric:tabular-nums;
 }
-.dashboard-widget .card .table th{font-weight:var(--dashboard-weight-control)}
+.dashboard-widget .card .table th{font-weight:var(--type-weight-control)}
 :is(.dashboard-widget,.dashboard-toolbar,.dashboard-availability) button:not(.help-tip-trigger){
- font-size:var(--dashboard-font-control);font-weight:var(--dashboard-weight-control);line-height:1.4;
+ font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
 }
 .dashboard-widget .card .dashboard-item{
- font-size:var(--dashboard-font-body);font-weight:var(--dashboard-weight-control);
+ font-size:var(--type-body);font-weight:var(--type-weight-control);
 }
 .dashboard-widget .card .dashboard-item .tiny{color:var(--muted)}
-.dashboard-widget .widget-controls{font-size:var(--dashboard-font-control)}
+.dashboard-widget .widget-controls{font-size:var(--type-control)}
 .dashboard-widget :is(.task-status-chart,.member-chart) .row{
- font-size:var(--dashboard-font-control);line-height:1.5;
+ font-size:var(--type-control);line-height:1.5;
 }
 .dashboard-widget :is(.task-status-chart,.member-chart) .row>:first-child{
- font-weight:var(--dashboard-weight-body);min-width:0;overflow-wrap:anywhere;
+ font-weight:var(--type-weight-body);min-width:0;overflow-wrap:anywhere;
 }
 .dashboard-widget :is(.task-status-chart,.member-chart) .row>:last-child{
- font-weight:var(--dashboard-weight-control);font-variant-numeric:tabular-nums;white-space:nowrap;
+ font-weight:var(--type-weight-control);font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 .dashboard-widget :is(.task-status-chart,.member-chart) progress{
  appearance:none;-webkit-appearance:none;display:block;width:100%;height:8px;
@@ -1222,4 +1221,56 @@ main[data-view="dashboard"] #page-title{
 }
 .dashboard-widget :is(.task-status-chart,.member-chart) progress::-moz-progress-bar{
  background:var(--accent);border-radius:var(--radius-pill);
+}
+
+/* Apply the same type roles to the workspace and its dialogs. Calendar cells
+   retain a compact scale because their height represents elapsed time. */
+:is(main[data-view],.modal){
+ font-size:var(--type-body);font-weight:var(--type-weight-body);line-height:1.5;letter-spacing:0;
+}
+:is(main[data-view],.modal) h2{
+ font-size:var(--type-card);font-weight:var(--type-weight-heading);line-height:1.3;letter-spacing:-.015em;
+}
+:is(main[data-view],.modal) :is(h3,h4){
+ font-size:var(--type-body);font-weight:var(--type-weight-heading);line-height:1.35;letter-spacing:0;
+}
+.modal>header h2{font-size:var(--type-section);line-height:1.25}
+:is(main[data-view],.modal) :is(b,strong){font-weight:var(--type-weight-control)}
+:is(main[data-view],.modal) :is(.tiny,small,.task-meta,.save-status,.calendar-legend,.calendar-hour-label,.calendar-heading span,.deadline-list-date time,.help-tip-text,.section-info-tip){
+ font-size:var(--type-meta);font-weight:var(--type-weight-body);line-height:1.5;
+}
+:is(main[data-view],.modal) .pill{
+ font-size:var(--type-meta);font-weight:var(--type-weight-control);line-height:1.5;
+}
+:is(main[data-view],.modal) :is(label,legend,summary,.calendar-range){
+ font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
+}
+:is(main[data-view],.modal) button:where(:not(.help-tip-trigger,.section-info-trigger,.calendar-event,.calendar-hour,.heat,[data-action="close-modal"])){
+ font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
+}
+:is(main[data-view],.modal) :is(input:not([type=checkbox],[type=radio]),select,textarea){
+ font-size:1rem;font-weight:var(--type-weight-body);line-height:1.5;
+}
+:is(main[data-view],.modal) .task-name>.task-title{
+ font-size:var(--type-body);font-weight:var(--type-weight-heading);
+}
+:is(main[data-view],.modal) .table :is(th,td){
+ font-size:var(--type-control);line-height:1.5;
+}
+:is(main[data-view],.modal) .table th{font-weight:var(--type-weight-control)}
+:is(main[data-view],.modal) :is(time,.calendar-range,.calendar-hour-label,.calendar-date-number,.calendar-event-time,.task-progress .tiny,.analysis-metrics b){
+ font-variant-numeric:tabular-nums;
+}
+:is(main[data-view],.modal) .calendar-date-number{font-size:var(--type-section);font-weight:var(--type-weight-control)}
+:is(main[data-view],.modal) .calendar-event-title{font-size:var(--type-meta);font-weight:var(--type-weight-control);line-height:1.2}
+:is(main[data-view],.modal) .calendar-heading{font-size:var(--type-meta);font-weight:var(--type-weight-control)}
+:is(main[data-view],.modal) .analysis-metrics b{font-size:var(--type-section);font-weight:var(--type-weight-heading);line-height:1.25}
+.sidebar .project-name,.sidebar .nav button,.bottom-nav button{
+ font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:1.4;
+}
+.sidebar .account-identity{font-size:var(--type-control);line-height:1.4}
+.sidebar .account-identity small{font-size:var(--type-meta);font-weight:var(--type-weight-body)}
+/* Keep calendar field labels intact; let the toolbar wrap the whole control. */
+:is(main[data-view],.modal) .calendar-controls label{
+ white-space:nowrap;max-width:100%;min-width:0;flex-wrap:wrap;
 }

@@ -245,6 +245,35 @@ def verify_layout(browser, base, width):
                 assert page.locator("button[data-team-section]").evaluate_all(
                     "buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)"
                 ), (width, tab, "team section navigation")
+            # The dashboard role tokens must also govern every peer workspace view.
+            mismatches = page.locator("main[data-view]").evaluate("""main => {
+                const css=el=>getComputedStyle(el), size=el=>parseFloat(css(el).fontSize),
+                    visible=selector=>[...main.querySelectorAll(selector)].filter(el=>el.getClientRects().length),
+                    errors=[],
+                    check=(selector,px,weight)=>{
+                        for(const el of visible(selector)){
+                            if(size(el)!==px || (weight && css(el).fontWeight!==weight))
+                                errors.push([selector,el.className,el.textContent.trim().slice(0,45),size(el),css(el).fontWeight]);
+                        }
+                    };
+                const title=main.querySelector("#page-title");
+                if(size(title)<28 || size(title)>32 || css(title).fontWeight!=="700") errors.push(["page title",size(title),css(title).fontWeight]);
+                const headings=".card h2:not(.availability-summary h2)";
+                if(main.dataset.view!=="dashboard" && !visible(headings).length) errors.push(["missing card headings"]);
+                check(headings,17,"700");
+                check("button:not(.calendar-event,.calendar-hour,.heat,.help-tip-trigger,.section-info-trigger,.task-title,.dashboard-item)",14,"600");
+                check(".dashboard-item",15,"600");
+                check("input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea",16,"400");
+                check(".tiny,.task-meta",13);
+                check(".task-title",15,"700");
+                check(".calendar-event-title",13,"600");
+                for(const label of visible(".calendar-controls label")){
+                    if(css(label).whiteSpace!=="nowrap" || label.scrollWidth>label.clientWidth+1)
+                        errors.push(["calendar date label",label.textContent.trim(),label.clientWidth,label.scrollWidth]);
+                }
+                return errors;
+            }""")
+            assert not mismatches, (width, tab, "shared typography roles", mismatches)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
             if width <= 850:
                 buttons = page.locator(".bottom-nav button").evaluate_all(
@@ -255,6 +284,15 @@ def verify_layout(browser, base, width):
                 )
                 assert all(b["height"] >= 44 and b["scrollWidth"] <= b["width"] + 1
                            for b in buttons), (width, tab, "mobile navigation", buttons)
+        page.locator("header.page [data-action='open-appearance']").click()
+        modal = page.locator(".modal")
+        expect(modal).to_be_visible()
+        assert modal.evaluate("""modal => {
+            const css=el=>getComputedStyle(el), size=el=>parseFloat(css(el).fontSize);
+            const heading=modal.querySelector("header h2"), choices=[...modal.querySelectorAll(".theme-option")];
+            return heading && size(heading)===20 && css(heading).fontWeight==="700" &&
+                choices.length===4 && choices.every(el=>size(el)===14 && css(el).fontWeight==="600");
+        }"""), (width, "shared dialog typography")
         print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
 
 @contextmanager
