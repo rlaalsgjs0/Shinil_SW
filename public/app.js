@@ -460,6 +460,7 @@ const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,acti
 const {teamView,submissionProgress,meetingShareForm,meetingEditForm}=meetingFeature;
 const taskFeature=createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView});
 const {tasksView,deadlineText}=taskFeature;
+for(const [event,handler] of [['dragstart',taskFeature.dragStart],['dragover',taskFeature.dragOver],['drop',taskFeature.drop],['dragend',taskFeature.dragEnd]])document.addEventListener(event,handler);
 const dashboardFeature=createDashboard({state,mine,pid,deadlines,submissionProgress,submitted,requestedPeriod,progressBar,meetingFeature,taskFeature,render});
 
 window.addEventListener('hashchange',()=>{applyLocation().catch(error=>toast(error.message));});

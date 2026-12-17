@@ -62,6 +62,12 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   </form>`;
  }
 
+ function checklistCount(task){const items=(state.tasks.checklists||[]).filter(c=>c.task_id===task.id);return items.filter(c=>c.checked).length+'/'+items.length;}
+ function checklistButton(task){return `<button class="link small" data-action="task-checklist" data-id="${esc(task.id)}">체크리스트 (${checklistCount(task)})</button>`;}
+ function workflowRoles(task){
+  const roles=state.tasks.roles.filter(r=>r.task_id===task.id);
+  return roles.length&&roles.every(r=>r.member_id&&(state.me.role==='owner'||r.member_id===mine()))&&!task.blocked_by?.length?roles:[];
+ }
  function taskTree(){
   const {tasks,roles}=state.tasks;
   const owner=state.me.role==='owner';
@@ -82,6 +88,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
      </div>
      <div class="row task-actions">${task.can_manage?`
       <button class="small ghost" data-action="add-child" data-id="${task.id}" ${depth>=2?'disabled':''}>하위 추가</button>
+      <button class="small ghost" data-action="quick-task" data-id="${task.id}">빠른 편집</button>
       <button class="small ghost" data-action="edit-task" data-id="${task.id}">편집</button>
       <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="-1" aria-label="${esc(task.title)} 위로 이동" ${index===0?'disabled':''}>↑</button>
       <button class="small ghost" data-action="move-task" data-id="${task.id}" data-dir="1" aria-label="${esc(task.title)} 아래로 이동" ${index===siblingCount-1?'disabled':''}>↓</button>
@@ -108,6 +115,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
     `}
     <div class="row">
      <button class="link small" data-action="task-dependencies" data-id="${esc(task.id)}">선행 과제 (${task.depends_on?.length??0})</button>
+     ${checklistButton(task)}
      <button class="link small" data-action="comments" data-id="${task.id}">댓글</button>
      <button class="link small" data-action="history" data-id="${task.id}">변경 이력</button>
     </div>
@@ -149,15 +157,16 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   const allIds=columns.flatMap(key=>board?.[key]??[]);
   return `<section class="card workflow-card" aria-labelledby="workflow-heading">
    <div class="row between"><h2 id="workflow-heading" tabindex="-1">업무 흐름</h2><button data-action="add-task">새 과제</button></div>
-   <p class="muted tiny">말단 과제 ${allIds.length}개 · 완료 ${board?.done?.length??0}개 · 선행 작업 대기는 보류 열에 표시됩니다.</p>
+   <p class="muted tiny">말단 과제 ${allIds.length}개 · 완료 ${board?.done?.length??0}개 · 선행 작업 대기는 보류 열에 표시됩니다. 배정된 역할을 모두 수정할 수 있는 과제만 이동 가능합니다.</p>
    <div class="workflow-grid">${columns.map(key=>{
     const items=(board?.[key]??[]).map(id=>taskById.get(id)).filter(Boolean);
-    return `<section class="workflow-lane" aria-label="${label(key)}"><h3><span class="pill ${key}">${label(key)}</span> ${items.length}</h3>
+    return `<section class="workflow-lane" data-workflow-lane="${key}" aria-label="${label(key)}"><h3><span class="pill ${key}">${label(key)}</span> ${items.length}</h3>
      ${items.map(task=>`<article class="workflow-item"><h4>${esc(task.title)}</h4>
       <p class="muted tiny">${Math.round((task.progress??0)*100)}% 완료 · ${esc(task.due_date||'마감일 없음')} · ${priorityText[task.priority]||'보통'}</p>
       ${dependencyWarning(task)}
+      ${workflowRoles(task).length?`<div class="workflow-move"><button type="button" class="small ghost" draggable="true" data-workflow-drag="${esc(task.id)}" aria-label="${esc(task.title)} 드래그 이동">끌어서 이동</button><form id="workflow-move-${esc(task.id)}" data-id="${esc(task.id)}"><label>상태 이동<select name="status" required><option value="">상태 선택</option>${statuses.map(status=>`<option value="${status}">${label(status)}</option>`).join('')}</select></label><button class="small ghost">이동</button></form></div>`:''}
       ${roles.filter(r=>r.task_id===task.id).map(r=>`<div class="workflow-role"><span>${esc(member(r.member_id))} · ${esc(r.description||'담당 역할')}</span>${owner||r.member_id===mine()?roleStatusControl(r,`${task.title} · ${r.description||'담당 역할'}`):`<span class="pill ${r.status}">${label(r.status)}</span>`}</div>`).join('')||'<p class="muted tiny">담당 역할 없음</p>'}
-      <div class="row"><button class="small ghost" data-action="task-dependencies" data-id="${esc(task.id)}">선행 과제</button>${task.can_manage?`<button class="small ghost" data-action="edit-task" data-id="${esc(task.id)}">편집</button>`:''}${owner?`<button class="small ghost" data-action="add-role" data-id="${esc(task.id)}">역할 추가</button>`:''}</div>
+      <div class="row">${checklistButton(task)}<button class="small ghost" data-action="history" data-id="${esc(task.id)}">활동 이력</button><button class="small ghost" data-action="task-dependencies" data-id="${esc(task.id)}">선행 과제</button>${task.can_manage?`<button class="small ghost" data-action="quick-task" data-id="${esc(task.id)}">빠른 편집</button><button class="small ghost" data-action="edit-task" data-id="${esc(task.id)}">편집</button>`:''}${owner?`<button class="small ghost" data-action="add-role" data-id="${esc(task.id)}">역할 추가</button>`:''}</div>
      </article>`).join('')||'<p class="muted tiny">과제 없음</p>'}</section>`;
    }).join('')}</div></section>`;
  }
@@ -249,7 +258,39 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    (control||$('#my-tasks-heading'))?.focus({preventScroll:true});
   }
  }
+ function checklistContent(task){
+  if(!task)return '<p>과제를 찾을 수 없습니다.</p>';
+  const items=(state.tasks.checklists||[]).filter(c=>c.task_id===task.id);
+  const canToggle=task.can_manage||state.tasks.roles.some(r=>r.task_id===task.id&&r.member_id===mine());
+  return `<p><b>${esc(task.title)}</b> · ${checklistCount(task)} 완료</p><p class="muted tiny">체크리스트는 세부 작업 확인용이며 역할 기반 진행률을 변경하지 않습니다.</p>
+   <div class="list">${items.map(c=>`<div class="list-item"><div class="row between"><span>${c.checked?'✓ ':''}${esc(c.title)}</span>${canToggle?`<button type="button" class="small ghost" data-action="checklist-toggle" data-id="${esc(c.id)}" data-task-id="${esc(task.id)}" aria-pressed="${!!c.checked}">${c.checked?'완료 취소':'완료'}</button>`:''}</div>
+   ${task.can_manage?`<details><summary>항목 편집</summary><form id="checklist-edit-${esc(c.id)}" data-id="${esc(c.id)}" data-task-id="${esc(task.id)}" data-version="${c.version}"><label>제목<input name="title" value="${esc(c.title)}" required maxlength="150"></label><div class="row"><button>저장</button><button type="button" class="danger small" data-action="checklist-delete" data-id="${esc(c.id)}" data-task-id="${esc(task.id)}">삭제</button></div></form></details>`:''}</div>`).join('')||'<p class="muted">체크리스트 항목이 없습니다.</p>'}</div>
+   ${task.can_manage?`<form id="checklist-add" data-task-id="${esc(task.id)}"><label>새 항목<input name="title" required maxlength="150"></label><button>추가</button></form>`:''}`;
+ }
+ function quickTaskForm(task){
+  if(!task)return '<p>과제를 찾을 수 없습니다.</p>';
+  return `<form id="quick-task-form" data-id="${esc(task.id)}" data-version="${task.version}"><p><b>${esc(task.title)}</b></p><label>우선순위<select name="priority">${['low','normal','high'].map(p=>`<option value="${p}" ${p===task.priority?'selected':''}>${priorityText[p]}</option>`).join('')}</select></label>
+   ${state.me.role==='owner'?`<label>대표 담당자<select name="lead_id"><option value="">없음</option>${activeMembers().map(m=>`<option value="${esc(m.id)}" ${m.id===task.lead_id?'selected':''}>${esc(m.nickname)}</option>`).join('')}</select></label>`:''}<button>저장</button></form>`;
+ }
+ async function moveWorkflow(taskId,status,expected){
+  const task=state.tasks.tasks.find(t=>t.id===taskId);
+  if(!task||!statuses.includes(status))return;
+  const roles=workflowRoles(task);
+  if(!roles.length){toast('이 과제는 현재 이동할 수 없습니다.');return;}
+  if(roles.every(r=>r.status===status))return;
+  if(roles.length>1&&!confirm('이 과제의 배정된 모든 역할 상태를 변경할까요?'))return;
+  await action(()=>api(`/projects/${pid()}/tasks/${taskId}/workflow`,'PATCH',{status,roles:expected||roles.map(r=>({id:r.id,version:r.version}))}));
+  await refresh();
+  $('#workflow-heading')?.focus({preventScroll:true});
+ }
+ let dragging=null;
+ function dragStart(e){const button=e.target.closest?.('[data-workflow-drag]');if(!button||!e.dataTransfer)return;const task=state.tasks.tasks.find(t=>t.id===button.dataset.workflowDrag);const roles=task&&workflowRoles(task);if(!roles?.length){e.preventDefault();return;}dragging={taskId:task.id,roles:roles.map(r=>({id:r.id,version:r.version}))};e.dataTransfer.setData('text/plain',task.id);e.dataTransfer.effectAllowed='move';}
+ function dragOver(e){const lane=e.target.closest?.('[data-workflow-lane]');if(dragging&&statuses.includes(lane?.dataset.workflowLane)){e.preventDefault();e.dataTransfer.dropEffect='move';}}
+ async function drop(e){const lane=e.target.closest?.('[data-workflow-lane]');if(!dragging||!statuses.includes(lane?.dataset.workflowLane))return;e.preventDefault();const current=dragging;dragging=null;try{await moveWorkflow(current.taskId,lane.dataset.workflowLane,current.roles);}catch(error){toast(error.message);}}
+ function dragEnd(){dragging=null;}
  function modalContent(modal){
+  if(modal.type==='checklist')return checklistContent(state.tasks.tasks.find(t=>t.id===modal.taskId));
+  if(modal.type==='quick-task')return quickTaskForm(modal.data);
   if(modal.type==='dependencies')return dependencyForm(state.tasks.tasks.find(t=>t.id===modal.taskId));
   if(modal.type==='task')return taskForm(modal.data,modal.parentId);
   if(modal.type==='role')return roleForm(modal.data,modal.taskId);
@@ -269,17 +310,28 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   }catch(error){toast(error.message)}
  }
 
+ const activityLabel=key=>({created:'과제 생성',updated:'과제 편집',deadline_changed:'마감일 변경',dependency_added:'선행 과제 연결',dependency_removed:'선행 과제 해제',reordered:'순서 변경',role_assigned:'역할 추가',role_deleted:'역할 삭제',role_updated:'역할 편집',role_assignee_changed:'담당자 변경',role_status_changed:'역할 상태 변경',workflow_changed:'업무 흐름 이동',comment_added:'댓글 등록',checklist_added:'체크리스트 추가',checklist_deleted:'체크리스트 삭제',checklist_updated:'체크리스트 편집',checklist_checked:'체크리스트 완료',checklist_unchecked:'체크리스트 완료 취소'})[key]||key;
  async function loadHistory(taskId){
   try{
-   const rows=await api(`/projects/${pid()}/audit`);
+   const rows=await api(`/projects/${pid()}/tasks/${taskId}/activity`);
    if(state.modal?.type!=='history'||state.modal.taskId!==taskId)return;
-   $('#history-list').innerHTML=rows.filter(row=>row.entity_id===taskId)
-    .map(row=>`<div class="list-item">${esc(row.nickname||'프로젝트')} · ${esc(row.action)} · ${fmt(row.created_at)}</div>`).join('')||'이력이 없습니다.';
+   $('#history-list').innerHTML=rows.map(row=>`<div class="list-item">${esc(row.nickname||'프로젝트')} · ${esc(activityLabel(row.action))} · ${fmt(row.created_at)}${row.detail?`<p class="muted tiny">${esc(row.detail)}</p>`:''}</div>`).join('')||'이력이 없습니다.';
   }catch(error){toast(error.message)}
  }
 
  async function submit(form,data){
   const {id,version,parent,task}=form.dataset;
+  if(form.id.startsWith('workflow-move-')){await moveWorkflow(id,data.status);return true;}
+  if(form.id==='quick-task-form'){
+   await action(()=>api(`/projects/${pid()}/tasks/${id}`,'PATCH',{priority:data.priority,...(data.lead_id!==undefined?{lead_id:data.lead_id||null}:{}),version:Number(version)}));
+   state.modal=null;await refresh();return true;
+  }
+  if(form.id==='checklist-add'||form.id.startsWith('checklist-edit-')){
+   const path=`/projects/${pid()}/tasks/${form.dataset.taskId}/checklist`;
+   if(id)await action(()=>api(path+'/'+id,'PATCH',{title:data.title,version:Number(version)}));
+   else {form.dataset.requestId ||= createRequestId();await action(()=>api(path,'POST',{title:data.title,requestId:form.dataset.requestId}));}
+   await refresh();return true;
+  }
   if(form.id==='dependency-form'){
    await action(()=>api(`/projects/${pid()}/tasks/dependencies`,'POST',{task_id:id,predecessor_id:data.predecessor_id}));
    await refresh();
@@ -332,6 +384,18 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    state.showCompletedRoles=!state.showCompletedRoles;
    render();
    $('[data-action="toggle-completed-roles"]')?.focus({preventScroll:true});
+   return true;
+  }
+  if(a==='task-checklist'){openModal({type:'checklist',title:'과제 체크리스트',taskId:id},x);return true;}
+  if(a==='quick-task'){openModal({type:'quick-task',title:'빠른 과제 편집',data:state.tasks.tasks.find(t=>t.id===id)},x);return true;}
+  if(a==='checklist-toggle'||a==='checklist-delete'){
+   const item=(state.tasks.checklists||[]).find(c=>c.id===id&&c.task_id===x.dataset.taskId);
+   if(!item)return true;
+   const deleting=a==='checklist-delete';
+   if(deleting&&!confirm('이 체크리스트 항목만 삭제할까요?'))return true;
+   x.disabled=true;
+   try{await action(()=>api(`/projects/${pid()}/tasks/${item.task_id}/checklist/${id}`,deleting?'DELETE':'PATCH',{version:item.version,...(deleting?{}:{checked:!item.checked})}));await refresh();}
+   finally{x.disabled=false;}
    return true;
   }
   if(a==='task-dependencies'){
@@ -402,5 +466,5 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   }
   return false;
  }
- return {tasksView,deadlineText,nextDeadlineView,modalContent,changeStatus,submit,click};
+ return {tasksView,deadlineText,nextDeadlineView,modalContent,changeStatus,submit,click,dragStart,dragOver,drop,dragEnd};
 }

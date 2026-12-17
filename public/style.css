@@ -750,3 +750,8 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 .followup-editor summary{padding:10px 0;cursor:pointer}
 .meeting-record .list-item{overflow-wrap:anywhere}
 .task:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.workflow-move{display:grid;gap:8px;margin:10px 0;padding:8px;border:1px solid var(--edge);border-radius:var(--control-radius)}
+.workflow-move form{display:flex;gap:6px;align-items:end;flex-wrap:wrap}
+.workflow-move form label{flex:1;min-width:100px}
+.workflow-move [draggable=true]{cursor:grab}
+.workflow-move [draggable=true]:active{cursor:grabbing}
