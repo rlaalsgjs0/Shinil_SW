@@ -84,3 +84,25 @@ test('synthesis shared dimensions match production UI tokens', () => {
     assert.ok(values(token).some(v=>normalize(v)===normalize(match[1])), alias+' differs from '+token);
   }
 });
+
+
+test('literal spacing stays within selector-specific review inventory', () => {
+  const inventory = JSON.parse(readFileSync(new URL('./ui-spacing-exceptions.json', import.meta.url), 'utf8'));
+  const key = (selector, property, value) => JSON.stringify([selector, property, value]);
+  const allowed = new Map();
+  for (const item of inventory) {
+    assert.ok(item.reason.trim(), 'Spacing inventory requires a rationale');
+    const k = key(item.selector, item.property, item.value);
+    allowed.set(k, (allowed.get(k) || 0) + 1);
+  }
+  for (const rule of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+    const selector = rule[1].trim().replace(/\s+/g, ' ');
+    for (const m of rule[2].matchAll(/(?:^|;)\s*(gap|row-gap|column-gap|margin(?:-[\w-]+)?|padding(?:-[\w-]+)?)\s*:\s*([^;{}]+)/g)) {
+      if (!/(?:^|\s)(?:[1-9]\d*)px\b/.test(m[2])) continue;
+      const k = key(selector, m[1], m[2].trim().replace(/\s+/g, ' '));
+      assert.ok((allowed.get(k) || 0) > 0, 'Unreviewed literal spacing: ' + k);
+      allowed.set(k, allowed.get(k) - 1);
+    }
+  }
+  assert.deepEqual([...allowed].filter(([,count]) => count !== 0), [], 'Remove obsolete spacing inventory entries.');
+});
