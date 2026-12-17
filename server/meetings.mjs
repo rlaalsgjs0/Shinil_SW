@@ -98,7 +98,7 @@ export function handleMeetings({db, res, method, suffix, projectId, m, b}){
         for(const attendee of attendees)run(db,'INSERT INTO meeting_attendees VALUES (?,?)',old.id,attendee);
       }
       for(const attendee of new Set([...oldAttendees,...attendees])){
-        notify(db,attendee,`meeting:${old.id}:changed:${old.version}`,`회의 변경: ${title} · ${date} ${start}`);
+        notify(db,attendee,`meeting:${old.id}:changed:${old.version}`,attendees.includes(attendee)?`회의 변경: ${title} · ${date} ${start}`:`회의 참석 대상에서 제외: ${old.title}`);
       }
       audit(db,projectId,m.id,'meeting',old.id,'updated');
     });

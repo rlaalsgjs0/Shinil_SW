@@ -1,3 +1,4 @@
+import {notificationTypes} from './shared/notification-types.js';
 import {managementPanel} from './features/project-management.js';
 import {searchView,serverSearchResults} from './features/search.js';
 import {helpTip} from './shared/ui.js';
@@ -65,14 +66,14 @@ function checkRecommendation(schedules){
  }
 }
 const backgroundResources={
- dashboard:['schedules','tasks','meetings','notifications'],
- mine:['schedules','notifications'],
- team:['schedules','meetings','prefs','notifications'],
- tasks:['tasks','notifications'],
- progress:['tasks','notifications'],
- settings:['notifications'],
+ dashboard:['schedules','tasks','meetings','notifications','noticeSummary'],
+ mine:['schedules','notifications','noticeSummary'],
+ team:['schedules','meetings','prefs','notifications','noticeSummary'],
+ tasks:['tasks','notifications','noticeSummary'],
+ progress:['tasks','notifications','noticeSummary'],
+ settings:['notifications','noticeSummary'],
 };
-const resourcePaths={tasks:'/tasks',meetings:'/meetings',notifications:'/notifications',prefs:'/preferences'};
+const resourcePaths={tasks:'/tasks',meetings:'/meetings',notifications:'/notifications',noticeSummary:'/notifications/history?limit=1',prefs:'/preferences'};
 
 function recordView(overrides={},replace=false){
  const hash=viewHash({...state,...overrides});
@@ -119,7 +120,7 @@ async function navigateCalendar(changes,{record=true}={}){
  try{
   const root=`/projects/${pid()}`;
   const scheduled=api(calendarSchedulePath(pid(),next));
-  const resources=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team')?['meetings','prefs','notifications']:['notifications'];
+  const resources=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team')?['meetings','prefs','notifications','noticeSummary']:['notifications','noticeSummary'];
   const [schedules,...values]=await Promise.all([scheduled,...resources.map(key=>api(root+resourcePaths[key]))]);
   if(version!==loadVersion)return false;
   Object.assign(state,changes,{schedules},Object.fromEntries(resources.map((key,index)=>[key,values[index]])));
@@ -249,10 +250,39 @@ app.querySelectorAll('.calendar-scroll').forEach((el,i)=>{if(calendarScroll[i]){
 function progressBar(value){return value===null?'<span class="muted">등록된 과제 없음</span>':`<div class="row"><b>${Math.round(value*100)}%</b><progress class="progress" value="${Math.round(value*100)}" max="100" aria-label="과제 진행률"></progress></div>`}
 function deadlines(){const today=dateNow();return state.tasks.tasks.filter(t=>t.due_date&&t.status!=='done'&&!state.tasks.tasks.some(x=>x.parent_id===t.id)).map(t=>({...t,days:Math.round((new Date(`${t.due_date}T12:00Z`)-new Date(`${today}T12:00Z`))/86400000)}))}
 
-function noticeButton(){const count=(state.notifications||[]).filter(n=>!n.read_at).length;return `<button type="button" class="notice-trigger ghost" data-action="open-notices" aria-label="알림 · 미확인 ${count}개" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${count?`<span class="notice-count">${count>99?'99+':count}</span>`:''}</button>`}
-function noticeList(){const all=state.notifications||[],filter=state.modal?.filter||'all',query=state.modal?.query||'';const notices=all.filter(n=>(filter==='all'||(filter==='unread'?!n.read_at:!!n.read_at))&&String(n.body||'').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));return `<div class="row">${[['all','전체'],['unread','미확인'],['read','읽음']].map(([key,label])=>`<button type="button" class="small ghost" data-action="notice-filter" data-filter="${key}" aria-pressed="${filter===key}">${label} (${all.filter(n=>key==='all'||(key==='unread'?!n.read_at:!!n.read_at)).length})</button>`).join('')}</div><label>알림 검색<input type="search" id="notice-search" value="${esc(query)}"></label><div id="notice-results" aria-live="polite">${noticeResults(notices)}</div>`;}
-function noticeResults(notices){return `${notices.some(n=>!n.read_at)?'<button type="button" class="small ghost" data-action="read-visible-notices">표시된 알림 모두 읽음</button>':''}<div class="notice-list">${notices.length?notices.map(n=>`<div class="list-item row between"><div>${n.read_at?'':'<span class="pill">미확인</span> '}${esc(n.body)} <small class="muted">${fmt(n.created_at)}</small></div>${n.read_at?'':`<button class="small ghost" data-action="read-notice" data-id="${esc(n.id)}">읽음</button>`}</div>`).join(''):'조건에 맞는 알림이 없습니다.'}</div>`;}
-function visibleNotices(){const filter=state.modal?.filter||'all',query=(state.modal?.query||'').trim().toLowerCase();return (state.notifications||[]).filter(n=>(filter==='all'||(filter==='unread'?!n.read_at:!!n.read_at))&&String(n.body||'').toLowerCase().includes(query)).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));}
+function noticeButton(){const count=state.noticeSummary?.unread??(state.notifications||[]).filter(n=>!n.read_at).length;return `<button type="button" class="notice-trigger ghost" data-action="open-notices" aria-label="알림 · 미확인 ${count}개" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${count?`<span class="notice-count">${count>99?'99+':count}</span>`:''}</button>`}
+function noticeList(){
+ const m=state.modal,filter=m.filter||'all',type=m.noticeType||'all';
+ return `<div class="row between"><div class="row">${[['all','전체'],['unread','미확인'],['read','읽음']].map(([key,label])=>`<button type="button" class="small ghost" data-action="notice-filter" data-filter="${key}" aria-pressed="${filter===key}">${label}</button>`).join('')}</div><button type="button" class="small ghost" data-action="notice-settings">알림 설정</button></div>
+ <form id="notice-history-form"><label>유형<select id="notice-type" name="type"><option value="all">전체 유형</option>${Object.entries(notificationTypes).map(([key,label])=>`<option value="${key}" ${type===key?'selected':''}>${label}</option>`).join('')}</select></label><label>알림 검색<input type="search" id="notice-search" name="query" maxlength="200" value="${esc(m.query||'')}"></label><button type="submit" class="small ghost">검색</button></form><div id="notice-results" aria-live="polite">${noticeResults(m.history?.items||[])}</div>`;
+}
+function noticeResults(notices){
+ const m=state.modal,h=m?.history;
+ if(m?.error)return `<p role="alert">${esc(m.error)}</p><button type="button" data-action="notice-page" data-offset="0">다시 시도</button>`;
+ if(!h)return '<p>알림을 불러오는 중…</p>';
+ return `<p class="muted">검색 결과 ${h.total}개 · 전체 미확인 ${h.unread}개</p>${notices.some(n=>!n.read_at)?'<button type="button" class="small ghost" data-action="read-visible-notices">표시된 알림 모두 읽음</button>':''}<div class="notice-list">${notices.length?notices.map(n=>`<div class="list-item row between"><div><span class="pill">${esc(notificationTypes[n.type]||'기타')}</span> ${n.read_at?'':'<span class="pill">미확인</span> '}${esc(n.body)} <small class="muted">${fmt(n.created_at)}</small></div>${n.read_at?'':`<button class="small ghost" data-action="read-notice" data-id="${esc(n.id)}">읽음</button>`}</div>`).join(''):'조건에 맞는 알림이 없습니다.'}</div><div class="row between"><button type="button" class="small ghost" data-action="notice-page" data-offset="${Math.max(0,h.offset-h.limit)}" ${h.offset===0?'disabled':''}>이전</button><span>${h.total?Math.floor(h.offset/h.limit)+1:0} / ${Math.ceil(h.total/h.limit)}</span><button type="button" class="small ghost" data-action="notice-page" data-offset="${h.offset+h.limit}" ${h.offset+h.limit>=h.total?'disabled':''}>다음</button></div>`;
+}
+function visibleNotices(){return state.modal?.history?.items||[]}
+let noticeRequest=0;
+async function loadNoticeHistory(offset=0){
+ const m=state.modal;if(m?.type!=='notices')return;const request=++noticeRequest;
+ const query=new URLSearchParams({read:m.filter||'all',type:m.noticeType||'all',q:m.query||'',offset,limit:20});
+ try{
+  const h=await api(`/projects/${pid()}/notifications/history?${query}`);
+  if(state.modal!==m||request!==noticeRequest)return;
+  if(offset>0&&offset>=h.total)return loadNoticeHistory(Math.max(0,offset-h.limit));
+  m.history=h;m.error='';state.noticeSummary={unread:h.unread};
+ }catch(error){if(state.modal!==m||request!==noticeRequest)return;m.error=error.message;}
+ const results=$('#notice-results');if(results)results.innerHTML=noticeResults(visibleNotices());
+}
+function noticeSettingsView(m){
+ return `<p class="muted">끄면 해당 유형의 새 알림을 받지 않습니다. 이전 알림은 유지됩니다.</p>${m.settings?`<form id="notice-settings-form"><fieldset><legend>받을 알림 유형</legend><div class="member-checks">${Object.entries(notificationTypes).map(([key,label])=>`<label><input type="checkbox" name="${key}" ${m.settings[key]?'checked':''}>${label}</label>`).join('')}</div></fieldset><button>설정 저장</button></form>`:m.error?`<p role="alert">${esc(m.error)}</p>`:'<p>설정을 불러오는 중…</p>'}<button type="button" class="ghost" data-action="open-notices">알림으로 돌아가기</button>`;
+}
+async function openNoticeSettings(){
+ const trigger=state.modal?.trigger;state.modal={type:'notice-settings',title:'알림 설정',trigger};const m=state.modal;render();
+ try{m.settings=await api(`/projects/${pid()}/notification-settings`);}catch(error){m.error=error.message;}
+ if(state.modal===m)render();
+}
 function dashboardView(){return dashboardFeature.view()}
 function accountSettingsView(){
  const candidates=activeMembers().filter(member=>member.id!==mine());
@@ -295,7 +325,7 @@ function progressResults(){
  const groups=tasks.filter(t=>tasks.some(x=>x.parent_id===t.id));
  return `<div class="cols progress-results"><section class="card"><div class="help-heading"><h2>사람별 작업량</h2>${helpTip("완료 전 역할 수와 역할별 남은 예상 시간입니다. 자동으로 담당자를 변경하지 않습니다.")}</div><table class="table"><tr><th>팀원</th><th>역할</th><th>시간</th></tr>${workload.map(w=>`<tr><td>${esc(w.m.nickname)}<div class="muted tiny">완료 ${w.done}/${w.total}</div>${w.total?`<progress class="workload-progress" aria-label="${esc(w.m.nickname)} 역할 완료" value="${w.done}" max="${w.total}"></progress>`:''}</td><td>${w.open}</td><td>${w.hours}시간${w.unknown?`<div class="muted tiny">시간 미입력 ${w.unknown}개</div>`:''}</td></tr>`).join('')}</table><h3 style="margin-top:22px">상위 과제</h3>${groups.map(t=>`<div class="list-item row between"><b>${esc(t.title)}</b><span>${t.progress==null?'등록된 과제 없음':Math.round(t.progress*100)+'% 완료'}</span></div>`).join('')||'<p class="muted">상위 과제가 없습니다.</p>'}</section><section class="card"><div class="help-heading"><h2>과제 현황</h2>${helpTip("말단 과제의 완료 역할 비율을 평균합니다. 시간 기반 추정치가 아닙니다.")}</div> ${progressBar(state.tasks.progress)}<div class="row workflow-summary"><span class="pill available">선행 조건 충족 ${leaves.filter(t=>t.dependency_state==='ready').length}개</span><span class="pill blocked">선행 작업 대기 ${leaves.filter(t=>t.dependency_state==='waiting').length}개</span><span class="pill done">완료 ${leaves.filter(t=>t.dependency_state==='complete').length}개</span></div><p class="muted tiny" role="status">${leaves.length}개 중 ${filtered.length}개 과제${hasFilters?' · 필터 적용 중':''}</p><div class="list">${filtered.length?filtered.map(t=>`<div class="list-item"><div class="row between"><b>${esc(t.title)}</b><span class="pill ${t.status}">${label(t.status)}</span></div><div class="muted tiny">${Math.round((t.progress||0)*100)}% 완료 · ${priorityText[t.priority]}${t.due_date?' · '+t.due_date+' '+deadlineText(t):''}</div><div class="tiny">${t.blocked_by?.length?`<p class="tiny muted">선행 작업 대기: ${t.blocked_by.map(id=>esc(tasks.find(task=>task.id===id)?.title||'과제')).join(', ')}</p>`:''}${roles.filter(r=>r.task_id===t.id).map(r=>`${esc(member(r.member_id))}: ${esc(r.description||'담당')} (${label(r.status)})`).join(' · ')||'담당자 재지정 필요 / 미배정'}</div></div>`).join(''):emptyResults}</div></section></div>`
 }
-function modalView(){const m=state.modal;if(!m)return '';let content=taskFeature.modalContent(m);if(m.type==='recovery-rotated')content=`<p>새 복구 코드를 안전한 곳에 보관하세요. 이전 코드는 무효입니다.</p><label>개인 복구 코드<textarea readonly>${esc(m.data)}</textarea></label><button type="button" data-copy="${esc(m.data)}">복구 코드 복사</button>`;if(m.type==='notices')content=noticeList();if(m.type==='search')content=searchView(m);if(m.type==='schedule')content=scheduleForm(m.data||{});if(m.type==='quick-busy')content=quickBusyForm(m.date);if(m.type==='meeting-share')content=meetingShareForm(m.data);if(m.type==='heat'){const states=state.selected.map(id=>({id,status:slotState(state.schedules,id,m.date,m.min,m.min+30)}));content=`<p><b>${m.date} ${hm(m.min)}~${hm(m.min+30)}</b></p>${['available','unavailable','avoid','unknown'].map(x=>`<p><span class="pill ${x}">${label(x)}</span> ${states.filter(a=>a.status===x).map(a=>esc(member(a.id))).join(', ')||'없음'}</p>`).join('')}`;}if(m.type==='meeting'){const {items,options}=state.recommend,r=items[m.index];content=`<p><b>${r.date} ${r.start}~${r.end}</b></p><p>실제 참석 대상자를 확인하세요. 저장 직전 최신 일정과 회의 충돌을 다시 확인합니다.</p><form id="meeting-form" data-index="${m.index}"><label>회의 제목<input name="title" required value="${esc(state.meetingDraft?.title??'팀 회의')}" maxlength="150"></label><label>간단한 안건<textarea name="agenda">${esc(state.meetingDraft?.agenda??'')}</textarea><fieldset><legend>참석자 선택 · ${r.attending.length}명 가능</legend><p class="muted tiny">필수 참석자는 선택을 해제할 수 없습니다.</p><div class="member-checks">${r.attending.map(id=>`<label><input type="checkbox" name="attendee" value="${id}" checked ${options.required.includes(id)?'disabled':''}>${esc(member(id))}${options.required.includes(id)?' · 필수':''}</label>`).join('')}</div></fieldset><button>회의 확정</button></form>`}if(m.type==='meeting-edit')content=meetingEditForm(m.data);if(m.type==='meeting-record')content=meetingFeature.meetingRecordForm(m);return `<div class="modal-wrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header><h2 id="modal-title" tabindex="-1">${esc(m.title||'상세')}</h2><button data-action="close-modal" aria-label="닫기">×</button></header>${content}</div></div>`}
+function modalView(){const m=state.modal;if(!m)return '';let content=taskFeature.modalContent(m);if(m.type==='recovery-rotated')content=`<p>새 복구 코드를 안전한 곳에 보관하세요. 이전 코드는 무효입니다.</p><label>개인 복구 코드<textarea readonly>${esc(m.data)}</textarea></label><button type="button" data-copy="${esc(m.data)}">복구 코드 복사</button>`;if(m.type==='notices')content=noticeList();if(m.type==='notice-settings')content=noticeSettingsView(m);if(m.type==='search')content=searchView(m);if(m.type==='schedule')content=scheduleForm(m.data||{});if(m.type==='quick-busy')content=quickBusyForm(m.date);if(m.type==='meeting-share')content=meetingShareForm(m.data);if(m.type==='heat'){const states=state.selected.map(id=>({id,status:slotState(state.schedules,id,m.date,m.min,m.min+30)}));content=`<p><b>${m.date} ${hm(m.min)}~${hm(m.min+30)}</b></p>${['available','unavailable','avoid','unknown'].map(x=>`<p><span class="pill ${x}">${label(x)}</span> ${states.filter(a=>a.status===x).map(a=>esc(member(a.id))).join(', ')||'없음'}</p>`).join('')}`;}if(m.type==='meeting'){const {items,options}=state.recommend,r=items[m.index];content=`<p><b>${r.date} ${r.start}~${r.end}</b></p><p>실제 참석 대상자를 확인하세요. 저장 직전 최신 일정과 회의 충돌을 다시 확인합니다.</p><form id="meeting-form" data-index="${m.index}"><label>회의 제목<input name="title" required value="${esc(state.meetingDraft?.title??'팀 회의')}" maxlength="150"></label><label>간단한 안건<textarea name="agenda">${esc(state.meetingDraft?.agenda??'')}</textarea><fieldset><legend>참석자 선택 · ${r.attending.length}명 가능</legend><p class="muted tiny">필수 참석자는 선택을 해제할 수 없습니다.</p><div class="member-checks">${r.attending.map(id=>`<label><input type="checkbox" name="attendee" value="${id}" checked ${options.required.includes(id)?'disabled':''}>${esc(member(id))}${options.required.includes(id)?' · 필수':''}</label>`).join('')}</div></fieldset><button>회의 확정</button></form>`}if(m.type==='meeting-edit')content=meetingEditForm(m.data);if(m.type==='meeting-record')content=meetingFeature.meetingRecordForm(m);return `<div class="modal-wrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header><h2 id="modal-title" tabindex="-1">${esc(m.title||'상세')}</h2><button data-action="close-modal" aria-label="닫기">×</button></header>${content}</div></div>`}
 function rememberEdit(event){
  const form=event.target.form;
  if(!form)return;
@@ -416,6 +446,8 @@ function clearCorrectedFieldError(e){
 document.addEventListener('input',clearCorrectedFieldError);
 document.addEventListener('change',clearCorrectedFieldError);
 document.addEventListener('submit',async e=>{const form=e.target;if(!form.id)return;e.preventDefault();const data=formData(form),button=form.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;try{
+ if(form.id==='notice-history-form'){const m=state.modal;m.noticeType=data.type;m.query=data.query;await loadNoticeHistory(0);return;}
+ if(form.id==='notice-settings-form'){const settings=Object.fromEntries(Object.keys(notificationTypes).map(key=>[key,!!data[key]]));const m=state.modal;m.settings=await action(()=>api(`/projects/${pid()}/notification-settings`,'PATCH',settings));if(state.modal===m)render();return;}
  if(form.id==='project-search-form'){await queueProjectSearch({immediate:true});return;}
  if(await scheduleFeature.submit(form,data)||await meetingFeature.submit(form,data)||await taskFeature.submit(form,data))return;
  if(await accessFeature.submit(form,data))return;
@@ -453,7 +485,7 @@ document.addEventListener('change',async e=>{const x=e.target;rememberEdit(e);if
 document.addEventListener('input',e=>{
  rememberEdit(e);
  if(e.target.id==='project-search'&&state.modal?.type==='search'){queueProjectSearch();return;}
- if(e.target.id==='notice-search'&&state.modal?.type==='notices'){state.modal.query=e.target.value;const results=$('#notice-results');if(results)results.innerHTML=noticeResults(visibleNotices());return;}
+ 
  if(e.target.id==='filter-search'){
   state.filter.search=e.target.value;
   const results=$('.progress-results');
@@ -478,11 +510,13 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  if(a==='search-retry'){await queueProjectSearch({immediate:true});return;}
  if(a==='search-reset'){const form=$('#project-search-form');if(form){for(const name of ['q','type','from','to'])form.elements[name].value='';queueProjectSearch();$('#project-search')?.focus();}return;}
  if(a==='open-search'){openModal({type:'search',title:'프로젝트 통합 검색',query:''},x);$('#project-search')?.focus();return}
- if(a==='open-notices'){openModal({type:'notices',title:'알림'},x);return}
- if(a==='notice-filter'&&state.modal?.type==='notices'){if(['all','unread','read'].includes(x.dataset.filter)){state.modal.filter=x.dataset.filter;render();}return}
- if(a==='read-visible-notices'&&state.modal?.type==='notices'){for(const n of visibleNotices().filter(n=>!n.read_at))await action(()=>api(`/projects/${pid()}/notifications/${n.id}/read`,'POST',{}));await refresh();return}
+ if(a==='open-notices'){const trigger=state.modal?.trigger;openModal({type:'notices',title:'알림'},x);if(trigger)state.modal.trigger=trigger;await loadNoticeHistory();return}
+ if(a==='notice-settings'){await openNoticeSettings();return}
+ if(a==='notice-page'){await loadNoticeHistory(Number(x.dataset.offset));return}
+ if(a==='notice-filter'&&state.modal?.type==='notices'){if(['all','unread','read'].includes(x.dataset.filter)){state.modal.filter=x.dataset.filter;state.modal.history=null;render();await loadNoticeHistory();}return}
+ if(a==='read-visible-notices'&&state.modal?.type==='notices'){for(const n of visibleNotices().filter(n=>!n.read_at))await action(()=>api(`/projects/${pid()}/notifications/${n.id}/read`,'POST',{}));await refresh();await loadNoticeHistory(state.modal?.history?.offset||0);return}
  if(a==='read-all-notices'){for(const n of state.notifications.filter(n=>!n.read_at))await action(()=>api(`/projects/${pid()}/notifications/${n.id}/read`,'POST',{}));await refresh();return}
- if(a==='read-notice'){await action(()=>api(`/projects/${pid()}/notifications/${x.dataset.id}/read`,'POST',{}));await refresh();return}
+ if(a==='read-notice'){await action(()=>api(`/projects/${pid()}/notifications/${x.dataset.id}/read`,'POST',{}));await refresh();await loadNoticeHistory(state.modal?.history?.offset||0);return}
  if(a==='rotate-recovery'){
   if(!confirm('새 복구 코드를 발급할까요? 이전 코드는 즉시 무효가 됩니다.'))return;
   const accountId=mine();

@@ -380,6 +380,32 @@ def verify_legacy_search(browser, base):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
+def verify_legacy_notifications(browser, base):
+    with browser.new_context(viewport={"width":390,"height":900}) as context:
+        page=context.new_page()
+        created=create_project(page,base,"알림 회귀")
+        root=base+"/api/projects/"+created["projectId"]
+        member=page.request.get(base+"/api/me").json()
+        task=post(page,root+"/tasks",{"title":"알림 과제"})
+        post(page,root+"/roles",{"task_id":task["id"],"member_id":member["id"]})
+        page.goto(base)
+        page.get_by_role("button",name="알림 · 미확인",exact=False).click()
+        modal=page.get_by_role("dialog")
+        expect(modal.get_by_text("새 담당 역할: 알림 과제",exact=False)).to_be_visible()
+        modal.get_by_role("button",name="알림 설정",exact=True).click()
+        modal.get_by_label("담당 역할").uncheck()
+        modal.get_by_role("button",name="설정 저장").click()
+        expect(modal.get_by_label("담당 역할")).not_to_be_checked()
+        modal.get_by_role("button",name="알림으로 돌아가기").click()
+        modal.locator("#notice-type").select_option("assignment")
+        modal.locator("#notice-search").fill("알림 과제")
+        modal.get_by_role("button",name="검색",exact=True).click()
+        expect(modal.get_by_text("검색 결과 1개",exact=False)).to_be_visible()
+        modal.get_by_role("button",name="읽음",exact=True).last.click()
+        expect(modal.get_by_text("전체 미확인 0개",exact=False)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
 def verify_legacy_schedule_insights(browser, base):
     with browser.new_context(viewport={"width": 390, "height": 900}, is_mobile=True, has_touch=True) as context:
         page = context.new_page()
@@ -450,6 +476,8 @@ def main():
                 verify_legacy_workflow(browser, base)
             with test_server() as base:
                 verify_legacy_search(browser, base)
+            with test_server() as base:
+                verify_legacy_notifications(browser, base)
             with test_server() as base:
                 verify_legacy_schedule_insights(browser, base)
             with test_server() as base:
