@@ -72,3 +72,7 @@ synthesis/ui/design.css의 --tt-* 토큰은 별도 CSS 범위를 유지하되 �
 ### Line-height roles
 
 Use `--leading-body` (1.5) for normal reading, `--leading-compact` (1.35) for compact controls and headings, `--leading-tight` (1.2) for dense headings and calendar text, and `--leading-label` (1.4) for intermediate label spacing. Existing specialized line heights remain subject to review; do not change calendar geometry solely to eliminate a literal.
+
+### Elevation roles
+
+Use `--surface-shadow` for ordinary surfaces and `--shadow-tooltip`, `--shadow-help`, `--shadow-modal`, and `--shadow-toast` for their respective overlays. These tokens preserve the existing elevation values; they do not imply that every overlay has identical elevation. Keep focus indicators and forced-colors outlines independent of decorative shadows.
