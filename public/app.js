@@ -2,7 +2,7 @@ import {analysisView} from './features/project-analysis.js';
 import {notificationTypes} from './shared/notification-types.js';
 import {managementPanel} from './features/project-management.js';
 import {searchView,serverSearchResults} from './features/search.js';
-import {helpTip} from './shared/ui.js';
+import {helpTip,pageActions} from './shared/ui.js';
 import {createDashboard} from './features/dashboard/index.js';
 import { calendarWeek, hasConfirmedPeriod, slotState, weekPeriod } from './shared/availability.js';
 import { APP_NAME, API_BASE, DEMO_MODE } from './config.js';
@@ -233,7 +233,7 @@ function render({focusPage=false}={}){
   <div class="workspace-pane">
    <div class="workspace-bar"><span class="workspace-project">${projectName}</span><span class="workspace-role">${roleName}</span></div>
    <main class="main" id="main-content" tabindex="-1" data-view="${state.tab}">
-    <header class="page"><h1 id="page-title" tabindex="-1">${pageTitle}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span><button type="button" class="ghost" data-action="open-search" aria-haspopup="dialog">검색</button>${noticeButton()}</header>
+    <header class="page"><h1 id="page-title" tabindex="-1">${pageTitle}</h1><span id="save-status" class="save-status" role="status">${esc(state.save)}</span>${pageActions(noticeButton())}</header>
     ${isTeamSection(state.tab)?teamSectionNav():''}
     ${({dashboard:dashboardView,mine:mineView,team:teamView,tasks:tasksView,progress:progressPage,settings:settingsView})[state.tab]()}
    </main>

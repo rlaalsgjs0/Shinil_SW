@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createMeetingFeature} from '../public/features/meetings.js';
-import {helpTip} from '../public/shared/ui.js';
+import {helpTip,pageActions} from '../public/shared/ui.js';
 
 const members=[{id:'a',nickname:'A'},{id:'b',nickname:'B'}];
 function renderTeam(selected){
@@ -50,4 +50,12 @@ test('bulk attendee actions precede the individual names inside the same wrappin
  const first=html.indexOf('class="member-select"',row);
  assert.ok(row>=0&&all>row&&none>all&&first>none);
  assert.match(html.slice(row,first),/class="attendee-bulk" role="group"/);
+});
+
+test('search icon precedes the adjacent notification control and retains an accessible name',()=>{
+ const html=pageActions('<button data-action="open-notices">알림</button>');
+ assert.match(html,/class="page-actions" role="group"/);
+ assert.match(html,/class="ghost search-trigger" data-action="open-search" aria-label="검색"/);
+ assert.ok(html.indexOf('data-action="open-search"')<html.indexOf('data-action="open-notices"'));
+ assert.match(html,/<svg aria-hidden="true"/);
 });

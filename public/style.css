@@ -960,3 +960,46 @@ main[data-view="team"]>.flow-compact>.row{margin-inline-start:auto}
 .team-attendees .attendee-checks>label{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
 .team-attendees .attendee-checks>label input{flex-shrink:0;margin:0}
 @media(max-width:320px){.attendee-bulk{flex-wrap:wrap}}
+
+/* Compact card rhythm: retain separation between sections; reduce empty space inside. */
+:root{--card-padding:14px;--section-gap:16px;--group-gap:10px}
+.main{padding-block-start:24px}
+header.page{gap:8px 12px;margin-block-end:16px;align-items:center}
+header.page>h1{flex:1;min-width:0;overflow-wrap:anywhere}
+header.page>.save-status{min-width:0;overflow-wrap:anywhere}
+header.page>.page-actions{display:flex;align-items:center;gap:6px;flex:none;margin-inline-start:auto}
+.page-actions>button:is(.search-trigger,.notice-trigger){display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0}
+.page-actions svg{display:block}
+.card h2{margin-block-start:0;margin-block-end:8px}
+.card>p{margin-block:6px}
+.card>p:last-child{margin-block-end:0}
+.card .help-heading>h2,.card .section-info-heading>h2{margin:0}
+.dashboard-widget>.card{padding:var(--card-padding);gap:6px}
+.dashboard-widget>.dashboard-metric{min-height:132px;gap:4px}
+.dashboard-metric .metric-detail{min-height:18px}
+.dashboard-metric .metric-detail:empty{display:none}
+.dashboard-widget .card h2{margin-block-end:2px}
+.dashboard-widget .card .help-heading>h2{margin:0}
+.dashboard-toolbar{margin:4px 0 12px}
+.team-quick-nav{margin-block:12px}
+.team-calendar-header{margin-block-end:10px}
+.team-attendees,.team-availability-insights{padding:10px;margin-block-end:10px}
+.team-availability-insights .common-week{margin-block:8px;gap:8px}
+.common-ranges{margin-block:6px}
+.meeting-workspace form{gap:10px}
+.calendar-panel-header{padding-block:10px 6px}
+.task-view-toolbar{padding-block:10px}
+.schedule-period-panel .period-subheading{margin-block-start:14px;padding-block-start:10px}
+.schedule-period-panel .section-info-heading{margin-block-end:6px}
+.settings-layout .card h2{padding-block-end:8px}
+@media(max-width:650px){
+ :root{--card-padding:12px;--section-gap:12px;--group-gap:8px}
+ .main{padding-block-start:16px}
+ header.page{margin-block-end:12px}
+ header.page>.save-status{order:2;flex-basis:100%}
+ .team-attendees,.team-availability-insights{padding:8px}
+ .dashboard-widget>.dashboard-metric{min-height:124px}
+}
+/* Keep the calendar title near its top border, independent of taller date fields. */
+.team-calendar-header{align-items:flex-start}
+.team-calendar-header .calendar-controls{align-items:flex-end}
