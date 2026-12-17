@@ -39,8 +39,10 @@ jobs:
               sudo mv "$file" "$file.disabled"
             fi
           done
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install --with-deps chromium firefox
       - run: python test/browser/teamtime.py
+      - name: Firefox narrow workspace checks
+        run: python test/browser/teamtime.py --firefox-qa
 
   docker-smoke:
     name: Docker image smoke test

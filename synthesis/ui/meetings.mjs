@@ -6,7 +6,8 @@ export function mountMeetings(root,project,meetings,client){
  const start=field('시작일','date',today),end=field('종료일','date',addDays(today,6)),duration=field('회의 길이(분)','number',60),from=field('검색 시작(분)','number',540),to=field('검색 종료(분)','number',1320),top=field('추천 개수','number',5);
  duration.min=30;duration.max=480;duration.step=30;from.step=30;to.step=30;top.min=1;top.max=20;
  const mode=el('select');for(const [v,t] of [['all','전원 참석'],['max','최대 인원']]){const o=el('option',t);o.value=v;mode.append(o);}mode.setAttribute('aria-label','추천 방식');form.append(mode);
- const checks=[];for(const m of project.members){const group=el('fieldset');group.className='tt-meeting-member';group.append(el('legend',m.nickname));form.append(group);const selected=field(m.nickname,'checkbox','',group),required=field(m.nickname+' 필수 참석','checkbox','',group);selected.checked=true;checks.push({id:m.id,selected,required});}
+ const participants=el('div','','tt-meeting-members');form.append(participants);
+ const checks=[];for(const m of project.members){const group=el('fieldset');group.className='tt-meeting-member';group.append(el('legend',m.nickname));participants.append(group);const selected=field(m.nickname,'checkbox','',group),required=field(m.nickname+' 필수 참석','checkbox','',group);selected.checked=true;checks.push({id:m.id,selected,required});}
  const weekends=field('주말 포함','checkbox',''),avoid=field('회피 시간 포함','checkbox',''),overlap=field('중복 후보 포함','checkbox','');weekends.checked=true;
  let recommendationGeneration=0,confirming=false;
  const submit=el('button','추천 찾기');form.append(submit);const status=el('p');status.setAttribute('role','status');root.append(status);const results=el('section');root.append(results);const list=el('section');root.append(list);
@@ -59,21 +60,23 @@ export function mountMeetings(root,project,meetings,client){
    for(const date of dates)header.append(el('th',date.slice(5)));
    table.append(header);
    const columns=[];
+   let deadline=performance.now()+8;
    for(const date of dates){
-    const readers=ids.map(id=>createSlotReader(data,id,date));
-    const counts=[];
-    for(let n=0;n<1440;n+=30){
-     let ok=0,unknown=0;
-     for(const read of readers){
-      const state=read(n,n+30);
-      if(state==='available')ok++;
-      if(state==='unknown')unknown++;
+    const counts=Array.from({length:48},()=>({ok:0,unknown:0}));
+    for(const id of ids){
+     const read=createSlotReader(data,id,date);
+     for(const [slot,count] of counts.entries()){
+      const state=read(slot*30,(slot+1)*30);
+      if(state==='available')count.ok++;
+      if(state==='unknown')count.unknown++;
      }
-     counts.push({ok,unknown});
+     if(performance.now()>=deadline){
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(!isCurrent())return;
+      deadline=performance.now()+8;
+     }
     }
     columns.push(counts);
-    await new Promise(resolve=>setTimeout(resolve,0));
-    if(!isCurrent())return;
    }
    for(let n=0;n<1440;n+=30){
     const row=el('tr');row.append(el('th',hhmm(n)));

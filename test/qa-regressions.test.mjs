@@ -65,3 +65,22 @@ test('반복 일정만 복원하고 해당 날짜의 개별 일정은 모두 유
   assert.equal(invalid.status,400);
  }finally{await close();db.close();}
 });
+
+test('과제 생성과 수정에서 시작일이 목표일이나 마감일보다 늦으면 기존 값을 보존한다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const project=await request('/projects','POST',{name:'날짜 순서',nickname:'방장'});
+  const root=`/projects/${project.data.projectId}/tasks`;
+  const call=(path,method='GET',body)=>request(root+path,method,body,project.cookie);
+  for(const invalid of [{target_date:'2030-01-03'},{due_date:'2030-01-04'}]){
+   assert.equal((await call('','POST',{title:'과제',start_date:'2030-01-10',...invalid})).status,400);
+  }
+  const valid={title:'과제',start_date:'2030-01-03',target_date:'2030-01-03',due_date:'2030-01-04'};
+  const saved=await call('','POST',valid);
+  assert.equal(saved.status,201);
+  assert.equal((await call('/'+saved.data.id,'PATCH',{version:1,start_date:'2030-01-10'})).status,400);
+  const [stored]=(await call('')).data.tasks;
+  assert.equal(stored.start_date,valid.start_date);
+  assert.equal(stored.version,1);
+ }finally{await close();db.close();}
+});

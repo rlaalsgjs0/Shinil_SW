@@ -1,5 +1,6 @@
 import os
 import subprocess
+import sys
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from contextlib import contextmanager
@@ -822,6 +823,50 @@ def verify_legacy_meeting_record(browser, base):
         expect(page.locator(".task-title").get_by_text("회의 후속 검증 과제", exact=True)).to_be_visible()
 
 
+def verify_firefox_workspace():
+    with sync_playwright() as playwright, test_server() as base:
+        with playwright.firefox.launch() as browser, browser.new_context(
+            viewport={"width": 320, "height": 568}
+        ) as context:
+            page = context.new_page()
+            project = create_project(page, base, "Firefox QA")
+            with browser.new_context() as guest_context:
+                guest = guest_context.new_page()
+                post(guest, base + "/api/join", {"code": project["inviteCode"], "nickname": "준"})
+            url = base + "/synthesis/ui/workspace.html"
+            for key in ("schedule", "tasks", "meetings"):
+                page.goto(url + "#" + key)
+                expect(page.locator("#page-body")).not_to_have_text("프로젝트 데이터 불러오는 중")
+                page.get_by_role("link", name="본문 바로가기").focus()
+                page.keyboard.press("Enter")
+                expect(page).to_have_url(url + "#" + key)
+                expect(page.locator("#content")).to_be_focused()
+            table = page.get_by_role("region", name="주간 팀 가용 시간표")
+            expect(table.locator("tr")).to_have_count(49)
+            for nickname in ("방장", "준"):
+                group = page.get_by_role("group", name=nickname, exact=True)
+                expect(group.get_by_role("checkbox", name=nickname + " 필수 참석")).to_be_visible()
+            for direction in ("ltr", "rtl"):
+                page.evaluate("(direction) => document.documentElement.dir = direction", direction)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                assert table.evaluate("el => el.getBoundingClientRect().width <= innerWidth")
+            page.get_by_role("button", name="다크 모드").click()
+            contrast = page.locator(".tt-topbar").evaluate("""bar => {
+                function luminance(color) {
+                    const rgb = color.match(/[0-9.]+/g).slice(0, 3).map(n => Number(n) / 255);
+                    const [r,g,b] = rgb.map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+                    return .2126 * r + .7152 * g + .0722 * b;
+                }
+                const background = luminance(getComputedStyle(bar).backgroundColor);
+                return [...bar.querySelectorAll("a")].map(link => {
+                    const foreground = luminance(getComputedStyle(link).color);
+                    return (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05);
+                });
+            }""")
+            assert len(contrast) == 4 and min(contrast) >= 4.5, contrast
+    print("Firefox 320px: heatmap overflow, skip navigation, attendee names, and dark link contrast passed.")
+
+
 def main():
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
@@ -858,4 +903,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--firefox-qa" in sys.argv:
+        verify_firefox_workspace()
+    else:
+        main()
