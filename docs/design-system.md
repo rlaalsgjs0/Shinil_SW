@@ -80,3 +80,7 @@ Use `--surface-shadow` for ordinary surfaces and `--shadow-tooltip`, `--shadow-h
 ### Calendar data palette
 
 Calendar event fills, text and legend markers use `--calendar-{available,unavailable,avoid}-{bg,ink,edge}` and `--calendar-unknown-edge`. Legend markers and event borders share the same edge token. This preserves the existing data palette across themes; theme-specific contrast against the surrounding calendar surface remains a separate verification requirement.
+
+### Chart and heatmap palettes
+
+Use `--data-chart-{done,doing,review,todo,blocked,unassigned}` for task data and `--data-heat-{all,some,none,unknown}` for availability heatmaps. The existing palette is preserved. Do not use these data colors for general buttons or text; retain textual labels and verify contrast on each theme.
