@@ -78,10 +78,10 @@ test('기존 v7 DB를 v8로 올려도 기존 회의와 과제의 내용이 유�
   db.exec(`INSERT INTO projects(id,name,invite_hash,created_at) VALUES ('p','팀','hash','today');
    INSERT INTO meetings(id,project_id,title,start_at,end_at,updated_at) VALUES ('m','p','기존 회의','2099-11-25T09:00:00','2099-11-25T09:30:00','today');
    INSERT INTO tasks(id,project_id,title,created_at,updated_at) VALUES ('t','p','기존 과제','today','today');
-   DROP TABLE meeting_followups; DROP TABLE meeting_notes; PRAGMA user_version=7;`);
+   DROP TABLE project_milestones; DROP TABLE project_lifecycle; DROP TABLE meeting_followups; DROP TABLE meeting_notes; PRAGMA user_version=7;`);
   db.close();db=openDb(path);
-  assert.equal(DB_SCHEMA_VERSION,8);
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version,8);
+  assert.ok(DB_SCHEMA_VERSION>=8);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version,DB_SCHEMA_VERSION);
   assert.equal(db.prepare('SELECT title FROM meetings WHERE id=?').get('m').title,'기존 회의');
   assert.equal(db.prepare('SELECT title FROM tasks WHERE id=?').get('t').title,'기존 과제');
   db.exec("INSERT INTO meeting_followups VALUES ('m','t'); DELETE FROM tasks WHERE id='t';");

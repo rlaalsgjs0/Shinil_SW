@@ -1,10 +1,11 @@
+import {managementPanel} from './features/project-management.js';
 import {searchView,searchResults} from './features/search.js';
 import {helpTip} from './shared/ui.js';
 import {createDashboard} from './features/dashboard/index.js';
 import { calendarWeek, hasConfirmedPeriod, slotState, weekPeriod } from './shared/availability.js';
 import { APP_NAME, API_BASE, DEMO_MODE } from './config.js';
 import { viewFromHash, viewHash } from './navigation.js';
-import { $, esc, priorityText, dateNow, hm, week, fmt, label, meetingGroup } from './view.js';
+import { $, esc, createRequestId, priorityText, dateNow, hm, week, fmt, label, meetingGroup } from './view.js';
 import { createAccessFeature, inviteCode } from './features/access.js';
 import { createScheduleFeature } from './features/schedule.js';
 import { createMeetingFeature } from './features/meetings.js';
@@ -272,7 +273,7 @@ function accountSettingsView(){
    </form>`:'<p class="muted tiny">권한을 넘기려면 먼저 조원을 초대하세요.</p>'}`:''}
  </section>`;
 }
-function settingsView(){const p=state.project;return `<div class="cols settings-layout"><div class="stack"><section class="card"><h2>프로젝트 정보</h2>${state.me.role==='owner'?`<form id="project-form"><label>이름<input name="name" value="${esc(p.name)}" required></label><label>설명<textarea name="description">${esc(p.description)}</textarea></label><label>목표 종료일<input type="date" name="goal_date" value="${esc(p.goal_date||'')}"></label><label class="check"><input type="checkbox" name="invite_open" ${p.invite_open?'checked':''}>신규 참여 허용</label><button>설정 저장</button></form>`:`<p>${esc(p.description||'설명 없음')}</p><p>목표 종료일: ${p.goal_date||'미설정'}</p>`}</section>${DEMO_MODE?'<section class="card"><h2>초대</h2><p class="muted tiny">시연 프로젝트는 현재 브라우저에서만 열 수 있습니다.</p></section>':`<section class="card"><h2>초대</h2><p class="muted tiny">초대 코드는 프로젝트 참여용입니다. 개인 복구 코드와 다릅니다.</p><span class="pill ${p.invite_open?'available':'unavailable'}">${p.invite_open?'참여 가능':'참여 중단'}</span>${state.me.role==='owner'?`<p>보안상 기존 초대 코드는 다시 표시하지 않습니다. 새 코드를 발급하면 이전 코드는 무효가 됩니다.</p><div class="row"><button data-action="rotate-invite">코드·링크 재발급</button><button class="danger" data-action="close-invite">신규 참여 중단</button></div>${state.invite?`<div class="recovery"><code>${esc(state.invite)}</code></div><div class="row"><button class="ghost" data-copy="${esc(state.invite)}">코드 복사</button><button class="ghost" data-copy="${esc(location.origin+'/#invite='+encodeURIComponent(state.invite))}">링크 복사</button></div>`:''}`:''}</section>`}</div><div class="stack">${accountSettingsView()}<section class="card"><h2>멤버 관리</h2>${activeMembers().map(m=>`<div class="list-item row between"><div><b>${esc(m.nickname)}</b> <span class="pill">${m.role==='owner'?'방장':'조원'}</span> </div>${state.me.role==='owner'&&m.role!=='owner'?`<button class="small danger" data-action="remove-member" data-id="${m.id}">제외</button>`:m.id===mine()&&m.role!=='owner'?`<button class="small danger" data-action="leave">탈퇴</button>`:''}</div>`).join('')}${state.me.role==='owner'&&p.inactive_member_count?`<p class="muted tiny">${p.inactive_member_count}명의 기존 탈퇴·제외 멤버 기록이 남아 있습니다.</p><button class="danger" data-action="cleanup-members">기존 개인 기록 영구 삭제</button>`:''}</section><section class="card"><h2>최근 변경 이력</h2><div id="audit-list" class="list"><button class="ghost" data-action="load-audit">이력 불러오기</button></div></section></div></div>`}
+function settingsView(){const p=state.project;return `<div class="cols settings-layout"><div class="stack"><section class="card"><h2>프로젝트 정보</h2>${state.me.role==='owner'?`<form id="project-form"><label>이름<input name="name" value="${esc(p.name)}" required></label><label>설명<textarea name="description">${esc(p.description)}</textarea></label><label>목표 종료일<input type="date" name="goal_date" value="${esc(p.goal_date||'')}"></label><label class="check"><input type="checkbox" name="invite_open" ${p.invite_open?'checked':''} ${p.status&&p.status!=='active'?'disabled':''}>신규 참여 허용</label><button>설정 저장</button></form>`:`<p>${esc(p.description||'설명 없음')}</p><p>목표 종료일: ${p.goal_date||'미설정'}</p>`}</section>${managementPanel(p,state.me.role==='owner')}${DEMO_MODE?'<section class="card"><h2>초대</h2><p class="muted tiny">시연 프로젝트는 현재 브라우저에서만 열 수 있습니다.</p></section>':`<section class="card"><h2>초대</h2><p class="muted tiny">초대 코드는 프로젝트 참여용입니다. 개인 복구 코드와 다릅니다.</p><span class="pill ${p.invite_open?'available':'unavailable'}">${p.invite_open?'참여 가능':'참여 중단'}</span>${state.me.role==='owner'?`<p>보안상 기존 초대 코드는 다시 표시하지 않습니다. 새 코드를 발급하면 이전 코드는 무효가 됩니다.</p><div class="row"><button data-action="rotate-invite" ${p.status&&p.status!=='active'?'disabled':''}>코드·링크 재발급</button><button class="danger" data-action="close-invite">신규 참여 중단</button></div>${state.invite?`<div class="recovery"><code>${esc(state.invite)}</code></div><div class="row"><button class="ghost" data-copy="${esc(state.invite)}">코드 복사</button><button class="ghost" data-copy="${esc(location.origin+'/#invite='+encodeURIComponent(state.invite))}">링크 복사</button></div>`:''}`:''}</section>`}</div><div class="stack">${accountSettingsView()}<section class="card"><h2>멤버 관리</h2>${activeMembers().map(m=>`<div class="list-item row between"><div><b>${esc(m.nickname)}</b> <span class="pill">${m.role==='owner'?'방장':'조원'}</span> </div>${state.me.role==='owner'&&m.role!=='owner'?`<button class="small danger" data-action="remove-member" data-id="${m.id}">제외</button>`:m.id===mine()&&m.role!=='owner'?`<button class="small danger" data-action="leave">탈퇴</button>`:''}</div>`).join('')}${state.me.role==='owner'&&p.inactive_member_count?`<p class="muted tiny">${p.inactive_member_count}명의 기존 탈퇴·제외 멤버 기록이 남아 있습니다.</p><button class="danger" data-action="cleanup-members">기존 개인 기록 영구 삭제</button>`:''}</section><section class="card"><h2>최근 변경 이력</h2><div id="audit-list" class="list"><button class="ghost" data-action="load-audit">이력 불러오기</button></div></section></div></div>`}
 function progressPage(){
  const f=state.filter,tasks=state.tasks.tasks;
  const picked=f.members||[];
@@ -370,6 +371,19 @@ document.addEventListener('submit',async e=>{const form=e.target;if(!form.id)ret
   toast(`${recipient.nickname} 님이 새 방장이 되었습니다.`);
   return;
  }
+ if(form.id==='project-lifecycle-form'){
+  if(data.status!=='active'&&data.status!==state.project.status&&!confirm('프로젝트 신규 참여가 중단됩니다. 상태를 변경할까요?'))return;
+  await action(()=>api(`/projects/${pid()}/lifecycle`,'PATCH',{status:data.status,version:Number(form.dataset.version)}));
+  state.invite=null;await refresh();return;
+ }
+ if(form.id.startsWith('project-milestone-')){
+  const milestoneId=form.dataset.milestoneId;
+  const root=`/projects/${pid()}/milestones`;
+  const body={title:data.title,due_date:data.due_date||null,status:data.status};
+  if(milestoneId)await action(()=>api(root+'/'+milestoneId,'PATCH',{...body,version:Number(form.dataset.version)}));
+  else {form.dataset.requestId ||= createRequestId();await action(()=>api(root,'POST',{...body,requestId:form.dataset.requestId}));}
+  await refresh();return;
+ }
  if(form.id==='project-form'){await action(()=>api(`/projects/${pid()}`,'PATCH',{...data,goal_date:data.goal_date||null,invite_open:!!data.invite_open,version:state.project.version}));await refresh();return}
  }catch(err){if(!err.reported){save('저장 실패 · 다시 시도하세요',true);toast(err.message)}}finally{if(button)button.disabled=false}});
 document.addEventListener('change',async e=>{const x=e.target;rememberEdit(e);if(x.classList.contains('schedule-select-checkbox')){toggleScheduleSelection(x.dataset.id,x.checked);return}if(x.id==='schedule-kind'){syncScheduleForm(x.closest('form'));return}if(x.classList.contains('member-select')){state.selected=[...document.querySelectorAll('.member-select:checked')].map(x=>x.value);state.required=state.required.filter(id=>state.selected.includes(id));state.recommend=null;render()}else if(x.classList.contains('required-select')){
@@ -417,6 +431,10 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
    openModal({type:'recovery-rotated',title:'새 복구 코드 보관',data:recoveryCode},x);
   }finally{x.disabled=false;}
   return;
+ }
+ if(a==='delete-milestone'){
+  if(!confirm('이 마일스톤을 삭제할까요? 기존 과제와 회의는 삭제되지 않습니다.'))return;
+  await action(()=>api(`/projects/${pid()}/milestones/${x.dataset.id}`,'DELETE',{version:Number(x.dataset.version)}));await refresh();return;
  }
  if(a==='rotate-invite'){if(!confirm('새 초대 코드를 발급하면 이전 코드는 사용할 수 없습니다. 계속할까요?'))return;const r=await action(()=>api(`/projects/${pid()}/invite/rotate`,'POST',{}));state.invite=r.inviteCode;await refresh();return}
  if(a==='close-invite'){if(!confirm('신규 참여를 중단할까요?'))return;await action(()=>api(`/projects/${pid()}/invite/close`,'POST',{}));await refresh();return}
