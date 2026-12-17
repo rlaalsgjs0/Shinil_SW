@@ -701,3 +701,14 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
  header.page {margin-bottom:18px}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
+
+/* Legacy version navigation: keep both links distinct and touch-friendly. */
+.version-switch a {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-height:44px;
+ min-width:44px;
+ padding-inline:12px;
+}
+.version-switch a:not([aria-current]) {text-decoration:underline;text-underline-offset:3px}

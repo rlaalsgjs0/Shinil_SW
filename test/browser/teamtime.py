@@ -181,6 +181,12 @@ def verify_layout(browser, base, width):
         page.goto(base)
         page.get_by_role("link", name="시연 모드 시작").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
+        version_links = page.locator(".version-switch a")
+        expect(version_links).to_have_count(2)
+        assert version_links.evaluate_all(
+            "links => links.every(a => a.getBoundingClientRect().height >= 44 "
+            "&& a.getBoundingClientRect().width >= 44)"
+        ), (width, "version switch touch targets")
         menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
         expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
         for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"), ("team", "팀 일정"), ("tasks", "팀 일정"), ("progress", "팀 일정"), ("settings", "설정")):
