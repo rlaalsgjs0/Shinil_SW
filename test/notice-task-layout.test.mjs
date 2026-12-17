@@ -12,10 +12,10 @@ test('leaf task names have no blank disclosure placeholder; parents preserve dis
  assert.doesNotMatch(html,/task-leaf/);
  assert.equal((html.match(/data-action="toggle-task"/g)||[]).length,1);
  assert.match(html,/aria-expanded="true" aria-controls="task-children-p"/);
- assert.match(html,/<span class="task-name">\s*<span class="task-title">Leaf<\/span>/);
+ assert.match(html,/<span class="task-name">\s*<button[^>]+class="link task-title"[^>]*>Leaf<\/button>/);
  state.collapsed.add('p');
  assert.match(feature.tasksView(),/aria-expanded="false" aria-controls="task-children-p"/);
- assert.doesNotMatch(feature.tasksView(),/class="task-title">Child/);
+ assert.doesNotMatch(feature.tasksView(),/data-id="c" aria-haspopup="dialog">Child/);
 });
 test('notification content is structured and escaped, with read action only for unread items',()=>{
  const notice={id:'one',type:'other',body:'<script>bad</script>',created_at:'2026-12-17T00:00:00Z',read_at:null};

@@ -354,11 +354,16 @@ function rememberEdit(event){
 }
 function formData(form){return Object.fromEntries(new FormData(form).entries())}
 function openModal(modal,trigger){
- state.modal={...modal,trigger:trigger?.dataset?{...trigger.dataset}:null};
+ const previous=state.modal;
+ const fromDetail=previous?.type==='task-detail';
+ const returnToTask=fromDetail&&modal.type!=='task-detail'?{...previous}:undefined;
+ state.modal={...modal,...(returnToTask?{returnToTask}:{}),trigger:fromDetail?previous.trigger:trigger?.dataset?{...trigger.dataset}:null};
  render();
 }
 function closeModal(){
  const trigger=state.modal.trigger;
+ const back=state.modal.returnToTask;
+ if(back&&state.tasks?.tasks.some(task=>task.id===back.taskId)){state.modal=back;render();return;}
  state.modal=null;
  render();
  const opener=trigger&&[...document.querySelectorAll('[data-action]')].find(el=>
@@ -438,7 +443,8 @@ async function openSearchResult(index){
  if(['task','checklist','comment'].includes(result.type)){
   const card=await focusAnalysisTask(target);if(!card)return;
   const actionName=result.type==='comment'?'comments':result.type==='checklist'?'task-checklist':null;
-  if(actionName){const button=card?.querySelector(`[data-action="${actionName}"]`);if(button){await taskFeature.click(actionName,button);document.getElementById(result.type+'-'+result.id)?.focus();}}
+  const button=card.querySelector('[data-action="task-detail"]');
+  if(button){await taskFeature.click(actionName||'task-detail',button);if(actionName)document.getElementById(result.type+'-'+result.id)?.focus();}
  }else if(['meeting','record'].includes(result.type)){
   if(!await navigateCalendar({tab:'team',modal:null}))return;
   if(pid()!==project||!await meetingFeature.focusMeeting(target)){toast('회의를 찾을 수 없습니다.');return;}
