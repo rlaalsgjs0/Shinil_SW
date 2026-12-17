@@ -11,7 +11,7 @@ const meetingViews=[
  {key:'cancelled',label:'취소',empty:'취소된 회의가 없습니다.'},
 ];
 
-export function createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal}){
+export function createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,deadlines,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal}){
  document.addEventListener('keydown',e=>{
   if(!e.target.matches('[data-action="heat-cell"]'))return;
   const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
@@ -78,12 +78,12 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    <button>저장</button>
   </form>`;
  }
- function nextMeetingView(){
+ function nextMeetingView(heading='h2'){
   const now=state.meetingViewRenderedAt=Date.now();
   const next=state.meetings.map(meeting=>({meeting,group:meetingGroup(meeting,now)}))
    .filter(({group})=>group==='ongoing'||group==='upcoming')
    .sort((a,b)=>a.meeting.start_at.localeCompare(b.meeting.start_at))[0];
-  return `<section class="card"><h2>다음 회의</h2>${next?`
+  return `<section class="card"><${heading}>다음 회의</${heading}>${next?`
    ${next.group==='ongoing'?'<span class="pill available">진행 중</span>':''}
    <button class="link dashboard-item" data-action="open-meeting" data-id="${esc(next.meeting.id)}">
     <strong>${esc(next.meeting.title)}</strong>
@@ -147,10 +147,10 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   const suggestedRange=state.recommend?.options;
   const startDate=suggestedRange?.startDate??active?.start_date??(prefs.startDate>=dateNow()?prefs.startDate:defaults.start_date);
   const endDate=suggestedRange?.endDate??active?.end_date??(prefs.endDate>=dateNow()?prefs.endDate:defaults.end_date);
-  return `<div class="row team-schedule-shortcuts">
-   <button type="button" class="ghost" data-action="team-schedule-jump" data-target="team-calendar-heading">팀 시간표</button>
-   <button type="button" class="ghost" data-action="team-schedule-jump" data-target="meeting-recommend-heading">회의 잡기</button>
-   </div>${state.me.role==='owner'?submissionProgress():''}
+  return `<div class="stack team-schedule-home">
+  <section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2 id="team-calendar-heading" tabindex="-1">팀 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(start,selected)}</section>
+   ${teamScheduleOverview()}
+   ${state.me.role==='owner'?submissionProgress():''}
    <div class="meeting-workspace"><section class="card flow-card">
     <h2 id="meeting-recommend-heading" tabindex="-1">회의 시간 추천</h2>
     <form id="recommend-form">
@@ -190,7 +190,32 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     </form>
     ${state.recommendError?`<p class="alert error" id="recommend-error" role="alert" tabindex="-1">${esc(state.recommendError)}</p>`:''}
     ${recommendResults()}
-   </section>${meetingsView()}</div><section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2 id="team-calendar-heading" tabindex="-1">주간 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(start,selected)}</section>`}
+   </section>${meetingsView()}</div></div>`}
+ function teamScheduleOverview(){
+  const due=deadlines().sort((a,b)=>a.days-b.days||a.title.localeCompare(b.title,'ko'));
+  const goalDate=state.project.goal_date;
+  return `<section class="stack team-schedule-overview" aria-labelledby="team-schedule-overview-heading">
+   <div class="row between">
+    <h2 id="team-schedule-overview-heading">팀 일정 요약</h2>
+    <button type="button" class="ghost" data-action="team-schedule-jump" data-target="meeting-recommend-heading">회의 잡기</button>
+   </div>
+   <div class="team-schedule-cards">
+    <section class="card"><h3>프로젝트 목표일</h3>
+     ${goalDate?`<time datetime="${esc(goalDate)}">${esc(goalDate)}</time>`:'<p class="muted">정해진 목표일이 없습니다.</p>'}
+    </section>
+    ${nextMeetingView('h3')}
+    <section class="card"><div class="row between"><h3>과제 마감</h3><span class="pill">${due.length}개</span></div>
+     ${due.length?`<ul class="deadline-list">${due.slice(0,3).map(task=>`<li>
+      <button type="button" class="link deadline-task-link" data-action="open-task-summary" data-id="${esc(task.id)}">${esc(task.title)}</button>
+      <div class="deadline-list-date">
+       <span class="pill ${task.days<0?'late':''}">${task.days<0?`${-task.days}일 초과`:task.days===0?'오늘':`D-${task.days}`}</span>
+       <time datetime="${esc(task.due_date)}">${esc(task.due_date)}</time>
+      </div></li>`).join('')}</ul>`:'<p class="muted">마감일이 있는 미완료 과제가 없습니다.</p>'}
+     <button type="button" class="link" data-team-section="tasks">과제·역할 보기</button>
+    </section>
+   </div>
+  </section>`;
+ }
  function recommendResults(){
   if(!state.recommend)return state.recommendNeedsRefresh?'<p class="alert" role="status">팀 일정이 변경됐어요. 회의 시간을 다시 검색해 주세요.</p>':'';
   const {items,options,unknownMembers}=state.recommend;

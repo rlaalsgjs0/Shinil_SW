@@ -65,7 +65,7 @@ function checkRecommendation(schedules){
 const backgroundResources={
  dashboard:['schedules','tasks','meetings','notifications'],
  mine:['schedules','notifications'],
- team:['schedules','meetings','prefs','notifications'],
+ team:['schedules','meetings','prefs','tasks','notifications'],
  tasks:['tasks','notifications'],
  progress:['tasks','notifications'],
  settings:['notifications'],
@@ -117,7 +117,7 @@ async function navigateCalendar(changes,{record=true}={}){
  try{
   const root=`/projects/${pid()}`;
   const scheduled=api(calendarSchedulePath(pid(),next));
-  const resources=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team')?['meetings','prefs','notifications']:['notifications'];
+  const resources=next.tab==='team'&&(state.tab!=='team'||changes.tab==='team')?['meetings','prefs','tasks','notifications']:['notifications'];
   const [schedules,...values]=await Promise.all([scheduled,...resources.map(key=>api(root+resourcePaths[key]))]);
   if(version!==loadVersion)return false;
   Object.assign(state,changes,{schedules},Object.fromEntries(resources.map((key,index)=>[key,values[index]])));
@@ -430,7 +430,7 @@ const accessFeature=createAccessFeature(state,{api,action,render,load,applyLocat
 const {authView,loadInvite}=accessFeature;
 const scheduleFeature=createScheduleFeature(state,{api,action,pid,mine,render,refresh,navigateCalendar,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted});
 const {mineView,scheduleForm,quickBusyForm,syncScheduleForm,syncScheduleTime,toggleScheduleSelection}=scheduleFeature;
-const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal});
+const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,deadlines,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal});
 const {teamView,meetingShareForm,meetingEditForm}=meetingFeature;
 const taskFeature=createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView});
 const {tasksView,deadlineText}=taskFeature;

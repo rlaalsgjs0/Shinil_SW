@@ -85,10 +85,10 @@ def verify_browser(browser, base, width):
             return date.top === copy.top && date.bottom === copy.bottom && date.height === 44;
         }""")
         page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
-        page.locator("button[data-team-section=progress]").click()
+        page.locator(".team-section-nav button[data-team-section=progress]").click()
         expect(page).to_have_title("팀 일정 · 팀타임")
         expect(page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible")).to_have_attribute("aria-current", "page")
-        expect(page.locator("button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
+        expect(page.locator(".team-section-nav button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
         search = page.get_by_label("제목 검색")
         search.fill("일치하지 않는 과제 이름")
         expect(page.get_by_text("‘일치하지 않는 과제 이름’ 검색과 필터 조건에 맞는 과제가 없습니다.")).to_be_visible()
@@ -96,13 +96,21 @@ def verify_browser(browser, base, width):
         expect(search).to_have_value("")
         expect(search).to_be_focused()
         expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
-        page.locator("button[data-team-section=tasks]").click()
+        page.locator(".team-section-nav button[data-team-section=tasks]").click()
         expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
         page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
-        expect(page.get_by_text("프로토타입 중간 점검", exact=True)).to_be_visible()
-        page.locator(".team-schedule-shortcuts").get_by_role("button", name="팀 시간표").click()
-        expect(page.locator("#team-calendar-heading")).to_be_focused()
-        page.locator(".team-schedule-shortcuts").get_by_role("button", name="회의 잡기").click()
+        expect(page.locator(".meeting-item").get_by_text("프로토타입 중간 점검", exact=True)).to_be_visible()
+        expect(page.locator(".team-schedule-home > .team-calendar:first-child")).to_be_visible()
+        overview = page.locator(".team-schedule-overview")
+        expect(overview.get_by_role("heading", name="프로젝트 목표일")).to_be_visible()
+        expect(overview.get_by_role("heading", name="다음 회의")).to_be_visible()
+        expect(overview.get_by_role("heading", name="과제 마감")).to_be_visible()
+        task = overview.locator(".deadline-task-link").first
+        task_title = task.inner_text()
+        task.click()
+        expect(page.get_by_role("dialog", name=task_title)).to_be_visible()
+        page.keyboard.press("Escape")
+        overview.get_by_role("button", name="회의 잡기").click()
         expect(page.locator("#meeting-recommend-heading")).to_be_focused()
         page.get_by_role("button", name="추천 찾기").click()
         details = page.locator(".recommend-attendance").first
@@ -149,7 +157,7 @@ def verify_browser(browser, base, width):
         other_team = create_project(other, base, "다른 업무 팀")
 
         page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
-        page.locator("button[data-team-section=tasks]").click()
+        page.locator(".team-section-nav button[data-team-section=tasks]").click()
         page.get_by_role("button", name="내 할 일", exact=True).click()
         expect(page).to_have_url(base + "/#tab=team&section=tasks&view=mine")
         page.reload()
@@ -165,7 +173,7 @@ def verify_browser(browser, base, width):
         page.goto(base + "/#tab=tasks&view=mine")
         expect(mine).to_have_attribute("aria-pressed", "true")
         page.goto(base + "/#tab=progress")
-        expect(page.locator("button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
+        expect(page.locator(".team-section-nav button[data-team-section=progress]")).to_have_attribute("aria-pressed", "true")
         expect(page.get_by_label("제목 검색")).to_be_visible()
         page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         card = page.locator("#meeting-" + meeting["id"])
@@ -215,16 +223,16 @@ def verify_layout(browser, base, width):
         for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"), ("team", "팀 일정"), ("tasks", "팀 일정"), ("progress", "팀 일정"), ("settings", "설정")):
             parent = "team" if tab in ("tasks", "progress") else tab
             if tab in ("tasks", "progress"):
-                page.locator(f"button[data-team-section={tab}]").click()
+                page.locator(f".team-section-nav button[data-team-section={tab}]").click()
             else:
                 page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={tab}]:visible").click()
             expect(page.locator("#page-title")).to_have_text(title)
             expect(page.locator(f"nav[aria-label='프로젝트 메뉴']:visible button[data-tab={parent}]:visible")).to_have_attribute("aria-current", "page")
             expect(menu).to_have_count(4)
             if parent == "team":
-                expect(page.locator("button[data-team-section]")).to_have_text(["시간표·회의", "과제·역할", "진행 현황"])
-                expect(page.locator(f"button[data-team-section={tab}]")).to_have_attribute("aria-pressed", "true")
-                assert page.locator("button[data-team-section]").evaluate_all(
+                expect(page.locator(".team-section-nav button[data-team-section]")).to_have_text(["시간표·회의", "과제·역할", "진행 현황"])
+                expect(page.locator(f".team-section-nav button[data-team-section={tab}]")).to_have_attribute("aria-pressed", "true")
+                assert page.locator(".team-section-nav button[data-team-section]").evaluate_all(
                     "buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)"
                 ), (width, tab, "team section navigation")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
@@ -318,7 +326,9 @@ def verify_version_switch(browser, base):
         page.goto(base + "/demo")
         page.get_by_role("link", name="신버전 · 미리보기", exact=True).click()
         expect(page).to_have_url(base + "/synthesis/ui/workspace.html?demo=1")
-        page.get_by_role("link", name="기존 버전", exact=True).click()
+        demo_return = page.get_by_role("link", name="기존 버전", exact=True)
+        expect(demo_return).to_have_attribute("href", "/demo")
+        demo_return.click()
         expect(page).to_have_url(base + "/demo")
 
 
