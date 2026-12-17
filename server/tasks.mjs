@@ -1,3 +1,4 @@
+import {taskInsights} from './task-insights.mjs';
 import {taskBoard} from './task-board.mjs';
 import {taskReadiness} from './task-readiness.mjs';
 import {taskOrder,CycleException} from './task-graph.mjs';
@@ -46,7 +47,7 @@ function taskBundle(db,member){
         descendantsOf(t.id,id=>children.get(id)??[]).every(child=>canManageTask(member,child))),
     };
   });
-  return {executionOrder,dependencies,dependencyOrder:taskOrder(tasks,dependencies),tasks:items,board:taskBoard(items),roles,progress:progress(tasks,roles)};
+  return {executionOrder,dependencies,dependencyOrder:taskOrder(tasks,dependencies),tasks:items,board:taskBoard(items),insights:taskInsights(items,new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())),roles,progress:progress(tasks,roles)};
 }
 function taskOf(db,m,taskId){const t=one(db,'SELECT * FROM tasks WHERE id=? AND project_id=?',taskId,m.project_id);if(!t)fail(404,'과제를 찾을 수 없습니다.');return t;}
 function depth(db,parent){let n=0,p=parent;while(p){n++;p=one(db,'SELECT parent_id FROM tasks WHERE id=?',p)?.parent_id;if(n>3)break;}return n;}
