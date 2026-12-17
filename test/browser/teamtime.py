@@ -74,9 +74,9 @@ def verify_browser(browser, base, width):
         page.get_by_role("button", name="필터 초기화").click()
         expect(search).to_have_value("")
         expect(search).to_be_focused()
-        expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
+        expect(page.locator(".progress-results").get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
         page.locator("button[data-team-section=tasks]").click()
-        expect(page.get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
+        expect(page.locator("main[data-view=tasks] .task-title").get_by_text("층별 안내 화면 설계", exact=True)).to_be_visible()
         page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
         expect(page.get_by_text("프로토타입 중간 점검", exact=True)).to_be_visible()
         page.get_by_role("button", name="추천 찾기").click()
@@ -181,6 +181,12 @@ def verify_layout(browser, base, width):
         page.goto(base)
         page.get_by_role("link", name="시연 모드 시작").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
+        version_links = page.locator(".version-switch a")
+        expect(version_links).to_have_count(2)
+        assert version_links.evaluate_all(
+            "links => links.every(a => a.getBoundingClientRect().height >= 44 "
+            "&& a.getBoundingClientRect().width >= 44)"
+        ), (width, "version switch touch targets")
         menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
         expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
         for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"), ("team", "팀 일정"), ("tasks", "팀 일정"), ("progress", "팀 일정"), ("settings", "설정")):
@@ -293,6 +299,220 @@ def verify_version_switch(browser, base):
         expect(page).to_have_url(base + "/demo")
 
 
+def verify_legacy_workflow(browser, base):
+    with browser.new_context(viewport={"width": 390, "height": 900}) as context:
+        page = context.new_page()
+        created = create_project(page, base, "기존 업무 흐름")
+        root = base + "/api/projects/" + created["projectId"]
+        me = page.request.get(base + "/api/me").json()
+        a = post(page, root + "/tasks", {"title": "선행 작업 검증"})
+        b = post(page, root + "/tasks", {"title": "후행 작업 검증"})
+        post(page, root + "/roles", {"task_id": a["id"], "member_id": me["id"], "description": "조사"})
+        post(page, root + "/roles", {"task_id": b["id"], "member_id": me["id"], "description": "정리"})
+        page.goto(base + "/#tab=team&section=tasks&view=board")
+        expect(page.get_by_role("heading", name="업무 흐름", exact=True)).to_be_visible()
+        card = page.locator(".workflow-item").filter(has=page.get_by_role("heading", name="후행 작업 검증"))
+        card.get_by_role("button", name="선행 과제", exact=True).click()
+        modal = page.get_by_role("dialog")
+        modal.locator("select[name=predecessor_id]").select_option(a["id"])
+        modal.get_by_role("button", name="선행 관계 추가").click()
+        expect(modal.get_by_role("button", name="선행 작업 검증 선행 관계 제거")).to_be_visible()
+        modal.get_by_role("button", name="닫기").click()
+        expect(page.get_by_role("region", name="보류", exact=True).get_by_role("heading", name="후행 작업 검증")).to_be_visible()
+        card_a = page.locator(".workflow-item").filter(has=page.get_by_role("heading", name="선행 작업 검증"))
+        card_a.locator(".role-status").select_option("done")
+        expect(page.get_by_role("region", name="시작 전", exact=True).get_by_role("heading", name="후행 작업 검증")).to_be_visible()
+        card.get_by_role("button", name="체크리스트 (0/0)").click()
+        modal = page.get_by_role("dialog")
+        modal.locator("#checklist-add input").fill("세부 작업 검증")
+        modal.get_by_role("button", name="추가", exact=True).click()
+        expect(modal.get_by_text("세부 작업 검증", exact=True)).to_be_visible()
+        modal.get_by_role("button", name="완료", exact=True).click()
+        expect(modal.get_by_role("button", name="완료 취소", exact=True)).to_be_visible()
+        modal.get_by_role("button", name="닫기").click()
+        card.get_by_role("button", name="빠른 편집", exact=True).click()
+        modal.locator("select[name=priority]").select_option("high")
+        modal.get_by_role("button", name="저장", exact=True).click()
+        expect(card).to_contain_text("높음")
+        card.locator("select[name=status]").select_option("doing")
+        card.get_by_role("button", name="이동", exact=True).click()
+        expect(page.locator('[data-workflow-lane="doing"]').get_by_role("heading", name="후행 작업 검증")).to_be_visible()
+        card.get_by_role("button", name="활동 이력", exact=True).click()
+        expect(modal.get_by_text("업무 흐름 이동", exact=False)).to_be_visible()
+        modal.get_by_role("button", name="닫기").click()
+        page.reload()
+        expect(page.get_by_role("heading", name="업무 흐름", exact=True)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.locator("button[data-team-section=progress]").click()
+        page.locator("#filter-dependency").select_option("complete")
+        expect(page.locator(".progress-results").get_by_text("선행 작업 검증", exact=True)).to_be_visible()
+        expect(page.locator(".progress-results").get_by_text("후행 작업 검증", exact=True)).to_have_count(0)
+
+
+def verify_legacy_search(browser, base):
+    with browser.new_context(viewport={"width":390,"height":900}) as context:
+        page=context.new_page()
+        created=create_project(page,base,"기존 통합 검색")
+        root=base+"/api/projects/"+created["projectId"]
+        parent=post(page,root+"/tasks",{"title":"상위 검색 과제"})
+        child=post(page,root+"/tasks",{"title":"하위 검색 과제","parent_id":parent["id"]})
+        comment=post(page,root+"/comments",{"task_id":child["id"],"body":"댓글 직접 이동 검증"})
+        milestone=post(page,root+"/milestones",{"title":"마일스톤 검색 검증","due_date":"2027-01-05"})
+        page.goto(base)
+        page.get_by_role("button",name="검색",exact=True).click()
+        modal=page.get_by_role("dialog")
+        assert page.locator(".version-switch").evaluate("el => el.inert")
+        assert page.locator(".app-shell").evaluate("el => el.inert")
+        modal.locator("#search-type").select_option("comment")
+        modal.locator("#project-search").fill("댓글 직접 이동")
+        expect(modal.get_by_text("1개 결과",exact=False)).to_be_visible()
+        modal.get_by_role("button",name="항목 열기",exact=True).click()
+        expect(modal.get_by_text("댓글 직접 이동 검증",exact=True)).to_be_visible()
+        expect(page.locator("#comment-"+comment["id"])).to_be_focused()
+        modal.get_by_role("button",name="닫기").click()
+        page.get_by_role("button",name="검색",exact=True).click()
+        modal.locator("#search-type").select_option("milestone")
+        modal.locator("#project-search").fill("마일스톤 검색")
+        modal.locator("input[name=from]").fill("2027-01-01")
+        modal.locator("input[name=to]").fill("2027-01-31")
+        modal.get_by_role("button",name="검색",exact=True).click()
+        expect(modal.get_by_text("1개 결과",exact=False)).to_be_visible()
+        modal.get_by_role("button",name="항목 열기",exact=True).click()
+        expect(page.locator("#milestone-"+milestone["id"])).to_be_focused()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
+def verify_legacy_notifications(browser, base):
+    with browser.new_context(viewport={"width":390,"height":900}) as context:
+        page=context.new_page()
+        created=create_project(page,base,"알림 회귀")
+        root=base+"/api/projects/"+created["projectId"]
+        member=page.request.get(base+"/api/me").json()
+        task=post(page,root+"/tasks",{"title":"알림 과제"})
+        post(page,root+"/roles",{"task_id":task["id"],"member_id":member["id"]})
+        page.goto(base)
+        page.get_by_role("button",name="알림 · 미확인",exact=False).click()
+        modal=page.get_by_role("dialog")
+        expect(modal.get_by_text("새 담당 역할: 알림 과제",exact=False)).to_be_visible()
+        modal.get_by_role("button",name="알림 설정",exact=True).click()
+        modal.get_by_label("담당 역할").uncheck()
+        modal.get_by_role("button",name="설정 저장").click()
+        expect(modal.get_by_label("담당 역할")).not_to_be_checked()
+        modal.get_by_role("button",name="알림으로 돌아가기").click()
+        modal.locator("#notice-type").select_option("assignment")
+        modal.locator("#notice-search").fill("알림 과제")
+        modal.get_by_role("button",name="검색",exact=True).click()
+        expect(modal.get_by_text("검색 결과 1개",exact=False)).to_be_visible()
+        modal.get_by_role("button",name="읽음",exact=True).last.click()
+        expect(modal.get_by_text("전체 미확인 0개",exact=False)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
+def verify_legacy_project_analysis(browser, base):
+    with browser.new_context(viewport={"width":390,"height":900}) as context:
+        page=context.new_page()
+        created=create_project(page,base,"프로젝트 분석 회귀")
+        root=base+"/api/projects/"+created["projectId"]
+        member=page.request.get(base+"/api/me").json()
+        task=post(page,root+"/tasks",{"title":"지연 분석 과제","due_date":"2000-01-01"})
+        post(page,root+"/roles",{"task_id":task["id"],"member_id":member["id"],"estimate":2})
+        page.goto(base)
+        page.get_by_role("button",name="레이아웃 편집",exact=True).click()
+        widget=page.locator('[data-widget-id="analysis"]')
+        expect(widget).to_have_attribute("data-widget-hidden","true")
+        widget.get_by_role("button",name="표시",exact=True).click()
+        page.get_by_role("button",name="편집 완료",exact=True).click()
+        widget.get_by_role("button",name="상세 분석 보기",exact=True).click()
+        section=page.locator("#project-analysis")
+        expect(section.get_by_role("heading",name="프로젝트 분석",exact=True)).to_be_visible()
+        expect(section.get_by_text("지연 분석 과제",exact=True)).to_be_visible()
+        expect(section.get_by_text("미완료 1개 · 2시간",exact=True)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        section.get_by_role("button",name="과제 열기",exact=True).click()
+        expect(page.locator("#task-"+task["id"])).to_be_focused()
+
+
+def verify_legacy_schedule_insights(browser, base):
+    with browser.new_context(viewport={"width": 390, "height": 900}, is_mobile=True, has_touch=True) as context:
+        page = context.new_page()
+        created = create_project(page, base, "기존 일정 분석")
+        root = base + "/api/projects/" + created["projectId"]
+        date = "2099-11-25"
+        post(page, root + "/schedules", {"kind": "date", "date": date, "start_min": 540, "end_min": 660, "status": "available", "title": "가능 검증", "preserve_weekly": True})
+        post(page, root + "/schedules", {"kind": "date", "date": date, "start_min": 600, "end_min": 630, "status": "unavailable", "title": "막힌 시간 검증", "preserve_weekly": True})
+        page.goto(base + "/#tab=mine")
+        expect(page.locator("#mobile-day")).to_be_visible()
+        page.locator("#mobile-day").fill(date)
+        conflicts = page.locator(".schedule-conflicts")
+        expect(conflicts).to_contain_text("1건")
+        expect(conflicts).to_contain_text("10:00~10:30")
+        expect(conflicts).to_contain_text("가능 검증")
+        conflicts.get_by_role("button", name="수정").first.click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        page.keyboard.press("Escape")
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team]:visible").click()
+        page.locator("#heat-date").fill(date)
+        common = page.locator(".team-availability-insights")
+        expect(common).to_contain_text("09:00~10:00")
+        expect(common).to_contain_text("10:30~11:00")
+        expect(common.locator(".availability-comparison progress")).to_have_attribute("value", "90")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.get_by_role("button", name="전체 해제", exact=True).click()
+        expect(common).to_contain_text("팀원을 선택하면 공통 가능 시간이 표시됩니다.")
+        expect(page.locator(".team-attendees input[type=checkbox]:checked")).to_have_count(0)
+        expect(common.locator(".common-ranges")).to_have_count(0)
+
+
+def verify_legacy_meeting_record(browser, base):
+    with browser.new_context(viewport={"width": 390, "height": 900}, is_mobile=True, has_touch=True) as context:
+        page = context.new_page()
+        created = create_project(page, base, "회의 협업 검증")
+        root = base + "/api/projects/" + created["projectId"]
+        me = page.request.get(base + "/api/me").json()
+        date = "2099-11-25"
+        post(page, root + "/confirmations", {"start_date": date, "end_date": date})
+        meeting = post(page, root + "/meetings", {"date": date, "start": "09:00", "end": "09:30", "from": 540, "to": 570, "duration": 30, "startDate": date, "endDate": date, "weekends": True, "selected": [me["id"]], "title": "회의록 검증"})
+        page.goto(base + "/#tab=team&project=" + created["projectId"] + "&meeting=" + meeting["id"])
+        card = page.locator("#meeting-" + meeting["id"])
+        expect(card).to_be_visible()
+        card.get_by_role("button", name="회의록 · 후속 과제").click()
+        modal = page.get_by_role("dialog")
+        expect(modal.locator("#modal-title")).to_be_focused()
+        modal.get_by_role("button", name="안건 및 결정", exact=True).click()
+        expect(modal.locator("#meeting-agenda-section")).to_be_focused()
+        modal.get_by_role("button", name="닫기").focus()
+        page.keyboard.press("Shift+Tab")
+        assert modal.evaluate("el => el.contains(document.activeElement)")
+        page.keyboard.press("Tab")
+        expect(modal.get_by_role("button", name="닫기")).to_be_focused()
+        response = modal.locator("#meeting-response-form")
+        response.locator("select[name=status]").select_option("accepted")
+        response.get_by_role("button", name="응답 저장").click()
+        expect(modal.locator("#meeting-response-section").get_by_text("참석 1", exact=True)).to_be_visible()
+        modal.locator("textarea[name=minutes]").fill("검증 회의 내용")
+        modal.locator("textarea[name=decisions]").fill("자료 보완")
+        modal.get_by_role("button", name="회의록 저장").click()
+        expect(modal.locator("#meeting-notes-form")).to_have_attribute("data-version", "1")
+        modal.get_by_text("새 후속 과제 만들기", exact=True).click()
+        modal.locator("#meeting-create-task-form input[name=title]").fill("회의 후속 검증 과제")
+        modal.get_by_role("button", name="과제 생성 및 연결").click()
+        followup = modal.locator("#meeting-followup-section")
+        expect(followup.get_by_text("회의 후속 검증 과제", exact=True)).to_be_visible()
+        modal.get_by_text("새 안건 등록", exact=True).click()
+        agenda = modal.locator("#meeting-agenda-create")
+        agenda.locator("input[name=title]").fill("결정 추적 검증")
+        agenda.locator("select[name=status]").select_option("decided")
+        agenda.locator("textarea[name=decision]").fill("자료 확인")
+        agenda.locator("select[name=task_id]").select_option(label="회의 후속 검증 과제")
+        agenda.get_by_role("button", name="안건 추가").click()
+        expect(modal.locator("#meeting-agenda-section").get_by_text("결정 추적 검증", exact=True)).to_be_visible()
+        expect(modal.locator("#meeting-agenda-section .record-text").get_by_text("자료 확인", exact=True)).to_be_visible()
+        expect(modal.locator("textarea[name=minutes]")).to_have_value("검증 회의 내용")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        followup.get_by_role("button", name="과제 보기", exact=True).click()
+        expect(page.locator(".task-title").get_by_text("회의 후속 검증 과제", exact=True)).to_be_visible()
+
+
 def main():
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
@@ -301,6 +521,18 @@ def main():
                     verify_browser(browser, base, width)
             with test_server() as base:
                 verify_version_switch(browser, base)
+            with test_server() as base:
+                verify_legacy_workflow(browser, base)
+            with test_server() as base:
+                verify_legacy_search(browser, base)
+            with test_server() as base:
+                verify_legacy_notifications(browser, base)
+            with test_server() as base:
+                verify_legacy_project_analysis(browser, base)
+            with test_server() as base:
+                verify_legacy_schedule_insights(browser, base)
+            with test_server() as base:
+                verify_legacy_meeting_record(browser, base)
             with test_server() as base:
                 for width in (390, 1440):
                     verify_workspace(browser, base, width)

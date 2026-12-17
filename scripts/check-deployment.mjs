@@ -140,6 +140,24 @@ async function checkWriteFlow(base) {
   }
   console.log('시간 제출 요청, 조원 제출, 회의 추천·확정, 캘린더 다운로드 통과');
 
+  const task=await readJson(await request(base,'과제 등록',projectPath+'/tasks',{
+    status:201,method:'POST',cookie:ownerCookie,body:{title:name,estimate:2,requestId:randomUUID()},
+  }),'과제 등록');
+  const role=await readJson(await request(base,'역할 배정',projectPath+'/roles',{
+    status:201,method:'POST',cookie:ownerCookie,body:{task_id:task.id,member_id:participant.id,description:'검사 역할',estimate:1},
+  }),'역할 배정');
+  await (await request(base,'조원 역할 완료',projectPath+'/roles/'+encodeURIComponent(role.id),{
+    method:'PATCH',cookie,body:{version:1,status:'done'},
+  })).body?.cancel();
+  const tasks=await readJson(await request(base,'과제 진행률 재조회',projectPath+'/tasks',{cookie:ownerCookie}),'과제 진행률 재조회');
+  if(!tasks.tasks?.some(item=>item.id===task.id&&item.progress===1)||
+     !tasks.roles?.some(item=>item.id===role.id&&item.status==='done')){
+    throw new Error('과제 진행률 재조회 실패: 완료 역할이 반영되지 않았습니다.');
+  }
+  await (await request(base,'조원 로그아웃','/api/logout',{method:'POST',cookie,body:{}})).body?.cancel();
+  await (await request(base,'로그아웃 후 접근 거부',projectPath+'/tasks',{status:401,cookie})).body?.cancel();
+  console.log('과제 등록, 담당 역할 완료, 진행률 확인, 로그아웃 후 권한 검증 통과');
+
 }
 
 try {
