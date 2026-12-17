@@ -734,7 +734,7 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 }
 .sidebar {background:var(--surface);gap:var(--space-6)}
 .sidebar-project {background:var(--surface-subtle);padding:var(--space-3)}
-.nav button {position:relative;padding-inline:14px}
+.nav button {position:relative;padding-inline:var(--gap-section)}
 .nav button[aria-current="page"]::before {content:"";position:absolute;inset-block:10px;inset-inline-start:0;width:3px;border-radius:var(--radius-detail);background:var(--accent)}
 header.page {align-items:center;margin-bottom:var(--space-6)}
 .card,.result {box-shadow:var(--surface-shadow)}
@@ -951,7 +951,7 @@ body:has(.modal-wrap){overflow:hidden}
 .availability-member-details{margin-block-start:var(--space-2)}
 .availability-member-details summary{cursor:pointer;min-height:var(--compact-height);display:list-item;align-content:center}
 .availability-member-details .availability-comparison{margin-top:var(--space-2)}
-.recommend-selection{border-bottom:var(--border-width) solid var(--edge);padding-bottom:6px}
+.recommend-selection{border-bottom:var(--border-width) solid var(--edge);padding-bottom:var(--gap-control)}
 #team-timetable,#team-attendees,#meeting-recommendation,#confirmed-meetings{scroll-margin-top:16px}
 .meeting-record-info{margin-bottom:var(--space-2)}
 .dashboard-widget .dashboard-item{margin-block-start:0!important}
