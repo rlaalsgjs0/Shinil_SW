@@ -482,6 +482,27 @@ def verify_workspace(browser, base, width):
         create_project(page, base, "신규 작업 공간 검증")
         page.reload()
         expect(page.locator(".tt-widget")).to_have_count(9)
+        # Exercise the native candidate dialog with keyboard-only input.
+        page.evaluate("""async () => {
+            const {openDetail} = await import('/synthesis/ui/dialog.mjs');
+            const trigger = document.createElement('button');
+            trigger.id = 'ui-contract-dialog-trigger';
+            trigger.className = 'tt-button';
+            trigger.textContent = 'UI contract dialog';
+            trigger.onclick = () => openDetail({title:'UI contract', content:'긴 내용 '.repeat(100)});
+            document.querySelector('#content').prepend(trigger);
+        }""")
+        trigger = page.locator("#ui-contract-dialog-trigger")
+        trigger.focus()
+        page.keyboard.press("Enter")
+        candidate_dialog = page.get_by_role("dialog", name="UI contract")
+        expect(candidate_dialog).to_be_visible()
+        expect(candidate_dialog.get_by_role("button", name="닫기")).to_be_focused()
+        assert candidate_dialog.evaluate("el => el.getBoundingClientRect().width <= innerWidth && el.scrollWidth <= el.clientWidth + 1")
+        page.keyboard.press("Escape")
+        expect(candidate_dialog).to_have_count(0)
+        expect(trigger).to_be_focused()
+        trigger.evaluate("el => el.remove()")
         page.get_by_role("button", name="편집", exact=True).click()
         page.get_by_role("button", name="기본 배치 복원").click()
         page.get_by_role("button", name="저장", exact=True).click()
