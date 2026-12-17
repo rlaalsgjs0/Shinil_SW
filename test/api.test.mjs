@@ -220,3 +220,20 @@ test('방장 권한은 같은 프로젝트의 활성 조원에게 원자적으�
   assert.deepEqual(owners.map(row=>row.id),[newOwnerId]);
  }finally{await close();db.close()}
 });
+
+ test('date overlay edits preserve default behavior and honor explicit replacement',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+ const created=await request('/projects','POST',{name:'Exceptions',nickname:'Owner'});
+ assert.equal(created.status,201);
+ const path=`/projects/${created.data.projectId}/schedules`,cookie=created.cookie;
+ const body={kind:'date',date:'2026-10-12',start_min:540,end_min:600,status:'available',preserve_weekly:true};
+ const overlay=await request(path,'POST',body,cookie);assert.equal(overlay.status,201);
+ const item=path+'/'+overlay.data.id;
+ assert.equal((await request(item,'PATCH',{version:1,title:'edited'},cookie)).status,200);
+ assert.equal((await request(path,'GET',undefined,cookie)).data.exceptions.length,0);
+ assert.equal((await request(item,'PATCH',{version:2,preserve_weekly:false},cookie)).status,200);
+ assert.equal((await request(path,'GET',undefined,cookie)).data.exceptions.length,1);
+ assert.equal((await request(item,'PATCH',{version:2,preserve_weekly:false},cookie)).status,409);
+ }finally{await close();db.close();}
+ });
