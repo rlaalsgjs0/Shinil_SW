@@ -72,3 +72,14 @@ test('shared component states use semantic tokens', () => {
   assert.match(css, /\.error\s*\{[^}]*background:var\(--status-danger-bg\)[^}]*color:var\(--status-danger-ink\)/);
   assert.match(css, /\.modal-wrap\s*\{[^}]*background:\s*var\(--modal-backdrop\)/);
 });
+
+test('synthesis shared dimensions match production UI tokens', () => {
+  const candidate = readFileSync(new URL('../synthesis/ui/design.css', import.meta.url), 'utf8');
+  const mapping = {'radius':'control-radius','card-radius':'surface-radius','space':'space-4','inset-card':'space-3','gap-label':'space-1','gap-control':'space-2','gap-group':'space-3','control-height':'control-height','border-width':'border-width','focus-width':'focus-width','focus-offset':'focus-offset','disabled-opacity':'opacity-disabled','type-control':'type-control'};
+  for (const [alias,token] of Object.entries(mapping)) {
+    const match=candidate.match(new RegExp('--tt-'+alias+':([^;}]+)'));
+    assert.ok(match, alias);
+    const normalize=v=>v.trim().replace(/^0\./,'.');
+    assert.ok(values(token).some(v=>normalize(v)===normalize(match[1])), alias+' differs from '+token);
+  }
+});
