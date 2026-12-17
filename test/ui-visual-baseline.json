@@ -1,9 +1,5 @@
 {
-  "background:#86c99a": 1,
   "background:#b42318": 1,
-  "background:#d1d5db": 1,
-  "background:#e99a9a": 1,
-  "background:#f2d477": 1,
   "background:#f3f4f9": 1,
   "background:linear-gradient(90deg,rgba(47,112,187,.08),rgba(47,112,187,.54))": 1,
   "border-inline-start-width:2px": 1,
