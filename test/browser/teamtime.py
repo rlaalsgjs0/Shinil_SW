@@ -274,6 +274,22 @@ def verify_layout(browser, base, width):
                 return errors;
             }""")
             assert not mismatches, (width, tab, "shared typography roles", mismatches)
+            # Inspect actual component geometry and keep compact/time-grid exceptions explicit.
+            geometry = page.locator("main[data-view]").evaluate("""main => {
+                const errors=[], css=el=>getComputedStyle(el),
+                    visible=sel=>[...main.querySelectorAll(sel)].filter(el=>el.getClientRects().length),
+                    check=(sel,rule)=>{for(const el of visible(sel)) if(!rule(el,css(el),el.getBoundingClientRect()))
+                        errors.push([sel,el.className,css(el).borderRadius,css(el).borderTopWidth,el.clientWidth,el.clientHeight]);};
+                check(".card",(el,s)=>s.borderTopLeftRadius==="14px" && s.borderTopWidth==="1px");
+                check(".page-actions>button",(el,s,r)=>r.width===44 && r.height===44 && s.borderTopLeftRadius==="8px");
+                check(".page-actions svg",(el,s,r)=>r.width===20 && r.height===20 && s.strokeWidth==="2px");
+                check(".help-tip-trigger svg",(el,s,r)=>r.width===18 && r.height===18 && s.strokeWidth==="1.5px");
+                check(".task-more>summary",(el,s,r)=>r.width===(innerWidth<=850?44:36) && r.height===r.width && s.borderTopLeftRadius==="8px");
+                check(".task-more>summary svg",(el,s,r)=>r.width===20 && r.height===20);
+                check("input:not([type=checkbox],[type=radio],[type=color],[type=hidden]),select,textarea",(el,s,r)=>s.borderTopWidth==="1px" && s.borderTopLeftRadius==="8px" && r.height>=44);
+                return errors;
+            }""")
+            assert not geometry, (width, tab, "shared control geometry", geometry)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
             if width <= 850:
                 buttons = page.locator(".bottom-nav button").evaluate_all(
@@ -287,6 +303,13 @@ def verify_layout(browser, base, width):
         page.locator("header.page [data-action='open-appearance']").click()
         modal = page.locator(".modal")
         expect(modal).to_be_visible()
+        assert modal.evaluate("""modal => {
+            const close=modal.querySelector('[data-action="close-modal"]'), icon=close.querySelector('svg'),
+                r=close.getBoundingClientRect(), i=icon.getBoundingClientRect();
+            return getComputedStyle(modal).borderTopLeftRadius==="14px" &&
+                r.width===44 && r.height===44 && i.width===20 && i.height===20 &&
+                getComputedStyle(icon).strokeWidth==="2px";
+        }"""), (width, "dialog close geometry")
         assert modal.evaluate("""modal => {
             const css=el=>getComputedStyle(el), size=el=>parseFloat(css(el).fontSize);
             const heading=modal.querySelector("header h2"), choices=[...modal.querySelectorAll(".theme-option")];
