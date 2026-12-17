@@ -96,9 +96,83 @@ p{line-height:1.55}
 .schedule-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 .schedule-sidebar{align-self:start}.schedule-main{min-width:0}.schedule-main>.card+.card{margin-top:0}
 .schedule-days{margin:0;padding:0;border:0;min-width:0}.schedule-days legend{font-size:.88rem;font-weight:650;margin-bottom:var(--space-2)}
-.weekday-choices{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
-.weekday-choice{flex-direction:row;align-items:center;gap:3px;padding:6px;background:#f1f4f9;border:1px solid var(--edge);border-radius:var(--radius-small);font-weight:600;cursor:pointer}
-.weekday-choice input{margin:0;width:16px;height:16px;accent-color:var(--accent)}.weekday-choice:has(input:checked){background:#e6edff;border-color:#9db4f4;color:var(--accent)}
+.schedule-recurrence, .schedule-days, .schedule-time {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:is(.schedule-recurrence, .schedule-days, .schedule-time) legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-weight: 700;
+}
+.schedule-recurrence-options, .schedule-time-fields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--space-2);
+}
+.weekday-choices {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: var(--space-1);
+  margin-block-end: var(--space-1);
+}
+.schedule-choice {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: var(--control-height);
+  border: 1px solid var(--field-edge);
+  border-radius: var(--control-radius);
+  color: var(--ink);
+  background: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+.schedule-choice input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.schedule-choice:has(input:checked) {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.schedule-choice:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.schedule-time {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--control-radius);
+  background: var(--surface-subtle);
+}
+.schedule-time-fields input {
+  inline-size: 100%;
+  padding-inline: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.schedule-duration {
+  display: block;
+  min-block-size: 1.5em;
+  margin-block-start: var(--space-2);
+  color: var(--muted);
+  font-size: .875rem;
+}
+@media (forced-colors: active) {
+  .schedule-choice:has(input:checked) {
+    border: 2px solid Highlight;
+    color: Highlight;
+  }
+}
 .calendar-legend{display:flex;flex-wrap:wrap;gap:var(--space-3);margin:var(--space-3) 0;color:var(--muted);font-size:.8rem}
 .calendar-legend span{display:flex;align-items:center;gap:5px}.calendar-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .calendar-legend .available{background:#22a563}.calendar-legend .unavailable{background:#df515c}.calendar-legend .avoid{background:#e8b82f}.calendar-legend .unknown{background:#d8dfe9}
@@ -122,7 +196,7 @@ p{line-height:1.55}
 .calendar-event:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.calendar-mobile{display:none}
 .calendar-single .calendar-header,.calendar-single .calendar-body{grid-template-columns:56px minmax(0,1fr);min-width:0}.calendar-single .calendar-heading span{display:inline;margin-left:var(--space-2)}.calendar-single .calendar-event-title{font-size:.84rem}
 
-@media(max-width:850px){.schedule-layout{display:flex;flex-direction:column}.schedule-main,.schedule-sidebar{width:100%}.calendar-desktop{display:none}.calendar-mobile{display:block}.calendar-scroll{max-height:60vh;min-height:320px}.calendar-controls label{flex:1}.calendar-controls input{width:100%}.weekday-choice{padding:var(--space-2)}}
+@media(max-width:850px){.schedule-layout{display:flex;flex-direction:column}.schedule-main,.schedule-sidebar{width:100%}.calendar-desktop{display:none}.calendar-mobile{display:block}.calendar-scroll{max-height:60vh;min-height:320px}.calendar-controls label{flex:1}.calendar-controls input{width:100%}}
 .schedule-selection-panel{border:1px solid #a9bee9;background:#edf3ff;border-radius:10px;padding:var(--space-3);margin:var(--space-3) 0}
 .schedule-selection-panel p{margin:0 0 10px}.schedule-selection-panel .tiny{color:var(--muted)}
 .calendar-event.selected{outline:3px solid var(--accent);outline-offset:-3px;box-shadow:0 0 0 1px white inset}
@@ -575,7 +649,6 @@ form label > :is(input:not([type=checkbox],[type=radio],[type=color]),select,tex
 /* Keep keyboard focus visible inside scrollable schedules and compact layouts. */
 .heat-grid button { min-height: var(--control-height); }
 .calendar-scroll { scroll-padding-block-start: 64px; }
-.weekday-choice { min-height: var(--control-height); }
 @media (max-width: 490px) {
  .bottom-nav button { overflow-wrap: anywhere; }
  .field-action { grid-template-columns: minmax(0,1fr) auto; }
@@ -595,9 +668,7 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 
 /* Keep dense calendar cells unchanged; enlarge schedule form actions on touch layouts. */
 @media (max-width: 850px) {
- #schedule-form .row > button, .schedule-selection-panel .row > button,
- .weekday-choice { min-height: var(--control-height); }
- .weekday-choice { min-width: var(--control-height); justify-content: center; }
+ #schedule-form .row > button, .schedule-selection-panel .row > button { min-height: var(--control-height); }
 }
 
 /* Secondary views stay within the team workspace on desktop and mobile. */
@@ -673,3 +744,19 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
 .deadline-list-date time { font-size: .83rem; color: var(--muted); }
 .task-status-chart { display: grid; gap: var(--space-2); }
 .task-status-chart progress { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
+
+.daily-schedule {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.daily-schedule li > div, .deadline-task-link, .task-summary-description {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.team-schedule-shortcuts { margin-block-end: var(--space-3); }
+#team-calendar-heading, #meeting-recommend-heading { scroll-margin-block-start: var(--space-4); }
+.recommend-attendance { margin-block: var(--space-2); }
+.recommend-attendance summary { min-block-size: var(--control-height); align-content: center; cursor: pointer; }
+.deadline-task-link { padding: 0; text-align: start; white-space: normal; }
+.task-summary-description { white-space: pre-wrap; }

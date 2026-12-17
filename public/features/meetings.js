@@ -147,9 +147,12 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   const suggestedRange=state.recommend?.options;
   const startDate=suggestedRange?.startDate??active?.start_date??(prefs.startDate>=dateNow()?prefs.startDate:defaults.start_date);
   const endDate=suggestedRange?.endDate??active?.end_date??(prefs.endDate>=dateNow()?prefs.endDate:defaults.end_date);
-  return `${state.me.role==='owner'?submissionProgress():''}
+  return `<div class="row team-schedule-shortcuts">
+   <button type="button" class="ghost" data-action="team-schedule-jump" data-target="team-calendar-heading">팀 시간표</button>
+   <button type="button" class="ghost" data-action="team-schedule-jump" data-target="meeting-recommend-heading">회의 잡기</button>
+   </div>${state.me.role==='owner'?submissionProgress():''}
    <div class="meeting-workspace"><section class="card flow-card">
-    <h2>회의 시간 추천</h2>
+    <h2 id="meeting-recommend-heading" tabindex="-1">회의 시간 추천</h2>
     <form id="recommend-form">
      <fieldset class="recommend-attendees">
       <legend>참석 대상</legend>
@@ -187,7 +190,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     </form>
     ${state.recommendError?`<p class="alert error" id="recommend-error" role="alert" tabindex="-1">${esc(state.recommendError)}</p>`:''}
     ${recommendResults()}
-   </section>${meetingsView()}</div><section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2>주간 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(start,selected)}</section>`}
+   </section>${meetingsView()}</div><section class="card team-calendar"><div class="row between team-calendar-header"><div class="help-heading"><h2 id="team-calendar-heading" tabindex="-1">주간 시간표</h2><span class="calendar-range">${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</span>${helpTip("좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.")}</div><div class="row calendar-controls"><button class="small ghost" data-action="team-calendar-nav" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="team-calendar-today">오늘</button><button class="small ghost" data-action="team-calendar-nav" data-offset="7" aria-label="다음 주">›</button><label>기준 날짜<input id="heat-date" type="date" value="${state.heatDate}"></label></div></div><div class="row tiny muted"><span class="heat-legend"><i class="heat-all"></i>모두 가능</span><span class="heat-legend"><i class="heat-some"></i>일부 가능</span><span class="heat-legend"><i class="heat-none"></i>가능 없음</span><span class="heat-legend"><i class="heat-unknown"></i>미입력 포함</span></div><span id="heat-keyboard" hidden>좌우로 날짜를 탐색할 수 있습니다. 키보드에서는 방향키로 이동하고 Enter로 상세 상태를 엽니다.</span>${teamCalendar(start,selected)}</section>`}
  function recommendResults(){
   if(!state.recommend)return state.recommendNeedsRefresh?'<p class="alert" role="status">팀 일정이 변경됐어요. 회의 시간을 다시 검색해 주세요.</p>':'';
   const {items,options,unknownMembers}=state.recommend;
@@ -197,11 +200,13 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   return `<section class="recommend-results" id="recommend-results" tabindex="-1"><h3>추천 결과 · ${items.length}개</h3>
    ${items.length?items.map((r,i)=>`<article class="result">
     <div class="row between"><b>${r.date} (${week[day(r.date)]}) ${r.start}~${r.end}</b><span class="pill ${r.attending.length===r.total?'available':'unknown'}">${r.attending.length}/${r.total}명 참석 가능</span></div>
+    <details class="recommend-attendance"><summary>참석자 상세</summary>
     ${required.length?`<p class="tiny"><b>필수 참석자 ${required.length}명 모두 가능</b> · ${required.map(member).map(esc).join(', ')}</p>`:''}
     <p class="tiny">가능 ${r.attending.length}명${r.attending.length?' · '+r.attending.map(member).map(esc).join(', '):''}<br>
     불가 ${r.unavailable.length}명${r.unavailable.length?' · '+r.unavailable.map(member).map(esc).join(', '):''}<br>
     미입력 ${r.unknown.length}명${r.unknown.length?' · '+r.unknown.map(member).map(esc).join(', '):''}
     ${r.avoidCount?`<br>기피 시간 포함 · ${r.avoidCount}명`:''}</p>
+    </details>
     ${state.me.role==='owner'?`<button data-action="confirm-meeting" data-index="${i}">이 시간으로 회의 확정</button>`:''}
    </article>`).join(''):`<div class="alert">
     <p>${options.mode==='all'?'선택한 전원이 참석 가능한 시간이 없어요.':'조건에 맞는 시간이 없어요.'}</p>
@@ -320,6 +325,12 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    recordView();
    render();
    $(`[data-action="meeting-view"][aria-pressed="true"]`)?.focus();
+   return true;
+  }
+  if(a==='team-schedule-jump'){
+   const heading=document.getElementById(x.dataset.target);
+   heading?.focus({preventScroll:true});
+   heading?.scrollIntoView({block:'start'});
    return true;
   }
   if(a==='calendar-meeting'||a==='open-meeting'){

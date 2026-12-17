@@ -8,11 +8,11 @@ function deadlineWidget(id,title,tasks,empty){
  const items=[...tasks].sort((a,b)=>a.days-b.days||a.title.localeCompare(b.title,'ko'));
  return {id,title,size:3,html:`<section class="card deadline-widget">
   <div class="row between"><h2>${title}</h2><span class="pill">${items.length}개</span></div>
-  ${items.length?`<ul class="deadline-list">${items.map(task=>{
+  ${items.length?`<ul class="deadline-list">${items.slice(0,3).map(task=>{
    const owners=state.tasks.roles.filter(role=>role.task_id===task.id&&role.member_id)
     .map(role=>state.project.members.find(member=>member.id===role.member_id)?.nickname).filter(Boolean);
    const timing=task.days<0?`${-task.days}일 초과`:task.days===0?'오늘':`D-${task.days}`;
-   return `<li><div><b>${esc(task.title)}</b><div class="muted tiny">${esc([...new Set(owners)].join(', ')||'담당자 미배정')} · ${label(task.status)}</div></div>
+   return `<li><div><button type="button" class="link deadline-task-link" data-action="open-task-summary" data-id="${esc(task.id)}">${esc(task.title)}</button><div class="muted tiny">${esc([...new Set(owners)].join(', ')||'담당자 미배정')} · ${label(task.status)}</div></div>
     <div class="deadline-list-date"><span class="pill ${id==='late'?'late':''}">${timing}</span><time datetime="${esc(task.due_date)}">${esc(task.due_date)}</time></div></li>`;
   }).join('')}</ul>`:`<p class="muted">${empty}</p>`}
   <button type="button" class="link" data-action="dashboard-deadline" data-deadline="${id}">${title} 과제 보기</button>

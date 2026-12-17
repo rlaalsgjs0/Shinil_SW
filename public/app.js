@@ -229,7 +229,6 @@ function render({focusPage=false}={}){
    </main>
   </div>
  </div><nav class="bottom-nav" aria-label="프로젝트 메뉴" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;
- if(state.tab==='mine')scheduleFeature.syncScheduleOrder();
  if(state.recommendDraft){
  const form=app.querySelector('#recommend-form');
  if(form)for(const [name,value] of Object.entries(state.recommendDraft)){
@@ -369,13 +368,14 @@ document.addEventListener('submit',async e=>{const form=e.target;if(!form.id)ret
  }
  if(form.id==='project-form'){await action(()=>api(`/projects/${pid()}`,'PATCH',{...data,goal_date:data.goal_date||null,invite_open:!!data.invite_open,version:state.project.version}));await refresh();return}
  }catch(err){if(!err.reported){save('저장 실패 · 다시 시도하세요',true);toast(err.message)}}finally{if(button)button.disabled=false}});
-document.addEventListener('change',async e=>{const x=e.target;rememberEdit(e);if(x.classList.contains('schedule-select-checkbox')){toggleScheduleSelection(x.dataset.id,x.checked);return}if(x.id==='schedule-kind'){syncScheduleForm(x.closest('form'));return}if(x.classList.contains('member-select')){state.selected=[...document.querySelectorAll('.member-select:checked')].map(x=>x.value);state.required=state.required.filter(id=>state.selected.includes(id));state.recommend=null;render()}else if(x.classList.contains('required-select')){
+document.addEventListener('change',async e=>{const x=e.target;rememberEdit(e);if(x.classList.contains('schedule-select-checkbox')){toggleScheduleSelection(x.dataset.id,x.checked);return}if(x.name==='kind'&&x.form?.id==='schedule-form'){syncScheduleForm(x.form);return}if(x.classList.contains('member-select')){state.selected=[...document.querySelectorAll('.member-select:checked')].map(x=>x.value);state.required=state.required.filter(id=>state.selected.includes(id));state.recommend=null;render()}else if(x.classList.contains('required-select')){
  state.required=[...document.querySelectorAll('.required-select:checked')].map(x=>x.value);
  state.recommend=null;$('#recommend-results')?.remove();
  }
  else if(x.closest('#recommend-form')){state.recommend=null;$('#recommend-results')?.remove();}else if(x.classList.contains('progress-member')){state.filter.members=[...document.querySelectorAll('.progress-member:checked')].map(x=>x.value);render()}else if(x.id==='heat-date'){if(x.value)await navigateCalendar({heatDate:x.value});else render()}else if(x.id==='mobile-day'||x.id==='personal-week'){if(x.value)await navigateCalendar({mobileDay:x.value});else render()}else if(x.classList.contains('role-status')){await taskFeature.changeStatus(x)}else if(x.id.startsWith('filter-')&&x.id!=='filter-search'){state.filter[x.id.slice(7)]=x.type==='checkbox'?x.checked:x.value;render()}});
 document.addEventListener('input',e=>{
  rememberEdit(e);
+ if(e.target.type==='time'&&e.target.form?.id==='schedule-form')syncScheduleTime(e.target.form);
  if(e.target.id==='filter-search'){
   state.filter.search=e.target.value;
   const results=$('.progress-results');
@@ -429,7 +429,7 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
 const accessFeature=createAccessFeature(state,{api,action,render,load,applyLocation,recordView});
 const {authView,loadInvite}=accessFeature;
 const scheduleFeature=createScheduleFeature(state,{api,action,pid,mine,render,refresh,navigateCalendar,toast,save,openModal,availabilityPeriod,requestedPeriod,submitted});
-const {mineView,scheduleForm,quickBusyForm,syncScheduleForm,toggleScheduleSelection}=scheduleFeature;
+const {mineView,scheduleForm,quickBusyForm,syncScheduleForm,syncScheduleTime,toggleScheduleSelection}=scheduleFeature;
 const meetingFeature=createMeetingFeature(state,{api,action,pid,mine,member,activeMembers,availabilityPeriod,requestedPeriod,submitted,render,refresh,navigateCalendar,recordView,toast,openModal});
 const {teamView,meetingShareForm,meetingEditForm}=meetingFeature;
 const taskFeature=createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView});

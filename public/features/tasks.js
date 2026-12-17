@@ -210,6 +210,14 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   }
  }
  function modalContent(modal){
+  if(modal.type==='task-summary'){
+   const task=state.tasks.tasks.find(task=>task.id===modal.taskId);
+   if(!task)return '<p>과제를 찾을 수 없습니다.</p>';
+   const roles=state.tasks.roles.filter(role=>role.task_id===task.id);
+   return `<p>${label(task.status)} · 마감 ${esc(task.due_date||'미정')}</p>
+    ${task.description?`<p class="task-summary-description">${esc(task.description)}</p>`:''}
+    <h3>담당 역할</h3>${roles.length?`<ul>${roles.map(role=>`<li>${esc(role.member_id?member(role.member_id):'미배정')} · ${esc(role.description)} · ${label(role.status)}</li>`).join('')}</ul>`:'<p>배정된 역할이 없습니다.</p>'}`;
+  }
   if(modal.type==='task')return taskForm(modal.data,modal.parentId);
   if(modal.type==='role')return roleForm(modal.data,modal.taskId);
   if(modal.type==='comments')return `<div id="comments-list">불러오는 중…</div>
@@ -286,6 +294,11 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    state.showCompletedRoles=!state.showCompletedRoles;
    render();
    $('[data-action="toggle-completed-roles"]')?.focus({preventScroll:true});
+   return true;
+  }
+  if(a==='open-task-summary'){
+   const task=state.tasks.tasks.find(task=>task.id===id);
+   if(task)openModal({type:'task-summary',title:task.title,taskId:id},x);
    return true;
   }
   if(a==='add-task'){openModal({type:'task',title:'새 과제'},x);return true;}

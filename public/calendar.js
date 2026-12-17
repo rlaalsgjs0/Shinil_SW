@@ -15,7 +15,7 @@ export function calendarSegments(data, memberId, date) {
     const clippedStart = Math.max(0, start), clippedEnd = Math.min(1440, end);
     if (clippedStart >= clippedEnd) return;
     segments.push({
-      id: item.id, source, start: clippedStart, end: clippedEnd, continuation,
+      id: item.id, source, kind: item.kind, start: clippedStart, end: clippedEnd, continuation,
       status: source === 'meeting' || item.kind === 'sleep' ? 'unavailable' : item.kind === 'avoid' ? 'avoid' : item.status,
       title: item.title || (item.kind === 'sleep' ? '취침' : item.kind === 'avoid' ? '기피 시간' : '일정'),
     });
