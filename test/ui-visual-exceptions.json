@@ -42,13 +42,6 @@
     "reason": "Review data or miniature geometry and theme contrast."
   },
   {
-    "selector": ".schedule-grid .head,.heat-grid .head",
-    "property": "z-index",
-    "value": "1",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
-  },
-  {
     "selector": ".legend",
     "property": "height",
     "value": "14px",
@@ -103,20 +96,6 @@
     "value": "658px",
     "category": "specialized",
     "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".calendar-header",
-    "property": "z-index",
-    "value": "4",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
-  },
-  {
-    "selector": ".calendar-event-layer",
-    "property": "z-index",
-    "value": "2",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
   },
   {
     "selector": ".calendar-event",
@@ -259,27 +238,6 @@
     "reason": "Review responsive layout and interactive target size."
   },
   {
-    "selector": ".heat-grid .heat-axis",
-    "property": "z-index",
-    "value": "1",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
-  },
-  {
-    "selector": ".heat-grid .head",
-    "property": "z-index",
-    "value": "2",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
-  },
-  {
-    "selector": ".heat-grid .head.heat-axis",
-    "property": "z-index",
-    "value": "3",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
-  },
-  {
     "selector": ".team-section-nav",
     "property": "max-width",
     "value": "540px",
@@ -385,20 +343,6 @@
     "reason": "Review data or miniature geometry and theme contrast."
   },
   {
-    "selector": ".team-shared-calendar .calendar-axis",
-    "property": "z-index",
-    "value": "3",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
-  },
-  {
-    "selector": ".team-shared-calendar .calendar-heading:first-child",
-    "property": "z-index",
-    "value": "5",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
-  },
-  {
     "selector": ".team-shared-calendar",
     "property": "min-height",
     "value": "320px",
@@ -439,13 +383,6 @@
     "value": "min(90dvh,calc(100dvh - 32px))",
     "category": "dimension",
     "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".modal>header",
-    "property": "z-index",
-    "value": "2",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
   },
   {
     "selector": ".result-region[aria-busy=true]",
