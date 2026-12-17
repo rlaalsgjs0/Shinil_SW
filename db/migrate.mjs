@@ -1,3 +1,4 @@
+import meetingCollaboration from './migrations/013-meeting-collaboration.mjs';
 import projectProgressHistory from './migrations/012-project-progress-history.mjs';
 import notificationSettings from './migrations/011-notification-settings.mjs';
 import taskChecklists from './migrations/010-task-checklists.mjs';
@@ -11,7 +12,7 @@ import availabilityRequests from './migrations/004-availability-requests.mjs';
 import scheduleConstraints from './migrations/005-schedule-constraints.mjs';
 import calendarQueryIndexes from './migrations/006-calendar-query-indexes.mjs';
 
-const migrations=[initialSchema,projectRequests,accessRequests,availabilityRequests,scheduleConstraints,calendarQueryIndexes,taskDependencies,meetingRecords,projectManagement,taskChecklists,notificationSettings,projectProgressHistory];
+const migrations=[initialSchema,projectRequests,accessRequests,availabilityRequests,scheduleConstraints,calendarQueryIndexes,taskDependencies,meetingRecords,projectManagement,taskChecklists,notificationSettings,projectProgressHistory,meetingCollaboration];
 export const DB_SCHEMA_VERSION=migrations.length;
 
 export function migrate(db) {

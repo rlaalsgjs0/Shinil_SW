@@ -1,3 +1,4 @@
+import {collaborationView} from './meeting-collaboration.mjs';
 import {all,one,run,id,now,audit,tx,mutateOnce} from './storage.mjs';
 import {fail,required,dateOK,json} from './http.mjs';
 import {taskStatus} from './task-progress.mjs';
@@ -23,7 +24,7 @@ export function handleMeetingRecords({db,res,method,suffix,projectId,m,b}){
   const linked=new Set(all(db,'SELECT task_id FROM meeting_followups WHERE meeting_id=?',meetingId).map(row=>row.task_id));
   const roles=all(db,'SELECT r.task_id,r.member_id,r.status FROM roles r JOIN tasks t ON t.id=r.task_id WHERE t.project_id=?',projectId);
   const parents=new Set(tasks.map(t=>t.parent_id));
-  return json(res,200,{notes,can_edit:canEdit,
+  return json(res,200,{notes,can_edit:canEdit,collaboration:collaborationView(db,meeting,m),
    followups:tasks.filter(t=>linked.has(t.id)).map(t=>({id:t.id,title:t.title,due_date:t.due_date,status:parents.has(t.id)?null:taskStatus(roles.filter(r=>r.task_id===t.id))})),
    available_tasks:canEdit?tasks.filter(t=>!linked.has(t.id)).map(({id,title})=>({id,title})):[]});
  }
@@ -67,7 +68,10 @@ export function handleMeetingRecords({db,res,method,suffix,projectId,m,b}){
   if(typeof b.task_id!=='string')fail(400,'과제를 선택하세요.');
   tx(db,()=>{
    const result=run(db,'DELETE FROM meeting_followups WHERE meeting_id=? AND task_id=?',meetingId,b.task_id);
-   if(result.changes)audit(db,projectId,m.id,'meeting',meetingId,'followup_unlinked',b.task_id);
+   if(result.changes){
+    run(db,'UPDATE meeting_agenda_items SET task_id=NULL,version=version+1,updated_at=? WHERE meeting_id=? AND task_id=?',now(),meetingId,b.task_id);
+    audit(db,projectId,m.id,'meeting',meetingId,'followup_unlinked',b.task_id);
+   }
   });
   return json(res,200,{ok:true});
  }

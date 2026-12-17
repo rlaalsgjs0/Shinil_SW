@@ -1,3 +1,4 @@
+import {collaborationPanel} from './meeting-collaboration.js';
 import {weekAvailability} from '../shared/schedule-insights.js';
 import {helpTip} from '../shared/ui.js';
 import { renderCalendarFrame, calendarToday, calendarTime } from '../calendar.js';
@@ -67,6 +68,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   return `<div class="meeting-record">
    <p><b>${esc(meeting.title)}</b> · ${esc(meetingTime(meeting))}</p>
    <p class="muted tiny">회의록과 후속 과제는 프로젝트 팀원에게 공유됩니다. 방장 및 참석자만 수정할 수 있습니다.</p>
+   ${collaborationPanel(meeting,record,mine())}
    <section><h3>회의록 · 결정 사항</h3>
    ${notes.updated_at?`<p class="muted tiny">마지막 저장: ${esc(fmt(notes.updated_at))}</p>`:''}
    ${record.can_edit?`<form id="meeting-notes-form" data-id="${esc(meeting.id)}" data-version="${notes.version}">
@@ -75,7 +77,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
     <div class="row"><button>회의록 저장</button><button type="button" class="ghost" data-action="reload-meeting-record">최신 회의록 불러오기</button></div>
    </form>`:`<p class="muted tiny">읽기 전용</p><div class="record-text">${esc(notes.minutes||'작성된 회의록이 없습니다.')}</div><h4>결정 사항</h4><div class="record-text">${esc(notes.decisions||'등록된 결정 사항이 없습니다.')}</div>`}
    </section>
-   <section><h3>후속 과제 · ${record.followups.length}개</h3>
+   <section id="meeting-followup-section"><h3>후속 과제 · ${record.followups.length}개</h3>
     <div class="list">${record.followups.map(task=>`<article class="list-item"><div class="row between"><b>${esc(task.title)}</b><span class="pill ${task.status||'unknown'}">${task.status?label(task.status):'상위 과제'}</span></div><p class="muted tiny">${esc(task.due_date||'마감일 없음')}</p><div class="row"><button class="small ghost" data-action="open-followup-task" data-id="${esc(task.id)}">과제 보기</button>${record.can_edit?`<button class="small ghost" data-action="unlink-followup" data-id="${esc(task.id)}">연결 해제</button>`:''}</div></article>`).join('')||'<p class="muted">연결된 과제가 없습니다.</p>'}</div>
     ${record.can_edit?`<details class="followup-editor"><summary>기존 과제 연결</summary>${record.available_tasks.length?`<form id="meeting-link-task-form" data-id="${esc(meeting.id)}"><label>과제<select name="task_id" required><option value="">과제 선택</option>${record.available_tasks.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}</select></label><button>과제 연결</button></form>`:'<p class="muted">연결 가능한 과제가 없습니다.</p>'}</details>
     <details class="followup-editor"><summary>새 후속 과제 만들기</summary><form id="meeting-create-task-form" data-id="${esc(meeting.id)}"><label>과제 제목<input name="title" maxlength="150" required></label><label>마감일<input type="date" name="due_date"></label><button>과제 생성 및 연결</button></form><p class="muted tiny">새 과제는 전체 과제에도 등록됩니다. 담당 역할은 과제 화면에서 배정하세요.</p></details>`:''}
@@ -291,6 +293,16 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   return true;
  }
  async function submit(form,data){
+  if(form.id==='meeting-response-form'){
+   await action(()=>api(recordPath(form.dataset.id)+'/response','PATCH',{status:data.status,version:Number(form.dataset.version),meeting_version:Number(form.dataset.meetingVersion)}));
+   await updateRecordLinks();return true;
+  }
+  if(form.dataset.meetingAgenda){
+   const editing=form.dataset.meetingAgenda==='edit';
+   form.dataset.requestId||=createRequestId();
+   await action(()=>api(recordPath(form.dataset.id)+'/agenda-items'+(editing?'/'+encodeURIComponent(form.dataset.item):''),editing?'PATCH':'POST',{...data,task_id:data.task_id||null,...(editing?{version:Number(form.dataset.version)}:{requestId:form.dataset.requestId})}));
+   await updateRecordLinks();return true;
+  }
   if(form.id==='meeting-notes-form'){
    const modal=state.modal;
    const notes=await action(()=>api(recordPath(form.dataset.id)+'/record','PATCH',{minutes:data.minutes,decisions:data.decisions,version:Number(form.dataset.version)}));
@@ -340,6 +352,13 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   }
  }
  async function click(a,x){
+  if(a==='reload-collaboration'){await updateRecordLinks();return true;}
+  if(a==='delete-meeting-agenda'){
+   const modal=state.modal;if(modal?.type!=='meeting-record'||!confirm('이 안건을 삭제할까요? 연결된 과제는 삭제되지 않습니다.'))return true;
+   x.disabled=true;
+   try{await action(()=>api(recordPath(modal.meeting.id)+'/agenda-items/'+encodeURIComponent(x.dataset.id),'DELETE',{version:Number(x.dataset.version)}));await updateRecordLinks();}
+   finally{x.disabled=false;}return true;
+  }
   if(a==='meeting-record'){
    const meeting=state.meetings.find(item=>item.id===x.dataset.id);
    if(!meeting)return true;

@@ -1,3 +1,4 @@
+import {handleMeetingCollaboration} from './meeting-collaboration.mjs';
 import {handleMeetingRecords} from './meeting-records.mjs';
 import { all, one, run, id, now, audit, notify, tx, mutateOnce, meetingsWithAttendees } from './storage.mjs';
 import { fail, required, dateOK, int, json } from './http.mjs';
@@ -18,6 +19,7 @@ function meetingCheck(db,m,b,excludeId=null){const selected=[...new Set(b.select
 const meetingEnd=(date,time)=>time==='24:00'?`${addDays(date,1)}T00:00:00`:`${date}T${time}:00`;
 
 export function handleMeetings({db, res, method, suffix, projectId, m, b}){
+  if(handleMeetingCollaboration({db,res,method,suffix,projectId,m,b}))return true;
   if(handleMeetingRecords({db,res,method,suffix,projectId,m,b}))return true;
   const exportMatch=suffix.match(/^meetings\/([^/]+)\/calendar\.ics$/);
   if(method==='GET'&&exportMatch){
@@ -94,9 +96,10 @@ export function handleMeetings({db, res, method, suffix, projectId, m, b}){
       run(db,'UPDATE meetings SET title=?,agenda=?,start_at=?,end_at=?,version=version+1,updated_at=? WHERE id=?',
         title,agenda,timeChanged?`${date}T${start}:00`:old.start_at,timeChanged?meetingEnd(date,end):old.end_at,now(),old.id);
       if(attendeesChanged){
-        run(db,'DELETE FROM meeting_attendees WHERE meeting_id=?',old.id);
-        for(const attendee of attendees)run(db,'INSERT INTO meeting_attendees VALUES (?,?)',old.id,attendee);
+        for(const attendee of oldAttendees)if(!attendees.includes(attendee))run(db,'DELETE FROM meeting_attendees WHERE meeting_id=? AND member_id=?',old.id,attendee);
+        for(const attendee of attendees)if(!oldAttendees.includes(attendee))run(db,'INSERT INTO meeting_attendees VALUES (?,?)',old.id,attendee);
       }
+      if(timeChanged)run(db,'DELETE FROM meeting_responses WHERE meeting_id=?',old.id);
       for(const attendee of new Set([...oldAttendees,...attendees])){
         notify(db,attendee,`meeting:${old.id}:changed:${old.version}`,attendees.includes(attendee)?`회의 변경: ${title} · ${date} ${start}`:`회의 참석 대상에서 제외: ${old.title}`);
       }

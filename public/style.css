@@ -772,3 +772,8 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 .analysis-workloads .row{flex-wrap:wrap}
 .analysis-section details{margin-block:12px}
 .analysis-section summary{cursor:pointer}
+.meeting-collaboration .row{flex-wrap:wrap}
+.meeting-collaboration details{margin-block:12px}
+.meeting-collaboration summary{cursor:pointer}
+.meeting-collaboration details form{margin-block:12px}
+.meeting-collaboration .list-item>span{min-width:0;overflow-wrap:anywhere}
