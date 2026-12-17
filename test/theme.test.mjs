@@ -40,7 +40,7 @@ test('theme text, controls and focus have sufficient declared contrast',()=>{
  for(const {id} of THEMES){
   const block=css.match(new RegExp(':root\\[data-theme="'+id+'"\\]\\s*\\{([^}]+)\\}'))?.[1]||'';
   const colors={...base,...tokens(block)};
-  const pairs=[['ink','surface',4.5],['ink','canvas',4.5],['muted','surface',4.5],['muted','surface-subtle',4.5],['accent-ink','accent-soft',4.5],['color-white','accent',4.5],['focus-ring','surface',3],['field-edge','surface',3]];
+  const pairs=[['ink','surface',4.5],['ink','canvas',4.5],['muted','surface',4.5],['muted','surface-subtle',4.5],['accent-ink','accent-soft',4.5],['color-white','accent',4.5],['focus-ring','surface',3],['field-edge','surface',3],...['neutral','info','review','done','danger','available','unavailable','avoid'].map(state=>[`status-${state}-ink`,`status-${state}-bg`,4.5])];
   for(const [fg,bg,min] of pairs){
    const a=luminance(colors[fg]),b=luminance(colors[bg]);
    const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
