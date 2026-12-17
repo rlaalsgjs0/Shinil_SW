@@ -63,3 +63,12 @@ test('new literal visual declarations do not exceed legacy baseline', () => {
   const violations=Object.entries(visualCounts(css)).filter(([key,count])=>count>(baseline[key]||0));
   assert.deepEqual(violations, [], 'Reuse semantic visual tokens or document a reviewed exception.');
 });
+
+test('shared component states use semantic tokens', () => {
+  assert.deepEqual(values('opacity-disabled'), ['.45']);
+  assert.deepEqual(values('inset-empty'), ['var(--space-6)']);
+  assert.match(css, /button:disabled\s*\{[^}]*opacity:var\(--opacity-disabled\)[^}]*cursor:not-allowed/);
+  assert.match(css, /\.empty\s*\{[^}]*padding:var\(--inset-empty\)[^}]*color:var\(--muted\)/);
+  assert.match(css, /\.error\s*\{[^}]*background:var\(--status-danger-bg\)[^}]*color:var\(--status-danger-ink\)/);
+  assert.match(css, /\.modal-wrap\s*\{[^}]*background:\s*var\(--modal-backdrop\)/);
+});
