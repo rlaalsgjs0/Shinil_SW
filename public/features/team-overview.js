@@ -9,7 +9,7 @@ const duration=n=>n===0?'0분':[
 ].filter(Boolean).join(' ');
 const rangeText=ranges=>ranges.map(({start,end})=>calendarTime(start)+'–'+calendarTime(end)).join(', ');
 const link=(tab,title)=>`<button type="button" class="small link" data-tab="${tab}">${title} →</button>`;
-const metric=(title,value,detail)=>`<section class="card team-summary-metric"><h2>${title}</h2><div class="stat">${value}</div><p class="muted tiny">${detail}</p></section>`;
+const metric=(title,value,detail,extra='')=>`<section class="card team-summary-metric"><h2>${title}</h2><div class="stat">${value}</div><p class="muted tiny">${detail}</p>${extra}</section>`;
 
 export function teamOverviewData(state,today,now){
  const members=state.project.members.filter(m=>m.active);
@@ -64,12 +64,12 @@ function deadlineWidget(state,deadlines,today){
 
 export function renderTeamOverview(state,{today=dateNow(),now=Date.now()}={}){
  const {members,days,tasks,open,soon,late,deadlines,meetings}=teamOverviewData(state,today,now);
- const progress=state.tasks.progress==null?'—':Math.round(state.tasks.progress*100)+'%';
+ const progress=state.tasks.progress==null?null:Math.round(state.tasks.progress*100);
  const [statusChart,memberChart]=dashboardCharts(state);
  const chart=html=>html.replace('<section class="card">','<section class="card team-summary-chart">').replace(/<\/section>$/,link('progress','진행 현황')+'</section>');
  return `<div class="team-overview team-summary">
   <div class="team-summary-kpis">
-   ${metric('전체 진행률',progress,tasks.length?'담당 역할 완료 기준':'등록된 과제 없음')}
+   ${metric('전체 진행률',progress===null?'—':progress+'%',tasks.length?'담당 역할 완료 기준':'등록된 과제 없음',progress===null?'':`<progress value="${progress}" max="100" aria-label="전체 과제 진행률"></progress>`)}
    ${metric('미완료 과제',open.length,'전체 '+tasks.length+'개 중')}
    ${metric('마감 임박',soon.length,'3일 이내 · 기한 초과 '+late.length+'개')}
    ${metric('예정·진행 중 회의',meetings.length,'확정 회의 기준')}
