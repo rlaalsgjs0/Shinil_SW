@@ -71,10 +71,14 @@ function view(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),du
   {id:'deadline',title:'다가오는 마감',size:3,html:taskFeature.nextDeadlineView()},
   ...actionWidgets(state,mine(),due),...dailyWidgets(state,mine(),dateNow()),analysisWidget(state.analytics),weeklyWidget(state,dateNow()),projectOverviewWidget(state.project)
  ];
- const defaults=['progress','roles','soon','late','tasks','members','today-agenda','meeting','urgent-own','unread-notices'];
+ const defaults=['progress','roles','soon','late','today-agenda','urgent-own','meeting','unread-notices','tasks','members'];
  const order=new Map(defaults.map((id,i)=>[id,i]));
  const widgets=all.map(w=>({...w,hidden:!order.has(w.id)})).sort((a,b)=>(order.get(a.id)??99)-(order.get(b.id)??99));
- return `<div class="dashboard-availability">${state.me.role==='owner'?submissionProgress():''}<div class="onboard row between"><span>${submitted(mine())?'내 가용 시간 제출 완료':requestedPeriod()?'요청된 가용 시간을 제출하세요.':'이번 주 가용 시간을 제출하세요.'}</span><button class="ghost" data-action="open-availability">${submitted(mine())?'제출 시간 확인':'가능 시간 제출'}</button></div></div>`+renderWidgetLayout(widgets,scope(),editing)}
+ const confirmed=submitted(mine());
+ const personalAction=`<button type="button" class="ghost" data-action="open-availability">${confirmed?'내 제출 시간 확인':'가능 시간 제출'}</button>`;
+ const availability=state.me.role==='owner'?submissionProgress(personalAction):`<div class="onboard row between"><span>${confirmed?'내 가용 시간 제출 완료':requestedPeriod()?'요청된 가용 시간을 제출하세요.':'이번 주 가용 시간을 제출하세요.'}</span>${personalAction}</div>`;
+ return `<div class="dashboard-availability">${availability}</div>`+renderWidgetLayout(widgets,scope(),editing);
+}
 
 const scope=()=>JSON.stringify([pid(),mine()]);
 function click(a,x){if(a==='dashboard-edit'){editing=!editing;render();return true}if(a.startsWith('dashboard-widget-')){editWidgetLayout(scope(),a.slice(17),x.dataset.id);render();return true}return false}

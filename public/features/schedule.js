@@ -67,6 +67,7 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    </form>
   </details>`;
  }
+ let availabilityOpen=false;
  function availabilityView(my){
   const {start_date:start,end_date:end}=availabilityPeriod();
   const confirmed=submitted(mine());
@@ -80,9 +81,10 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   const last=addDays(first,6);
   const dates=[];
   for(let date=first;date<=last&&date<=end;date=addDays(date,1))dates.push(date);
-  return `<section class="card flow-card availability">
-   <div class="row between"><h2>${requestedPeriod()?'요청받은 가능 시간':'이번 주 가능 시간'}</h2><span class="pill ${confirmed?'available':'unknown'}">${status}</span></div>
-   <p><b>${start} ~ ${end}</b> · 막힌 시간을 먼저 등록하고, 남은 빈 시간을 가능으로 제출하세요.</p>
+  return `<details id="personal-availability" class="card availability-disclosure" ${availabilityOpen?'open':''}>
+   <summary><span class="availability-disclosure-label">${requestedPeriod()?'요청받은 가능 시간':'이번 주 가능 시간'}</span> <span class="pill ${confirmed?'available':'unknown'}">${status}</span> <span class="muted tiny availability-disclosure-period"><time datetime="${start}">${start}</time> ~ <time datetime="${end}">${end}</time></span></summary>
+   <section class="availability" aria-label="가능 시간 제출">
+   <p class="muted">막힌 시간을 먼저 등록하고, 남은 빈 시간을 가능으로 제출하세요.</p>
    ${first>start||last<end?`<div class="row between">
     <button type="button" class="small ghost" data-action="availability-day" data-date="${addDays(first,-7)}" ${first===start?'disabled':''}>이전 7일</button>
     <button type="button" class="small ghost" data-action="availability-day" data-date="${addDays(first,7)}" ${last>=end?'disabled':''}>다음 7일</button>
@@ -99,8 +101,8 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
     <button>${my.length?'빈 시간을 가능으로 제출':'막힌 시간 없이 제출'}</button>
    </form>`}
    ${cancelAvailabilityForm(start,end)}
-   <button class="link" data-action="schedule-details">시간표 전체 보기 · 반복 일정 설정</button>
-  </section>`;
+   </section>
+  </details>`;
  }
  function syncScheduleOrder(){}
 
@@ -113,7 +115,12 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
    ${conflicts.length?`<div class="list">${conflicts.map(c=>`<article class="list-item"><b>${calendarTime(c.start)}~${calendarTime(c.end)} · ${reasons[c.kind]}</b>
      <ul class="conflict-items">${c.items.map(item=>`<li class="row between"><span>${esc(item.title)} · ${item.source==='meeting'?'확정 회의':label(item.status)}</span><button class="small ghost" data-action="${item.source==='meeting'?'calendar-meeting':'edit-schedule'}" data-id="${esc(item.id)}" ${state.scheduleSelectionMode?'disabled':''}>${item.source==='meeting'?'회의 보기':'수정'}</button></li>`).join('')}</ul></article>`).join('')}</div>`:'<p class="muted">검토할 충돌이 없습니다.</p>'}</section>`;
  }
+ document.addEventListener('toggle', event=>{
+  if(event.target.id==='personal-availability'&&event.target.isConnected)availabilityOpen=event.target.open;
+ },true);
  function mineView(){
+  const previousAvailability=$('#personal-availability');
+  if(previousAvailability)availabilityOpen=previousAvailability.open;
   const my=state.schedules.schedules.filter(s=>s.member_id===mine()),date=state.mobileDay,start=calendarWeek(date,1).startDate;
   const calendarOptions={data:state.schedules,memberId:mine(),getStatus:(date,minute)=>scheduleStatus(mine(),date,minute),selectionMode:state.scheduleSelectionMode,selectedScheduleIds:new Set(Object.keys(state.selectedSchedules)),selectionBusy:state.scheduleDeleting};
   return `${state.joinRecoveryCode?`<details class="card flow-card">
@@ -126,7 +133,39 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   ${scheduleSelectionControls()}<div class="calendar-legend"><span><i class="available"></i>가능</span><span><i class="unavailable"></i>불가능·취침</span><span><i class="avoid"></i>기피</span><span><i class="unknown"></i>미입력</span></div>
   <div class="calendar-desktop"><div class="row between calendar-controls"><div class="row"><strong class="calendar-range">${start.slice(0,7).replace("-","년 ")}월 · ${start.slice(5).replace("-","/")}–${addDays(start,6).slice(5).replace("-","/")}</strong><button class="small ghost" data-action="schedule-navigate" data-offset="-7" aria-label="이전 주">‹</button><button class="small ghost" data-action="schedule-today">오늘</button><button class="small ghost" data-action="schedule-navigate" data-offset="7" aria-label="다음 주">›</button></div><label>기준 날짜<input id="personal-week" type="date" value="${date}"></label></div>${renderCalendar({...calendarOptions,dates:Array.from({length:7},(_,i)=>addDays(start,i))})}</div>
   <div class="calendar-mobile"><div class="row between calendar-controls"><button class="small ghost" data-action="schedule-navigate" data-offset="-1" aria-label="이전 날">이전</button><label>날짜<input id="mobile-day" type="date" value="${date}"></label><button class="small ghost" data-action="schedule-navigate" data-offset="1" aria-label="다음 날">다음</button><button type="button" class="small ghost" data-action="schedule-today">오늘</button></div>${renderCalendar({...calendarOptions,dates:[date],single:true})}</div></section>
-  ${conflictView(date)}<section class="card"><h2>등록한 일정</h2><div class="list">${scheduleList(my)}</div></section><section class="card schedule-period-panel"><div class="help-heading section-info-heading"><h2>빈 시간 확인</h2>${info("선택한 기간의 나머지 빈 시간을 가능으로 확인합니다. 그 외 기간은 미입력입니다.")}</div><form id="confirm-form" class="form-row"><label>시작일<input type="date" name="start_date" value="${dateNow()}" required></label><label>종료일<input type="date" name="end_date" value="${addDays(dateNow(),6)}" required></label><button>이 기간 확인</button></form><div class="help-heading section-info-heading period-subheading"><h3>이전 주 복사</h3>${info("이전 주의 날짜 예외 일정을 선택한 주에 복사합니다. 대상 주의 기존 날짜 예외 일정은 대체됩니다.")}</div><form id="copy-week-form" class="field-action"><label>대상 주의 월요일<input type="date" name="targetStart" value="${addDays(dateNow(),(8-day(dateNow()))%7)}" required></label><button class="ghost">복사</button></form><div class="help-heading section-info-heading period-subheading"><h3>날짜 예외</h3>${info("예외 날짜에는 반복 일정이 적용되지 않습니다. 필요하면 그 날짜의 일정을 별도로 추가하세요.")}</div><form id="exception-form" class="field-action"><label>예외 날짜<input type="date" name="date" value="${date}" required></label><button class="ghost">빈 날짜 예외 적용</button></form>${state.schedules.exceptions.filter(e=>e.member_id===mine()).map(e=>`<div class="row between list-item">${e.date}<button class="small danger" data-action="delete-exception" data-date="${e.date}">예외 삭제</button></div>`).join('')}</section></div></div>`
+  ${conflictView(date)}
+  <section class="card"><h2>등록한 일정</h2><div class="list">${scheduleList(my)}</div></section>
+  <section class="card schedule-period-panel">
+   <div class="help-heading section-info-heading">
+    <h2>빈 시간 확인</h2>${info("선택한 기간의 나머지 빈 시간을 가능으로 확인합니다. 그 외 기간은 미입력입니다.")}
+   </div>
+   <form id="confirm-form" class="form-row">
+    <label>시작일<input type="date" name="start_date" value="${dateNow()}" required></label>
+    <label>종료일<input type="date" name="end_date" value="${addDays(dateNow(),6)}" required></label>
+    <button>이 기간 확인</button>
+   </form>
+   <div class="schedule-period-tools">
+    <div>
+     <div class="help-heading section-info-heading">
+      <h3>이전 주 복사</h3>${info("이전 주의 날짜 예외 일정을 선택한 주에 복사합니다. 대상 주의 기존 날짜 예외 일정은 대체됩니다.")}
+     </div>
+     <form id="copy-week-form" class="field-action">
+      <label>대상 주의 월요일<input type="date" name="targetStart" value="${addDays(dateNow(),(8-day(dateNow()))%7)}" required></label>
+      <button class="ghost">복사</button>
+     </form>
+    </div>
+    <div>
+     <div class="help-heading section-info-heading">
+      <h3>날짜 예외</h3>${info("예외 날짜에는 반복 일정이 적용되지 않습니다. 필요하면 그 날짜의 일정을 별도로 추가하세요.")}
+     </div>
+     <form id="exception-form" class="field-action">
+      <label>예외 날짜<input type="date" name="date" value="${date}" required></label>
+      <button class="ghost">빈 날짜 예외 적용</button>
+     </form>
+     ${state.schedules.exceptions.filter(e=>e.member_id===mine()).map(e=>`<div class="row between list-item">${e.date}<button class="small danger" data-action="delete-exception" data-date="${e.date}">예외 삭제</button></div>`).join('')}
+    </div>
+   </div>
+  </section></div></div>`
  }
  function quickBusyForm(date){
   return `<form id="quick-busy-form">
@@ -185,12 +224,14 @@ export function createScheduleFeature(state,{api,action,pid,mine,render,refresh,
   if(form.id==='exception-form'){await action(()=>api(`/projects/${pid()}/exceptions`,'POST',data));await refresh();return true}
  }
  async function click(a,x){
-  if(a==='open-availability'){await navigateCalendar({tab:'mine',mobileDay:availabilityPeriod().start_date});return true}
-  if(a==='availability-day'){await navigateCalendar({mobileDay:x.dataset.date});return true}
-  if(a==='schedule-details'){
-   $('#schedule-input-heading')?.focus();
+  if(a==='open-availability'){
+   const navigated=await navigateCalendar({tab:'mine',mobileDay:availabilityPeriod().start_date});
+   if(!navigated)return true;
+   const details=$('#personal-availability');
+   if(details){details.open=true;availabilityOpen=true;details.querySelector('summary').focus();}
    return true;
   }
+  if(a==='availability-day'){await navigateCalendar({mobileDay:x.dataset.date});return true}
   if(a==='quick-busy'){
    openModal({type:'quick-busy',title:'막힌 시간 추가',date:x.dataset.date},x);
    return true;

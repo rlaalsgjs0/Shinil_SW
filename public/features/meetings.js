@@ -29,7 +29,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
   state.heatSlot=next;
   target.focus();
  });
- function submissionProgress(){
+ function submissionProgress(personalAction=''){
   const period=availabilityPeriod(),members=activeMembers(),missing=members.filter(m=>!submitted(m.id,period));
   const remind=missing.some(m=>m.id!==mine());
   const count=members.length-missing.length;
@@ -43,6 +43,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    <div class="row availability-summary-actions">
     <button type="button" data-tab="team">회의 시간 찾기</button>
     ${remind?'<button type="button" class="ghost" data-action="remind-availability">미제출 팀원에게 알림</button>':''}
+    ${personalAction}
    </div>
   </section>`;
   return `<section class="card flow-card ${state.tab==='dashboard'||state.tab==='team'?'flow-compact':''}">
