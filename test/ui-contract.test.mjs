@@ -106,3 +106,25 @@ test('literal spacing stays within selector-specific review inventory', () => {
   }
   assert.deepEqual([...allowed].filter(([,count]) => count !== 0), [], 'Remove obsolete spacing inventory entries.');
 });
+
+
+test('literal visual declarations stay within selector-specific review inventory', () => {
+  const inventory = JSON.parse(readFileSync(new URL('./ui-visual-exceptions.json', import.meta.url), 'utf8'));
+  const key = (selector, property, value) => JSON.stringify([selector, property, value]);
+  const allowed = new Map();
+  for (const item of inventory) {
+    assert.ok(item.category.trim() && item.reason.trim());
+    const k = key(item.selector, item.property, item.value);
+    allowed.set(k, (allowed.get(k) || 0) + 1);
+  }
+  for (const rule of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+    const selector = rule[1].trim().replace(/\s+/g, ' ');
+    for (const [declaration, count] of Object.entries(visualCounts('{' + rule[2] + '}'))) {
+      const i = declaration.indexOf(':');
+      const k = key(selector, declaration.slice(0,i), declaration.slice(i+1));
+      assert.ok((allowed.get(k) || 0) >= count, 'Unreviewed visual declaration: ' + k);
+      allowed.set(k, allowed.get(k) - count);
+    }
+  }
+  assert.deepEqual([...allowed].filter(([,count]) => count !== 0), [], 'Remove obsolete visual inventory entries.');
+});
