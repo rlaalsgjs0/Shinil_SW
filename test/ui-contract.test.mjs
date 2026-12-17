@@ -128,3 +128,11 @@ test('literal visual declarations stay within selector-specific review inventory
   }
   assert.deepEqual([...allowed].filter(([,count]) => count !== 0), [], 'Remove obsolete visual inventory entries.');
 });
+
+test('local calendar and heatmap layers preserve ordering', () => {
+  const layer = name => Number(values('layer-local-'+name)[0]);
+  for (const chain of [['calendar-events','calendar-header'],['heat-axis','heat-header','heat-corner'],['shared-calendar-axis','shared-calendar-corner']]) {
+    const levels = chain.map(layer);
+    assert.ok(levels.every((v,i)=>Number.isFinite(v)&&(i===0||v>levels[i-1])), chain.join(' < '));
+  }
+});
