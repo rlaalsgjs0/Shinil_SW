@@ -1092,3 +1092,6 @@ form>p,form>h3,form>h4{margin-block:0}
  .task-more-actions>button{white-space:normal}
  .modal[data-modal-type="task-detail"]{width:100%;padding:var(--inset-card)}
 }
+
+/* Keep the glyph next to its label while meeting the modal touch-target size. */
+.modal .help-tip-trigger{inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px;justify-items:start;padding-inline-start:3px}
