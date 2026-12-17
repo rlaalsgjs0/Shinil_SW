@@ -38,11 +38,11 @@ export function weeklyWidget(state,date){
 }
 export function createDashboard({state,mine,pid,deadlines,submissionProgress,submitted,requestedPeriod,progressBar,meetingFeature,taskFeature,render}){
 let editing=false;
-function view(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');const charts=dashboardCharts(state);const metric=(id,title,value,detail,action='')=>({id,title,size:1,html:`<section class="card dashboard-metric"><h2>${title}</h2><div class="stat">${value}</div><div class="metric-detail">${detail||''}</div>${action}</section>`});
+function view(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');const charts=dashboardCharts(state);const metric=(id,title,value,detail,action='',help='')=>({id,title,size:1,html:`<section class="card dashboard-metric"><div class="help-heading"><h2>${title}</h2>${help?helpTip(help):''}</div><div class="stat">${value}</div><div class="metric-detail">${detail||''}</div>${action}</section>`});
  const ownOpen=roles.filter(r=>r.status!=='done').length;
  const ratio=state.tasks.progress;
  const all=[
-  metric('progress','전체 진행률',ratio==null?'—':Math.round(ratio*100)+'%',ratio==null?'등록된 과제 없음':`<progress class="progress" value="${Math.round(ratio*100)}" max="100" aria-label="과제 진행률"></progress>${helpTip("완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.")}`),
+  metric('progress','전체 진행률',ratio==null?'—':Math.round(ratio*100)+'%',ratio==null?'등록된 과제 없음':`<progress class="progress" value="${Math.round(ratio*100)}" max="100" aria-label="과제 진행률"></progress>`,'','완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.'),
   metric('roles','내 할 일',ownOpen,'전체 '+roles.length+'개','<button class="link metric-action" data-action="show-task-view" data-view="mine">내 할 일 보기</button>'),
   metric('soon','마감 임박',due.filter(t=>t.days>=0&&t.days<=3).length,'3일 이내','<button type="button" class="link metric-action" data-action="dashboard-deadline" data-deadline="soon" aria-label="마감 임박 과제 보기">과제 보기</button>'),
   metric('late','기한 초과',due.filter(t=>t.days<0).length,'','<button type="button" class="link metric-action" data-action="dashboard-deadline" data-deadline="late" aria-label="기한 초과 과제 보기">과제 보기</button>'),

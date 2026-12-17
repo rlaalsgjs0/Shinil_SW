@@ -34,3 +34,10 @@ test('help uses a focusable button and escapes its accessible label and text',()
  assert.match(html,/<svg[^>]*aria-hidden="true"/);
  assert.doesNotMatch(html,/<b>/);
 });
+
+test('team calendar help is immediately adjacent to the title, before the date range',()=>{
+ const html=renderTeam(['a','b']);
+ assert.match(html,/<h2>팀 시간표<\/h2><span class="help-tip"><button/);
+ const heading=html.indexOf('<h2>팀 시간표</h2>');
+ assert.ok(html.indexOf('class="help-tip"',heading)<html.indexOf('class="calendar-range"',heading));
+});

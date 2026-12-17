@@ -219,7 +219,7 @@ p{line-height:1.55}
 }
 
 /* Shared controls and document rhythm. Calendar cells keep their time-based size. */
-:where(main, .auth, .modal) button:not(.small,.link,.heat,.slot,.calendar-hour,.calendar-event) {
+:where(main, .auth, .modal) button:not(.small,.link,.heat,.slot,.calendar-hour,.calendar-event,.help-tip-trigger) {
  min-height: var(--control-height);
 }
 input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
@@ -879,25 +879,29 @@ body:has(.modal-wrap){overflow:hidden}
 
 /* Shared information controls: real icon geometry, aligned on title/field centerlines. */
 .help-tip{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;position:relative;flex:0 0 auto;min-width:0;min-height:0;line-height:1}
-:where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger{display:grid;place-items:center;inline-size:36px;block-size:36px;min-inline-size:36px;min-block-size:36px;padding:0;border:0;background:transparent;color:var(--muted);line-height:1;border-radius:var(--control-radius);flex:none}
+:where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger{display:grid;place-items:center;inline-size:24px;block-size:24px;min-inline-size:24px;min-block-size:24px;padding:0;border:0;background:transparent;color:var(--muted);line-height:1;border-radius:50%;flex:none}
 .help-tip-trigger svg{display:block;width:18px;height:18px;pointer-events:none}
 .help-tip:hover .help-tip-text,.help-tip:focus-within .help-tip-text{display:block}
 .help-tip-text{line-height:1.5;z-index:40;text-wrap:pretty;max-width:calc(100vw - 32px);overflow-wrap:anywhere}
-.help-heading,.section-info-heading,.calendar-panel-header{display:flex;align-items:center;gap:8px}
+.help-heading,.section-info-heading{display:flex;align-items:center;gap:2px}
+.calendar-panel-header{display:flex;align-items:center;gap:12px}
 .help-heading{justify-content:flex-start;flex-wrap:wrap}
 .help-heading :is(h2,h3,h4),.section-info-heading>h2,.calendar-panel-header>h2{margin:0;align-self:center;min-width:0}
 .help-heading>.help-tip{align-self:center}
 .help-heading>.help-tip .help-tip-text{left:0;right:auto}
 .help-heading:has(>.help-tip) .help-tip-trigger{margin:0}
-@media(max-width:850px),(pointer:coarse){:where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger{inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px}}
-@media(max-width:480px){.help-heading>.help-tip .help-tip-text{left:auto;right:0}}
+/* Keep a 24px target on all screens without reserving excess inline space. */
+.help-tip-trigger:focus-visible{outline-offset:1px}
+
+@media(max-width:480px){.help-tip .help-tip-text,.help-heading>.help-tip .help-tip-text,.team-attendees legend .help-tip-text{position:fixed;inset:auto 16px 80px;width:auto;max-width:none}}
 .team-quick-nav{display:flex;flex-wrap:wrap;gap:8px;margin-block:16px}
 .team-quick-nav button{flex:1;min-width:0;white-space:normal}
 .team-calendar{margin-block:0 16px}
 .team-calendar-header{align-items:center;gap:8px;margin-block-end:12px}
 .team-attendees{margin:0 0 12px;padding:12px;border:1px solid var(--edge);border-radius:var(--control-radius);min-width:0}
-.team-attendees legend{display:flex;align-items:center;gap:4px;padding-inline:4px;font-weight:700}
+.team-attendees legend{display:flex;align-items:center;gap:2px;padding-inline:4px;font-weight:700}
 .team-attendees legend .help-tip-text{left:0;right:auto}
+@media(max-width:480px){.team-attendees legend .help-tip-text{left:16px;right:16px}}
 .team-availability-insights{margin:0 0 16px;padding:12px;background:var(--surface-subtle);border-radius:var(--control-radius);min-width:0}
 .team-availability-insights .common-week{margin:8px 0}
 .common-date-title{margin:8px 0 0;font-size:.9rem}
@@ -919,4 +923,31 @@ main[data-view="team"]>.flow-compact{display:flex;flex-wrap:wrap;align-items:cen
 main[data-view="team"]>.flow-compact :is(h2,p){margin:0}
 main[data-view="team"]>.flow-compact>.row:empty{display:none}
 main[data-view="team"]>.flow-compact>.row{margin-inline-start:auto}
-@media(max-width:480px){.team-calendar-header .help-heading{flex-wrap:wrap}}
+/* Separate information groups consistently without widening the compact help controls. */
+:root{--section-gap:20px;--group-gap:12px}
+:is(.stack,.grid,.cols,.meeting-workspace,.dashboard-widget-grid){gap:var(--section-gap)}
+.card + .card{margin-top:var(--section-gap)}
+:is(.stack,.grid,.cols,.meeting-workspace,.dashboard-widget-grid)>.card{margin-top:0}
+.flow-card{margin-bottom:var(--section-gap)}
+.meeting-workspace>.card,.dashboard-widget>.card,.schedule-main>.card{margin:0}
+.team-calendar{margin-block-end:var(--section-gap)}
+.team-quick-nav{gap:var(--group-gap);margin-block:var(--section-gap)}
+.team-calendar-header{column-gap:var(--group-gap);row-gap:var(--group-gap);margin-block-end:16px}
+.team-calendar-title{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+.team-attendees,.team-availability-insights{padding:16px;margin-block-end:16px}
+.team-availability-insights .common-week{gap:10px;margin-block:12px}
+.member-checks,.form-row,.list{gap:var(--group-gap)}
+.meeting-workspace form{gap:16px}
+.schedule-period-panel .period-subheading{margin-block-start:20px;padding-block-start:16px}
+.schedule-period-panel .section-info-heading{margin-block-end:8px}
+.calendar-panel-header>.row{gap:8px}
+.calendar-panel-header>.help-heading{flex-shrink:0}
+@media(max-width:650px){
+ :root{--section-gap:16px;--group-gap:12px}
+ .team-attendees,.team-availability-insights{padding:12px}
+ .team-quick-nav{gap:8px}
+ .team-availability-insights .common-week{gap:8px}
+}
+/* Align dashboard heading baselines as well as the info icon. */
+.dashboard-widget .card .help-heading>h2{margin:0}
+.dashboard-metric>.help-heading{min-height:24px}
