@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createMeetingFeature} from '../public/features/meetings.js';
+import {helpTip} from '../public/shared/ui.js';
+
+const members=[{id:'a',nickname:'A'},{id:'b',nickname:'B'}];
+function renderTeam(selected){
+ const previous=globalThis.document;
+ globalThis.document={addEventListener(){}};
+ try{
+  const state={heatDate:'2026-12-18',selected,required:[],schedules:{schedules:[],exceptions:[],confirmations:[],meetings:[]},meetings:[],me:{role:'member'},prefs:{},tab:'team'};
+  return createMeetingFeature(state,{activeMembers:()=>members,member:id=>members.find(m=>m.id===id)?.nickname,availabilityPeriod:()=>({start_date:'2026-12-18',end_date:'2026-12-22'}),requestedPeriod:()=>null}).teamView();
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+}
+
+test('team timetable contains common availability and one attendee picker before recommendation and confirmed meetings',()=>{
+ const html=renderTeam(['a','b']);
+ const positions=['team-timetable','team-attendees','common-availability-title','meeting-recommendation','confirmed-meetings'].map(id=>html.indexOf('id="'+id+'"'));
+ assert.ok(positions.every((p,i)=>p>=0&&(!i||p>positions[i-1])));
+ assert.equal((html.match(/class="member-select"/g)||[]).length,2);
+ assert.match(html,/참석 대상 <b>2명<\/b>/);
+ assert.match(html,/팀원별 가능 시간/);
+});
+
+test('no selected attendees disables recommendation and shows empty common availability',()=>{
+ const html=renderTeam([]);
+ assert.match(html,/팀원을 선택하면 공통 가능 시간이 표시됩니다/);
+ assert.match(html,/<button type="submit" disabled>추천 찾기/);
+});
+
+test('help uses a focusable button and escapes its accessible label and text',()=>{
+ const html=helpTip('<b>"안내"</b>');
+ assert.match(html,/<button type="button" class="help-tip-trigger" aria-label="안내: &lt;b&gt;&quot;안내&quot;&lt;\/b&gt;"/);
+ assert.match(html,/<svg[^>]*aria-hidden="true"/);
+ assert.doesNotMatch(html,/<b>/);
+});

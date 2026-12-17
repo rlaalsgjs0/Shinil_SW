@@ -876,3 +876,47 @@ body:has(.modal-wrap){overflow:hidden}
 @media(max-width:360px){.dashboard-widget-grid{grid-template-columns:minmax(0,1fr)}.dashboard-widget{grid-column:span 1}}
 
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Shared information controls: real icon geometry, aligned on title/field centerlines. */
+.help-tip{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;position:relative;flex:0 0 auto;min-width:0;min-height:0;line-height:1}
+:where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger{display:grid;place-items:center;inline-size:36px;block-size:36px;min-inline-size:36px;min-block-size:36px;padding:0;border:0;background:transparent;color:var(--muted);line-height:1;border-radius:var(--control-radius);flex:none}
+.help-tip-trigger svg{display:block;width:18px;height:18px;pointer-events:none}
+.help-tip:hover .help-tip-text,.help-tip:focus-within .help-tip-text{display:block}
+.help-tip-text{line-height:1.5;z-index:40;text-wrap:pretty;max-width:calc(100vw - 32px);overflow-wrap:anywhere}
+.help-heading,.section-info-heading,.calendar-panel-header{display:flex;align-items:center;gap:8px}
+.help-heading{justify-content:flex-start;flex-wrap:wrap}
+.help-heading :is(h2,h3,h4),.section-info-heading>h2,.calendar-panel-header>h2{margin:0;align-self:center;min-width:0}
+.help-heading>.help-tip{align-self:center}
+.help-heading>.help-tip .help-tip-text{left:0;right:auto}
+.help-heading:has(>.help-tip) .help-tip-trigger{margin:0}
+@media(max-width:850px),(pointer:coarse){:where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger{inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px}}
+@media(max-width:480px){.help-heading>.help-tip .help-tip-text{left:auto;right:0}}
+.team-quick-nav{display:flex;flex-wrap:wrap;gap:8px;margin-block:16px}
+.team-quick-nav button{flex:1;min-width:0;white-space:normal}
+.team-calendar{margin-block:0 16px}
+.team-calendar-header{align-items:center;gap:8px;margin-block-end:12px}
+.team-attendees{margin:0 0 12px;padding:12px;border:1px solid var(--edge);border-radius:var(--control-radius);min-width:0}
+.team-attendees legend{display:flex;align-items:center;gap:4px;padding-inline:4px;font-weight:700}
+.team-attendees legend .help-tip-text{left:0;right:auto}
+.team-availability-insights{margin:0 0 16px;padding:12px;background:var(--surface-subtle);border-radius:var(--control-radius);min-width:0}
+.team-availability-insights .common-week{margin:8px 0}
+.common-date-title{margin:8px 0 0;font-size:.9rem}
+.common-ranges{margin-block:6px 10px}
+.availability-member-details{margin-block-start:8px}
+.availability-member-details summary{cursor:pointer;min-height:36px;display:list-item;align-content:center}
+.availability-member-details .availability-comparison{margin-top:8px}
+.recommend-selection{border-bottom:1px solid var(--edge);padding-bottom:6px}
+#team-timetable,#team-attendees,#meeting-recommendation,#confirmed-meetings{scroll-margin-top:16px}
+.meeting-record-info{margin-bottom:8px}
+.dashboard-widget .dashboard-item{margin-block-start:0!important}
+@media(max-width:650px){.team-quick-nav button{flex-basis:100%}.team-attendees,.team-availability-insights{padding:10px}}
+/* Reset heading-specific spacing when the header owns the divider and rhythm. */
+.schedule-period-panel .period-subheading{border-top:1px solid var(--edge);padding-block-start:12px;margin-block-start:16px}
+.schedule-period-panel .period-subheading>h3{border:0;padding:0;margin:0}
+.help-heading,.section-info-heading{flex-wrap:nowrap}
+.help-heading> :is(h2,h3,h4),.section-info-heading> :is(h2,h3,h4){min-width:0;overflow-wrap:anywhere}
+main[data-view="team"]>.flow-compact{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px}
+main[data-view="team"]>.flow-compact :is(h2,p){margin:0}
+main[data-view="team"]>.flow-compact>.row:empty{display:none}
+main[data-view="team"]>.flow-compact>.row{margin-inline-start:auto}
+@media(max-width:480px){.team-calendar-header .help-heading{flex-wrap:wrap}}
