@@ -97,3 +97,7 @@ Use `--data-chart-{done,doing,review,todo,blocked,unassigned}` for task data and
 - `--help-target-size`: 28px
 
 These preserve existing component geometry. Checkbox glyph size is not the interactive target size; the associated label must provide the required target. Compact help targets require accessibility verification, particularly on touch layouts.
+
+### Specialized typography
+
+Use `--type-brand` (1.125rem), `--type-badge` (.6875rem) for compact notification counts, and `--type-metric` (1.5rem) for secondary numeric metrics. Primary page headings, section headings and statistics use the existing responsive typography roles. Verify badge legibility and heading wrapping at narrow widths.
