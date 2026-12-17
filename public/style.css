@@ -758,6 +758,7 @@ form button:is([type=submit],:not([type])):not(.calendar-hour,.calendar-event,.h
   grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2fr);
   gap: var(--space-3);
 }
+.team-schedule-cards > .card { margin: 0; }
 .team-schedule-overview h2, .team-schedule-cards h3 { margin: 0; }
 .team-schedule-cards .dashboard-item { margin-block-start: var(--space-2); }
 @media (max-width: 850px) {
