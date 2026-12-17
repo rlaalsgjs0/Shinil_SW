@@ -55,3 +55,28 @@ test('알림 설정 · 마감 초과 · 일정 충돌 · 과거 알림 조회 �
   assert.equal((await request('/notifications/history?offset=-1')).status,400);
  }finally{await app.close();db.close();}
 });
+
+test('모든 구버전 정적 JS import는 일반 및 데모 경로에서 제공된다',async()=>{
+ const db=openDb(':memory:'),app=await startTestApp(db);
+ try{
+  for(const page of ['/', '/demo']){
+   const document=await fetch(app.base+page);
+   assert.equal(document.status,200);
+   assert.match(await document.text(),/src="\/app\.js"/);
+   const seen=new Set();
+   async function visit(path){
+    if(seen.has(path))return;seen.add(path);
+    const response=await fetch(app.base+path);
+    assert.equal(response.status,200,path);
+    assert.match(response.headers.get('content-type'),/javascript/,path);
+    const source=await response.text();
+    for(const match of source.matchAll(/(?:from\s*|import\s*)['"](\.[^'"]+)['"]/g)){
+     const dependency=new URL(match[1],'http://localhost'+path).pathname;
+     await visit(dependency);
+    }
+   }
+   await visit('/app.js');
+   assert.ok(seen.has('/shared/notification-types.js'));
+  }
+ }finally{await app.close();db.close();}
+});
