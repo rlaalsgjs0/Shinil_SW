@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { notificationType } from '../public/shared/notification-types.js';
 import { fail, json } from './http.mjs';
 
 export const id=()=>randomUUID(), now=()=>new Date().toISOString();
@@ -6,7 +7,10 @@ export const all=(db,sql,...args)=>db.prepare(sql).all(...args);
 export const one=(db,sql,...args)=>db.prepare(sql).get(...args);
 export const run=(db,sql,...args)=>db.prepare(sql).run(...args);
 export const audit=(db,p,m,e,eid,action,detail='')=>run(db,'INSERT INTO audit VALUES (?,?,?,?,?,?,?,?)',id(),p,m,e,eid,action,detail,now());
-export const notify=(db,m,key,body)=>run(db,'INSERT OR IGNORE INTO notifications VALUES (?,?,?,?,?,NULL)',id(),m,key,body,now());
+export const notify=(db,m,key,body)=>{
+ if(one(db,'SELECT enabled FROM notification_settings WHERE member_id=? AND type=?',m,notificationType(key))?.enabled===0)return {changes:0};
+ return run(db,'INSERT OR IGNORE INTO notifications VALUES (?,?,?,?,?,NULL)',id(),m,key,body,now());
+};
 export const tx=(db,fn)=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
 
 export function meetingsWithAttendees(db,projectId,{confirmedOnly=false,range}={}){

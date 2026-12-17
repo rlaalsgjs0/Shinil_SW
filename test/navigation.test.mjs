@@ -5,6 +5,7 @@ import { viewFromHash, viewHash } from '../public/navigation.js';
 test('과제 보기와 회의 링크를 새로 열어도 같은 화면을 복원한다', () => {
   for (const route of [
     {tab:'tasks',taskView:'mine'},
+    {tab:'tasks',taskView:'board'},
     {tab:'tasks',taskView:'all'},
     {tab:'progress'},
     {tab:'team',meetingView:'past',projectId:'project-1',meetingId:'meeting-2'},
