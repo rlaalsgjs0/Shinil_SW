@@ -133,25 +133,11 @@
     "reason": "Review data or miniature geometry and theme contrast."
   },
   {
-    "selector": ".calendar-event:focus-visible",
-    "property": "outline-offset",
-    "value": "1px",
-    "category": "focus",
-    "reason": "Review focus visibility, clipping and forced-colors behavior."
-  },
-  {
     "selector": ".calendar-scroll",
     "property": "min-height",
     "value": "320px",
     "category": "specialized",
     "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".calendar-event.selected",
-    "property": "outline",
-    "value": "3px solid var(--focus-ring)",
-    "category": "focus",
-    "reason": "Review focus visibility, clipping and forced-colors behavior."
   },
   {
     "selector": ".calendar-event.selected",
@@ -448,20 +434,6 @@
     "reason": "Review responsive layout and interactive target size."
   },
   {
-    "selector": ".skip-link:not([hidden])",
-    "property": "z-index",
-    "value": "30",
-    "category": "layer",
-    "reason": "Review local stacking context and overlay ordering."
-  },
-  {
-    "selector": "#main-content:focus,#project-analysis:focus,.meeting-record section:focus",
-    "property": "outline-offset",
-    "value": "3px",
-    "category": "focus",
-    "reason": "Review focus visibility, clipping and forced-colors behavior."
-  },
-  {
     "selector": ".modal",
     "property": "max-height",
     "value": "min(90dvh,calc(100dvh - 32px))",
@@ -476,13 +448,6 @@
     "reason": "Review local stacking context and overlay ordering."
   },
   {
-    "selector": ".result-region:focus-visible",
-    "property": "outline-offset",
-    "value": "4px",
-    "category": "focus",
-    "reason": "Review focus visibility, clipping and forced-colors behavior."
-  },
-  {
     "selector": ".result-region[aria-busy=true]",
     "property": "min-height",
     "value": "60px",
@@ -495,13 +460,6 @@
     "value": "calc(100dvh - 16px)",
     "category": "dimension",
     "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".modal :focus-visible,.result-region:focus-visible,.skip-link:focus",
-    "property": "outline",
-    "value": "2px solid Highlight",
-    "category": "focus",
-    "reason": "Review focus visibility, clipping and forced-colors behavior."
   },
   {
     "selector": ".dashboard-widget>.dashboard-metric",
@@ -551,13 +509,6 @@
     "value": "calc(100vw - 32px)",
     "category": "dimension",
     "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".help-tip-trigger:focus-visible",
-    "property": "outline-offset",
-    "value": "1px",
-    "category": "focus",
-    "reason": "Review focus visibility, clipping and forced-colors behavior."
   },
   {
     "selector": ".dashboard-metric .metric-detail",
