@@ -68,3 +68,7 @@ npm test는 핵심 토큰의 계약을 확인한다. 기존 Playwright 테스트
 ## Synthesis UI 단계적 통합
 
 synthesis/ui/design.css의 --tt-* 토큰은 별도 CSS 범위를 유지하되 공통 컨트롤 높이, 카드/버튼 모서리, 간격, 포커스, 비활성 상태 및 컨트롤 글자 크기를 production과 일치시킨다. npm test에서 대응 토큰 값을 비교한다. 색상 팔레트, 반응형 분기, 달력/칸반 기하 및 실제 기능 동등성은 아직 통합하지 않았다. 기존 COMPATIBILITY.md의 배포 전환 조건을 유지한다.
+
+### Line-height roles
+
+Use `--leading-body` (1.5) for normal reading, `--leading-compact` (1.35) for compact controls and headings, `--leading-tight` (1.2) for dense headings and calendar text, and `--leading-label` (1.4) for intermediate label spacing. Existing specialized line heights remain subject to review; do not change calendar geometry solely to eliminate a literal.
