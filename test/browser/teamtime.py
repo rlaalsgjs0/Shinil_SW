@@ -245,6 +245,26 @@ def verify_layout(browser, base, width):
                 assert page.locator("button[data-team-section]").evaluate_all(
                     "buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)"
                 ), (width, tab, "team section navigation")
+            # The dashboard role tokens must also govern every peer workspace view.
+            assert page.locator("main[data-view]").evaluate("""main => {
+                const css=el=>getComputedStyle(el), size=el=>parseFloat(css(el).fontSize),
+                    visible=selector=>[...main.querySelectorAll(selector)].filter(el=>el.getClientRects().length),
+                    matches=(el,px,weight)=>size(el)===px && css(el).fontWeight===weight,
+                    headings=visible(".card h2:not(.availability-summary h2)"),
+                    buttons=visible("button:not(.calendar-event,.calendar-hour,.heat,.help-tip-trigger,.section-info-trigger,.task-title)"),
+                    inputs=visible("input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea"),
+                    metadata=visible(".tiny,.task-meta");
+                return size(main.querySelector("#page-title"))>=28 && size(main.querySelector("#page-title"))<=32 &&
+                    css(main.querySelector("#page-title")).fontWeight==="700" &&
+                    (tabIsDashboard(main) || headings.length>0) &&
+                    headings.every(el=>matches(el,17,"700")) &&
+                    buttons.every(el=>matches(el,14,"600")) &&
+                    inputs.every(el=>matches(el,16,"400")) &&
+                    metadata.every(el=>size(el)===13) &&
+                    visible(".task-title").every(el=>matches(el,15,"700")) &&
+                    visible(".calendar-event-title").every(el=>matches(el,13,"600"));
+                function tabIsDashboard(main){return main.dataset.view==="dashboard";}
+            }"""), (width, tab, "shared typography roles")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
             if width <= 850:
                 buttons = page.locator(".bottom-nav button").evaluate_all(
@@ -255,6 +275,15 @@ def verify_layout(browser, base, width):
                 )
                 assert all(b["height"] >= 44 and b["scrollWidth"] <= b["width"] + 1
                            for b in buttons), (width, tab, "mobile navigation", buttons)
+        page.locator("header.page [data-action='open-appearance']").click()
+        modal = page.locator(".modal")
+        expect(modal).to_be_visible()
+        assert modal.evaluate("""modal => {
+            const css=el=>getComputedStyle(el), size=el=>parseFloat(css(el).fontSize);
+            const heading=modal.querySelector("header h2"), choices=[...modal.querySelectorAll(".theme-option")];
+            return heading && size(heading)===20 && css(heading).fontWeight==="700" &&
+                choices.length===4 && choices.every(el=>size(el)===14 && css(el).fontWeight==="600");
+        }"""), (width, "shared dialog typography")
         print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
 
 @contextmanager
