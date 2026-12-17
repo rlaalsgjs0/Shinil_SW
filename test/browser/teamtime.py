@@ -349,6 +349,37 @@ def verify_legacy_workflow(browser, base):
         expect(page.locator(".progress-results").get_by_text("후행 작업 검증", exact=True)).to_have_count(0)
 
 
+def verify_legacy_search(browser, base):
+    with browser.new_context(viewport={"width":390,"height":900}) as context:
+        page=context.new_page()
+        created=create_project(page,base,"기존 통합 검색")
+        root=base+"/api/projects/"+created["projectId"]
+        parent=post(page,root+"/tasks",{"title":"상위 검색 과제"})
+        child=post(page,root+"/tasks",{"title":"하위 검색 과제","parent_id":parent["id"]})
+        comment=post(page,root+"/comments",{"task_id":child["id"],"body":"댓글 직접 이동 검증"})
+        milestone=post(page,root+"/milestones",{"title":"마일스톤 검색 검증","due_date":"2027-01-05"})
+        page.goto(base)
+        page.get_by_role("button",name="검색",exact=True).click()
+        modal=page.get_by_role("dialog")
+        modal.locator("#search-type").select_option("comment")
+        modal.locator("#project-search").fill("댓글 직접 이동")
+        expect(modal.get_by_text("1개 결과",exact=False)).to_be_visible()
+        modal.get_by_role("button",name="항목 열기",exact=True).click()
+        expect(modal.get_by_text("댓글 직접 이동 검증",exact=True)).to_be_visible()
+        expect(page.locator("#comment-"+comment["id"])).to_be_focused()
+        modal.get_by_role("button",name="닫기").click()
+        page.get_by_role("button",name="검색",exact=True).click()
+        modal.locator("#search-type").select_option("milestone")
+        modal.locator("#project-search").fill("마일스톤 검색")
+        modal.locator("input[name=from]").fill("2027-01-01")
+        modal.locator("input[name=to]").fill("2027-01-31")
+        modal.get_by_role("button",name="검색",exact=True).click()
+        expect(modal.get_by_text("1개 결과",exact=False)).to_be_visible()
+        modal.get_by_role("button",name="항목 열기",exact=True).click()
+        expect(page.locator("#milestone-"+milestone["id"])).to_be_focused()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
 def verify_legacy_schedule_insights(browser, base):
     with browser.new_context(viewport={"width": 390, "height": 900}, is_mobile=True, has_touch=True) as context:
         page = context.new_page()
@@ -417,6 +448,8 @@ def main():
                 verify_version_switch(browser, base)
             with test_server() as base:
                 verify_legacy_workflow(browser, base)
+            with test_server() as base:
+                verify_legacy_search(browser, base)
             with test_server() as base:
                 verify_legacy_schedule_insights(browser, base)
             with test_server() as base:

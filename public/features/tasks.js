@@ -263,7 +263,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   const items=(state.tasks.checklists||[]).filter(c=>c.task_id===task.id);
   const canToggle=task.can_manage||state.tasks.roles.some(r=>r.task_id===task.id&&r.member_id===mine());
   return `<p><b>${esc(task.title)}</b> · ${checklistCount(task)} 완료</p><p class="muted tiny">체크리스트는 세부 작업 확인용이며 역할 기반 진행률을 변경하지 않습니다.</p>
-   <div class="list">${items.map(c=>`<div class="list-item"><div class="row between"><span>${c.checked?'✓ ':''}${esc(c.title)}</span>${canToggle?`<button type="button" class="small ghost" data-action="checklist-toggle" data-id="${esc(c.id)}" data-task-id="${esc(task.id)}" aria-pressed="${!!c.checked}">${c.checked?'완료 취소':'완료'}</button>`:''}</div>
+   <div class="list">${items.map(c=>`<div class="list-item" id="checklist-${esc(c.id)}" tabindex="-1"><div class="row between"><span>${c.checked?'✓ ':''}${esc(c.title)}</span>${canToggle?`<button type="button" class="small ghost" data-action="checklist-toggle" data-id="${esc(c.id)}" data-task-id="${esc(task.id)}" aria-pressed="${!!c.checked}">${c.checked?'완료 취소':'완료'}</button>`:''}</div>
    ${task.can_manage?`<details><summary>항목 편집</summary><form id="checklist-edit-${esc(c.id)}" data-id="${esc(c.id)}" data-task-id="${esc(task.id)}" data-version="${c.version}"><label>제목<input name="title" value="${esc(c.title)}" required maxlength="150"></label><div class="row"><button>저장</button><button type="button" class="danger small" data-action="checklist-delete" data-id="${esc(c.id)}" data-task-id="${esc(task.id)}">삭제</button></div></form></details>`:''}</div>`).join('')||'<p class="muted">체크리스트 항목이 없습니다.</p>'}</div>
    ${task.can_manage?`<form id="checklist-add" data-task-id="${esc(task.id)}"><label>새 항목<input name="title" required maxlength="150"></label><button>추가</button></form>`:''}`;
  }
@@ -305,7 +305,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    const rows=await api(`/projects/${pid()}/comments/${taskId}`);
    if(state.modal?.type!=='comments'||state.modal.taskId!==taskId)return;
    $('#comments-list').innerHTML=rows.length
-    ?rows.map(row=>`<div class="list-item"><b>${esc(row.nickname)}</b> <small class="muted">${fmt(row.created_at)}</small><p>${esc(row.body)}</p></div>`).join('')
+    ?rows.map(row=>`<div class="list-item" id="comment-${esc(row.id)}" tabindex="-1"><b>${esc(row.nickname)}</b> <small class="muted">${fmt(row.created_at)}</small><p>${esc(row.body)}</p></div>`).join('')
     :'댓글이 없습니다.';
   }catch(error){toast(error.message)}
  }

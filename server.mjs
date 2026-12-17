@@ -1,3 +1,4 @@
+import {handleSearch} from './server/search.mjs';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
@@ -13,8 +14,8 @@ import { fail, json, readBody } from './server/http.mjs';
 import { one } from './server/storage.mjs';
 import { createDemoSessions } from './server/demo.mjs';
 
-const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings,handleActivity];
-const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','fonts/PretendardVariable.woff2','shared/availability.js','shared/fullcalendar-recurrence.js','shared/fullcalendar-gaps.js','shared/ui.js','view.js','features/access.js','features/search.js','features/project-management.js','features/schedule.js','features/meetings.js','features/tasks.js','features/dashboard/index.js','features/dashboard/layout.js','features/dashboard/charts.js','navigation.js','shared/meeting-recommendation.js','shared/date-fns-overlap.js','shared/cal-slot-engine.js','shared/cal-common-availability.js','shared/schedule-insights.js']);
+const projectHandlers=[handleProjects,handleSchedules,handleTasks,handleMeetings,handleActivity,handleSearch];
+const publicFiles=new Set(['index.html','app.js','calendar.js','config.js','style.css','fonts/PretendardVariable.woff2','shared/availability.js','shared/fullcalendar-recurrence.js','shared/fullcalendar-gaps.js','shared/ui.js','shared/project-search.js','view.js','features/access.js','features/search.js','features/project-management.js','features/schedule.js','features/meetings.js','features/tasks.js','features/dashboard/index.js','features/dashboard/layout.js','features/dashboard/charts.js','navigation.js','shared/meeting-recommendation.js','shared/date-fns-overlap.js','shared/cal-slot-engine.js','shared/cal-common-availability.js','shared/schedule-insights.js']);
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2'};
 
 const previewFiles=new Set(["ui/workspace.html","ui/settings.mjs","ui/access.mjs","ui/activity.mjs","ui/design.css","ui/shell.css","ui/workspace.mjs","ui/dashboard.mjs","ui/schedule.mjs","ui/meetings.mjs","ui/tasks.mjs","ui/dialog.mjs","ui/legacy-client.mjs","ui/project-data.mjs","ui/live-overview.mjs","dashboard/geometry.mjs","scheduling/ranges.mjs","scheduling/recommend.mjs","tasks/workflow.mjs"]);

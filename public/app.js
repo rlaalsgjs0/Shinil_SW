@@ -1,5 +1,5 @@
 import {managementPanel} from './features/project-management.js';
-import {searchView,searchResults} from './features/search.js';
+import {searchView,serverSearchResults} from './features/search.js';
 import {helpTip} from './shared/ui.js';
 import {createDashboard} from './features/dashboard/index.js';
 import { calendarWeek, hasConfirmedPeriod, slotState, weekPeriod } from './shared/availability.js';
@@ -273,7 +273,7 @@ function accountSettingsView(){
    </form>`:'<p class="muted tiny">권한을 넘기려면 먼저 조원을 초대하세요.</p>'}`:''}
  </section>`;
 }
-function settingsView(){const p=state.project;return `<div class="cols settings-layout"><div class="stack"><section class="card"><h2>프로젝트 정보</h2>${state.me.role==='owner'?`<form id="project-form"><label>이름<input name="name" value="${esc(p.name)}" required></label><label>설명<textarea name="description">${esc(p.description)}</textarea></label><label>목표 종료일<input type="date" name="goal_date" value="${esc(p.goal_date||'')}"></label><label class="check"><input type="checkbox" name="invite_open" ${p.invite_open?'checked':''} ${p.status&&p.status!=='active'?'disabled':''}>신규 참여 허용</label><button>설정 저장</button></form>`:`<p>${esc(p.description||'설명 없음')}</p><p>목표 종료일: ${p.goal_date||'미설정'}</p>`}</section>${managementPanel(p,state.me.role==='owner')}${DEMO_MODE?'<section class="card"><h2>초대</h2><p class="muted tiny">시연 프로젝트는 현재 브라우저에서만 열 수 있습니다.</p></section>':`<section class="card"><h2>초대</h2><p class="muted tiny">초대 코드는 프로젝트 참여용입니다. 개인 복구 코드와 다릅니다.</p><span class="pill ${p.invite_open?'available':'unavailable'}">${p.invite_open?'참여 가능':'참여 중단'}</span>${state.me.role==='owner'?`<p>보안상 기존 초대 코드는 다시 표시하지 않습니다. 새 코드를 발급하면 이전 코드는 무효가 됩니다.</p><div class="row"><button data-action="rotate-invite" ${p.status&&p.status!=='active'?'disabled':''}>코드·링크 재발급</button><button class="danger" data-action="close-invite">신규 참여 중단</button></div>${state.invite?`<div class="recovery"><code>${esc(state.invite)}</code></div><div class="row"><button class="ghost" data-copy="${esc(state.invite)}">코드 복사</button><button class="ghost" data-copy="${esc(location.origin+'/#invite='+encodeURIComponent(state.invite))}">링크 복사</button></div>`:''}`:''}</section>`}</div><div class="stack">${accountSettingsView()}<section class="card"><h2>멤버 관리</h2>${activeMembers().map(m=>`<div class="list-item row between"><div><b>${esc(m.nickname)}</b> <span class="pill">${m.role==='owner'?'방장':'조원'}</span> </div>${state.me.role==='owner'&&m.role!=='owner'?`<button class="small danger" data-action="remove-member" data-id="${m.id}">제외</button>`:m.id===mine()&&m.role!=='owner'?`<button class="small danger" data-action="leave">탈퇴</button>`:''}</div>`).join('')}${state.me.role==='owner'&&p.inactive_member_count?`<p class="muted tiny">${p.inactive_member_count}명의 기존 탈퇴·제외 멤버 기록이 남아 있습니다.</p><button class="danger" data-action="cleanup-members">기존 개인 기록 영구 삭제</button>`:''}</section><section class="card"><h2>최근 변경 이력</h2><div id="audit-list" class="list"><button class="ghost" data-action="load-audit">이력 불러오기</button></div></section></div></div>`}
+function settingsView(){const p=state.project;return `<div class="cols settings-layout"><div class="stack"><section class="card"><h2>프로젝트 정보</h2>${state.me.role==='owner'?`<form id="project-form"><label>이름<input name="name" value="${esc(p.name)}" required></label><label>설명<textarea name="description">${esc(p.description)}</textarea></label><label>목표 종료일<input type="date" name="goal_date" value="${esc(p.goal_date||'')}"></label><label class="check"><input type="checkbox" name="invite_open" ${p.invite_open?'checked':''} ${p.status&&p.status!=='active'?'disabled':''}>신규 참여 허용</label><button>설정 저장</button></form>`:`<p>${esc(p.description||'설명 없음')}</p><p>목표 종료일: ${p.goal_date||'미설정'}</p>`}</section>${managementPanel(p,state.me.role==='owner')}${DEMO_MODE?'<section class="card"><h2>초대</h2><p class="muted tiny">시연 프로젝트는 현재 브라우저에서만 열 수 있습니다.</p></section>':`<section class="card"><h2>초대</h2><p class="muted tiny">초대 코드는 프로젝트 참여용입니다. 개인 복구 코드와 다릅니다.</p><span class="pill ${p.invite_open?'available':'unavailable'}">${p.invite_open?'참여 가능':'참여 중단'}</span>${state.me.role==='owner'?`<p>보안상 기존 초대 코드는 다시 표시하지 않습니다. 새 코드를 발급하면 이전 코드는 무효가 됩니다.</p><div class="row"><button data-action="rotate-invite" ${p.status&&p.status!=='active'?'disabled':''}>코드·링크 재발급</button><button class="danger" data-action="close-invite">신규 참여 중단</button></div>${state.invite?`<div class="recovery"><code>${esc(state.invite)}</code></div><div class="row"><button class="ghost" data-copy="${esc(state.invite)}">코드 복사</button><button class="ghost" data-copy="${esc(location.origin+'/#invite='+encodeURIComponent(state.invite))}">링크 복사</button></div>`:''}`:''}</section>`}</div><div class="stack">${accountSettingsView()}<section class="card"><h2>멤버 관리</h2>${activeMembers().map(m=>`<div class="list-item row between" id="member-${esc(m.id)}" tabindex="-1"><div><b>${esc(m.nickname)}</b> <span class="pill">${m.role==='owner'?'방장':'조원'}</span> </div>${state.me.role==='owner'&&m.role!=='owner'?`<button class="small danger" data-action="remove-member" data-id="${m.id}">제외</button>`:m.id===mine()&&m.role!=='owner'?`<button class="small danger" data-action="leave">탈퇴</button>`:''}</div>`).join('')}${state.me.role==='owner'&&p.inactive_member_count?`<p class="muted tiny">${p.inactive_member_count}명의 기존 탈퇴·제외 멤버 기록이 남아 있습니다.</p><button class="danger" data-action="cleanup-members">기존 개인 기록 영구 삭제</button>`:''}</section><section class="card"><h2>최근 변경 이력</h2><div id="audit-list" class="list"><button class="ghost" data-action="load-audit">이력 불러오기</button></div></section></div></div>`}
 function progressPage(){
  const f=state.filter,tasks=state.tasks.tasks;
  const picked=f.members||[];
@@ -295,7 +295,7 @@ function progressResults(){
  const groups=tasks.filter(t=>tasks.some(x=>x.parent_id===t.id));
  return `<div class="cols progress-results"><section class="card"><div class="help-heading"><h2>사람별 작업량</h2>${helpTip("완료 전 역할 수와 역할별 남은 예상 시간입니다. 자동으로 담당자를 변경하지 않습니다.")}</div><table class="table"><tr><th>팀원</th><th>역할</th><th>시간</th></tr>${workload.map(w=>`<tr><td>${esc(w.m.nickname)}<div class="muted tiny">완료 ${w.done}/${w.total}</div>${w.total?`<progress class="workload-progress" aria-label="${esc(w.m.nickname)} 역할 완료" value="${w.done}" max="${w.total}"></progress>`:''}</td><td>${w.open}</td><td>${w.hours}시간${w.unknown?`<div class="muted tiny">시간 미입력 ${w.unknown}개</div>`:''}</td></tr>`).join('')}</table><h3 style="margin-top:22px">상위 과제</h3>${groups.map(t=>`<div class="list-item row between"><b>${esc(t.title)}</b><span>${t.progress==null?'등록된 과제 없음':Math.round(t.progress*100)+'% 완료'}</span></div>`).join('')||'<p class="muted">상위 과제가 없습니다.</p>'}</section><section class="card"><div class="help-heading"><h2>과제 현황</h2>${helpTip("말단 과제의 완료 역할 비율을 평균합니다. 시간 기반 추정치가 아닙니다.")}</div> ${progressBar(state.tasks.progress)}<div class="row workflow-summary"><span class="pill available">선행 조건 충족 ${leaves.filter(t=>t.dependency_state==='ready').length}개</span><span class="pill blocked">선행 작업 대기 ${leaves.filter(t=>t.dependency_state==='waiting').length}개</span><span class="pill done">완료 ${leaves.filter(t=>t.dependency_state==='complete').length}개</span></div><p class="muted tiny" role="status">${leaves.length}개 중 ${filtered.length}개 과제${hasFilters?' · 필터 적용 중':''}</p><div class="list">${filtered.length?filtered.map(t=>`<div class="list-item"><div class="row between"><b>${esc(t.title)}</b><span class="pill ${t.status}">${label(t.status)}</span></div><div class="muted tiny">${Math.round((t.progress||0)*100)}% 완료 · ${priorityText[t.priority]}${t.due_date?' · '+t.due_date+' '+deadlineText(t):''}</div><div class="tiny">${t.blocked_by?.length?`<p class="tiny muted">선행 작업 대기: ${t.blocked_by.map(id=>esc(tasks.find(task=>task.id===id)?.title||'과제')).join(', ')}</p>`:''}${roles.filter(r=>r.task_id===t.id).map(r=>`${esc(member(r.member_id))}: ${esc(r.description||'담당')} (${label(r.status)})`).join(' · ')||'담당자 재지정 필요 / 미배정'}</div></div>`).join(''):emptyResults}</div></section></div>`
 }
-function modalView(){const m=state.modal;if(!m)return '';let content=taskFeature.modalContent(m);if(m.type==='recovery-rotated')content=`<p>새 복구 코드를 안전한 곳에 보관하세요. 이전 코드는 무효입니다.</p><label>개인 복구 코드<textarea readonly>${esc(m.data)}</textarea></label><button type="button" data-copy="${esc(m.data)}">복구 코드 복사</button>`;if(m.type==='notices')content=noticeList();if(m.type==='search')content=searchView(state,m.query);if(m.type==='schedule')content=scheduleForm(m.data||{});if(m.type==='quick-busy')content=quickBusyForm(m.date);if(m.type==='meeting-share')content=meetingShareForm(m.data);if(m.type==='heat'){const states=state.selected.map(id=>({id,status:slotState(state.schedules,id,m.date,m.min,m.min+30)}));content=`<p><b>${m.date} ${hm(m.min)}~${hm(m.min+30)}</b></p>${['available','unavailable','avoid','unknown'].map(x=>`<p><span class="pill ${x}">${label(x)}</span> ${states.filter(a=>a.status===x).map(a=>esc(member(a.id))).join(', ')||'없음'}</p>`).join('')}`;}if(m.type==='meeting'){const {items,options}=state.recommend,r=items[m.index];content=`<p><b>${r.date} ${r.start}~${r.end}</b></p><p>실제 참석 대상자를 확인하세요. 저장 직전 최신 일정과 회의 충돌을 다시 확인합니다.</p><form id="meeting-form" data-index="${m.index}"><label>회의 제목<input name="title" required value="${esc(state.meetingDraft?.title??'팀 회의')}" maxlength="150"></label><label>간단한 안건<textarea name="agenda">${esc(state.meetingDraft?.agenda??'')}</textarea><fieldset><legend>참석자 선택 · ${r.attending.length}명 가능</legend><p class="muted tiny">필수 참석자는 선택을 해제할 수 없습니다.</p><div class="member-checks">${r.attending.map(id=>`<label><input type="checkbox" name="attendee" value="${id}" checked ${options.required.includes(id)?'disabled':''}>${esc(member(id))}${options.required.includes(id)?' · 필수':''}</label>`).join('')}</div></fieldset><button>회의 확정</button></form>`}if(m.type==='meeting-edit')content=meetingEditForm(m.data);if(m.type==='meeting-record')content=meetingFeature.meetingRecordForm(m);return `<div class="modal-wrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header><h2 id="modal-title" tabindex="-1">${esc(m.title||'상세')}</h2><button data-action="close-modal" aria-label="닫기">×</button></header>${content}</div></div>`}
+function modalView(){const m=state.modal;if(!m)return '';let content=taskFeature.modalContent(m);if(m.type==='recovery-rotated')content=`<p>새 복구 코드를 안전한 곳에 보관하세요. 이전 코드는 무효입니다.</p><label>개인 복구 코드<textarea readonly>${esc(m.data)}</textarea></label><button type="button" data-copy="${esc(m.data)}">복구 코드 복사</button>`;if(m.type==='notices')content=noticeList();if(m.type==='search')content=searchView(m);if(m.type==='schedule')content=scheduleForm(m.data||{});if(m.type==='quick-busy')content=quickBusyForm(m.date);if(m.type==='meeting-share')content=meetingShareForm(m.data);if(m.type==='heat'){const states=state.selected.map(id=>({id,status:slotState(state.schedules,id,m.date,m.min,m.min+30)}));content=`<p><b>${m.date} ${hm(m.min)}~${hm(m.min+30)}</b></p>${['available','unavailable','avoid','unknown'].map(x=>`<p><span class="pill ${x}">${label(x)}</span> ${states.filter(a=>a.status===x).map(a=>esc(member(a.id))).join(', ')||'없음'}</p>`).join('')}`;}if(m.type==='meeting'){const {items,options}=state.recommend,r=items[m.index];content=`<p><b>${r.date} ${r.start}~${r.end}</b></p><p>실제 참석 대상자를 확인하세요. 저장 직전 최신 일정과 회의 충돌을 다시 확인합니다.</p><form id="meeting-form" data-index="${m.index}"><label>회의 제목<input name="title" required value="${esc(state.meetingDraft?.title??'팀 회의')}" maxlength="150"></label><label>간단한 안건<textarea name="agenda">${esc(state.meetingDraft?.agenda??'')}</textarea><fieldset><legend>참석자 선택 · ${r.attending.length}명 가능</legend><p class="muted tiny">필수 참석자는 선택을 해제할 수 없습니다.</p><div class="member-checks">${r.attending.map(id=>`<label><input type="checkbox" name="attendee" value="${id}" checked ${options.required.includes(id)?'disabled':''}>${esc(member(id))}${options.required.includes(id)?' · 필수':''}</label>`).join('')}</div></fieldset><button>회의 확정</button></form>`}if(m.type==='meeting-edit')content=meetingEditForm(m.data);if(m.type==='meeting-record')content=meetingFeature.meetingRecordForm(m);return `<div class="modal-wrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header><h2 id="modal-title" tabindex="-1">${esc(m.title||'상세')}</h2><button data-action="close-modal" aria-label="닫기">×</button></header>${content}</div></div>`}
 function rememberEdit(event){
  const form=event.target.form;
  if(!form)return;
@@ -342,6 +342,64 @@ document.addEventListener('keydown',e=>{
  }
 });
 async function refresh(){await load()}
+let searchTimer,searchSequence=0;
+function searchDisplay(modal){const element=$('#project-search-results');if(element&&state.modal===modal)element.innerHTML=serverSearchResults(modal);}
+function queueProjectSearch({offset=0,immediate=false}={}){
+ const modal=state.modal,form=$('#project-search-form');
+ if(modal?.type!=='search'||!form)return;
+ const data=formData(form),sequence=++searchSequence,project=pid();
+ clearTimeout(searchTimer);
+ Object.assign(modal,{query:data.q,typeFilter:data.type,from:data.from,to:data.to,result:null,error:'',pending:!!data.q.trim()});
+ searchDisplay(modal);
+ if(!modal.pending)return;
+ const run=async()=>{
+  try{
+   const result=await api(`/projects/${project}/search?${new URLSearchParams({q:data.q,type:data.type,from:data.from,to:data.to,offset:String(offset),limit:'25'})}`);
+   if(state.modal!==modal||searchSequence!==sequence||pid()!==project)return;
+   modal.result=result;
+  }catch(error){if(state.modal!==modal||searchSequence!==sequence||pid()!==project)return;modal.error=error.message;}
+  finally{if(state.modal===modal&&searchSequence===sequence&&pid()===project){modal.pending=false;searchDisplay(modal);}}
+ };
+ if(immediate)return run();
+ searchTimer=setTimeout(run,250);
+}
+async function openSearchResult(index){
+ const result=state.modal?.type==='search'&&state.modal.result?.results?.[index];
+ if(!result)return;
+ const project=pid(),target=result.targetId;
+ if(['task','checklist','comment'].includes(result.type)){
+  await navigatePage({tab:'tasks',taskView:'all',modal:null});await load();
+  if(pid()!==project)return;
+  const t=state.tasks.tasks.find(x=>x.id===target);
+  if(!t){toast('과제를 찾을 수 없습니다.');return;}
+  const seen=new Set();let parent=t.parent_id;
+  while(parent&&!seen.has(parent)){seen.add(parent);state.collapsed.delete(parent);parent=state.tasks.tasks.find(x=>x.id===parent)?.parent_id;}
+  render();
+  const card=document.getElementById('task-'+target);card?.focus();
+  const actionName=result.type==='comment'?'comments':result.type==='checklist'?'task-checklist':null;
+  if(actionName){const button=card?.querySelector(`[data-action="${actionName}"]`);if(button){await taskFeature.click(actionName,button);document.getElementById(result.type+'-'+result.id)?.focus();}}
+ }else if(['meeting','record'].includes(result.type)){
+  if(!await navigateCalendar({tab:'team',modal:null}))return;
+  if(pid()!==project||!await meetingFeature.focusMeeting(target)){toast('회의를 찾을 수 없습니다.');return;}
+  if(result.type==='record'){
+   const button=document.getElementById('meeting-'+target)?.querySelector('[data-action="meeting-record"]');
+   if(button)await meetingFeature.click('meeting-record',button);
+  }
+ }else if(result.type==='schedule'){
+  if(!await navigateCalendar({tab:'mine',modal:null,...(result.date?{mobileDay:result.date}:{})}))return;
+  if(pid()!==project)return;
+  const item=state.schedules.schedules.find(x=>x.id===target&&x.member_id===mine());
+  if(!item){toast('일정을 찾을 수 없습니다.');return;}
+  const button=[...document.querySelectorAll('[data-action="edit-schedule"]')].find(x=>x.dataset.id===target);
+  openModal({type:'schedule',title:'일정 수정',data:item},button);
+ }else if(['member','milestone'].includes(result.type)){
+  await navigatePage({tab:'settings',modal:null});await load();
+  if(pid()!==project)return;
+  const element=document.getElementById(result.type+'-'+target);
+  if(element)element.focus();else toast('항목을 찾을 수 없습니다.');
+ }
+}
+
 document.addEventListener('toggle',e=>{
  const details=e.target;
  if(details.id==='recommend-advanced'&&details.isConnected)state.recommendAdvancedOpen=details.open;
@@ -358,6 +416,7 @@ function clearCorrectedFieldError(e){
 document.addEventListener('input',clearCorrectedFieldError);
 document.addEventListener('change',clearCorrectedFieldError);
 document.addEventListener('submit',async e=>{const form=e.target;if(!form.id)return;e.preventDefault();const data=formData(form),button=form.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;try{
+ if(form.id==='project-search-form'){await queueProjectSearch({immediate:true});return;}
  if(await scheduleFeature.submit(form,data)||await meetingFeature.submit(form,data)||await taskFeature.submit(form,data))return;
  if(await accessFeature.submit(form,data))return;
  if(form.id==='ownership-form'){
@@ -386,14 +445,14 @@ document.addEventListener('submit',async e=>{const form=e.target;if(!form.id)ret
  }
  if(form.id==='project-form'){await action(()=>api(`/projects/${pid()}`,'PATCH',{...data,goal_date:data.goal_date||null,invite_open:!!data.invite_open,version:state.project.version}));await refresh();return}
  }catch(err){if(!err.reported){save('저장 실패 · 다시 시도하세요',true);toast(err.message)}}finally{if(button)button.disabled=false}});
-document.addEventListener('change',async e=>{const x=e.target;rememberEdit(e);if(x.classList.contains('schedule-select-checkbox')){toggleScheduleSelection(x.dataset.id,x.checked);return}if(x.id==='schedule-kind'){syncScheduleForm(x.closest('form'));return}if(x.classList.contains('member-select')){state.selected=[...document.querySelectorAll('.member-select:checked')].map(x=>x.value);state.required=state.required.filter(id=>state.selected.includes(id));state.recommend=null;render()}else if(x.classList.contains('required-select')){
+document.addEventListener('change',async e=>{const x=e.target;rememberEdit(e);if(x.form?.id==='project-search-form'&&x.id!=='project-search'){queueProjectSearch();return;}if(x.classList.contains('schedule-select-checkbox')){toggleScheduleSelection(x.dataset.id,x.checked);return}if(x.id==='schedule-kind'){syncScheduleForm(x.closest('form'));return}if(x.classList.contains('member-select')){state.selected=[...document.querySelectorAll('.member-select:checked')].map(x=>x.value);state.required=state.required.filter(id=>state.selected.includes(id));state.recommend=null;render()}else if(x.classList.contains('required-select')){
  state.required=[...document.querySelectorAll('.required-select:checked')].map(x=>x.value);
  state.recommend=null;$('#recommend-results')?.remove();
  }
  else if(x.closest('#recommend-form')){state.recommend=null;$('#recommend-results')?.remove();}else if(x.classList.contains('progress-member')){state.filter.members=[...document.querySelectorAll('.progress-member:checked')].map(x=>x.value);render()}else if(x.id==='heat-date'){if(x.value)await navigateCalendar({heatDate:x.value});else render()}else if(x.id==='mobile-day'||x.id==='personal-week'){if(x.value)await navigateCalendar({mobileDay:x.value});else render()}else if(x.classList.contains('role-status')){await taskFeature.changeStatus(x)}else if(x.id.startsWith('filter-')&&x.id!=='filter-search'){state.filter[x.id.slice(7)]=x.type==='checkbox'?x.checked:x.value;render()}});
 document.addEventListener('input',e=>{
  rememberEdit(e);
- if(e.target.id==='project-search'&&state.modal?.type==='search'){state.modal.query=e.target.value;const results=$('#project-search-results');if(results)results.innerHTML=searchResults(state,e.target.value);return;}
+ if(e.target.id==='project-search'&&state.modal?.type==='search'){queueProjectSearch();return;}
  if(e.target.id==='notice-search'&&state.modal?.type==='notices'){state.modal.query=e.target.value;const results=$('#notice-results');if(results)results.innerHTML=noticeResults(visibleNotices());return;}
  if(e.target.id==='filter-search'){
   state.filter.search=e.target.value;
@@ -414,6 +473,10 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  if(a==='dashboard-deadline'){const deadline=x.dataset.deadline;if(['soon','late'].includes(deadline))await navigatePage({tab:'progress',modal:null,filter:{deadline}});return}
  if(a==='filter-mine'){state.filter.members=[mine()];state.filter.unassigned=false;render();return}
  if(a==='filter-all'){state.filter={};render();$('#filter-search')?.focus();return}
+ if(a==='search-open-result'){await openSearchResult(Number(x.dataset.index));return;}
+ if(a==='search-page'){await queueProjectSearch({offset:Number(x.dataset.offset),immediate:true});return;}
+ if(a==='search-retry'){await queueProjectSearch({immediate:true});return;}
+ if(a==='search-reset'){const form=$('#project-search-form');if(form){for(const name of ['q','type','from','to'])form.elements[name].value='';queueProjectSearch();$('#project-search')?.focus();}return;}
  if(a==='open-search'){openModal({type:'search',title:'프로젝트 통합 검색',query:''},x);$('#project-search')?.focus();return}
  if(a==='open-notices'){openModal({type:'notices',title:'알림'},x);return}
  if(a==='notice-filter'&&state.modal?.type==='notices'){if(['all','unread','read'].includes(x.dataset.filter)){state.modal.filter=x.dataset.filter;render();}return}
