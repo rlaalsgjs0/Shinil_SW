@@ -1,12 +1,5 @@
 [
   {
-    "selector": ".card",
-    "property": "box-shadow",
-    "value": "0 3px 12px transparent",
-    "category": "appearance",
-    "reason": "Candidate for semantic token reuse; verify theme behavior."
-  },
-  {
     "selector": ".schedule-grid,.heat-grid",
     "property": "min-width",
     "value": "760px",
@@ -35,13 +28,6 @@
     "reason": "Review data or miniature geometry and theme contrast."
   },
   {
-    "selector": ".legend",
-    "property": "background",
-    "value": "linear-gradient(90deg,rgba(47,112,187,.08),rgba(47,112,187,.54))",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
     "selector": "#toast",
     "property": "max-width",
     "value": "380px",
@@ -63,30 +49,9 @@
     "reason": "Review data or miniature geometry and theme contrast."
   },
   {
-    "selector": ".calendar-event",
-    "property": "border",
-    "value": "1px solid",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".calendar-event",
-    "property": "border-left-width",
-    "value": "4px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
     "selector": ".calendar-scroll",
     "property": "min-height",
     "value": "320px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".calendar-event.selected",
-    "property": "box-shadow",
-    "value": "0 0 0 1px white inset",
     "category": "specialized",
     "reason": "Review data or miniature geometry and theme contrast."
   },
@@ -110,34 +75,6 @@
     "value": "45 920",
     "category": "font-metadata",
     "reason": "Variable font supported weight range, not a UI text weight."
-  },
-  {
-    "selector": ".sidebar",
-    "property": "background",
-    "value": "#f3f4f9",
-    "category": "appearance",
-    "reason": "Candidate for semantic token reuse; verify theme behavior."
-  },
-  {
-    "selector": ".teamtime-mark::before",
-    "property": "border",
-    "value": "1.5px solid currentColor",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".teamtime-mark::before",
-    "property": "box-shadow",
-    "value": "inset 0 0 0 2px var(--accent)",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".task",
-    "property": "border-inline-start-width",
-    "value": "2px",
-    "category": "appearance",
-    "reason": "Candidate for semantic token reuse; verify theme behavior."
   },
   {
     "selector": ".auth",
@@ -168,13 +105,6 @@
     "reason": "Review responsive layout and interactive target size."
   },
   {
-    "selector": ".notice-count",
-    "property": "background",
-    "value": "#b42318",
-    "category": "appearance",
-    "reason": "Candidate for semantic token reuse; verify theme behavior."
-  },
-  {
     "selector": ".dashboard-donut svg",
     "property": "width",
     "value": "140px",
@@ -196,13 +126,6 @@
     "reason": "Review data or miniature geometry and theme contrast."
   },
   {
-    "selector": ".calendar-event",
-    "property": "border-left",
-    "value": "3px solid",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
     "selector": ".heat-grid",
     "property": "min-width",
     "value": "660px",
@@ -211,22 +134,8 @@
   },
   {
     "selector": ".heat-grid button.heat",
-    "property": "border",
-    "value": "1px solid transparent",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".heat-grid button.heat",
     "property": "min-height",
     "value": "40px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".heat-legend i",
-    "property": "border",
-    "value": "1px solid #0001",
     "category": "specialized",
     "reason": "Review data or miniature geometry and theme contrast."
   },
@@ -357,20 +266,6 @@
     "reason": "Review data or miniature geometry and theme contrast."
   },
   {
-    "selector": ".theme-preview",
-    "property": "border",
-    "value": "1px solid var(--preview-edge)",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".theme-preview i",
-    "property": "border",
-    "value": "1px solid var(--preview-edge)",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
     "selector": ".team-summary-heat-track",
     "property": "height",
     "value": "20px",
@@ -388,13 +283,6 @@
     "selector": ".calendar-chevron",
     "property": "height",
     "value": "9px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".calendar-chevron",
-    "property": "border-width",
-    "value": "0 2px 2px 0",
     "category": "specialized",
     "reason": "Review data or miniature geometry and theme contrast."
   }
