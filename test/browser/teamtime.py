@@ -185,6 +185,22 @@ def verify_layout(browser, base, width):
         actions = page.locator("header.page .page-actions > button")
         expect(actions).to_have_count(3)
         assert actions.evaluate_all("buttons => buttons.every(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().width >= 44)")
+        availability = page.locator(".dashboard-availability .availability-summary")
+        expect(availability.get_by_role("heading", name="가용 시간", exact=True)).to_be_visible()
+        expect(availability.locator(".availability-summary-count")).to_contain_text("명 제출")
+        expect(availability.locator(".availability-summary-period time")).to_have_count(2)
+        assert availability.evaluate("""card => {
+            const title=card.querySelector("h2"), meta=card.querySelector(".availability-summary-meta"),
+                actions=card.querySelector(".availability-summary-actions");
+            const t=title.getBoundingClientRect(), m=meta.getBoundingClientRect(), a=actions.getBoundingClientRect(),
+                c=card.getBoundingClientRect();
+            const font=el=>parseFloat(getComputedStyle(el).fontSize);
+            return t.right <= m.left && Math.abs((t.top+t.bottom)/2-(m.top+m.bottom)/2)<=1 &&
+                font(title)>font(meta.querySelector(".availability-summary-count")) &&
+                font(meta.querySelector(".availability-summary-count"))>font(meta.querySelector(".availability-summary-period")) &&
+                a.right<=c.right+1 && card.scrollWidth<=card.clientWidth+1 &&
+                [...actions.querySelectorAll("button")].every(b=>b.getBoundingClientRect().height>=44);
+        }"""), (width, "availability title, metadata, action layout")
         menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
         expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
         for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"), ("team", "팀 일정"), ("tasks", "팀 일정"), ("progress", "팀 일정"), ("settings", "설정")):
