@@ -49,7 +49,7 @@ async function render(){
   });
   else if(key==='settings')mountSettings(root,project,client,{demo});
   else if(key==='schedule')mountSchedule(root,records,project,client);
-  else if(key==='meetings')mountMeetings(root,project,records,client);
+  else if(key==='meetings')current.checkScheduleUpdates=mountMeetings(root,project,records,client);
   else if(key==='tasks')mountTasks(root,data,client);
   else mountDashboard(root,data,{demo});
  }catch{
@@ -65,12 +65,16 @@ async function render(){
 }
 root.addEventListener('input',()=>{dirty=true;});
 async function checkForUpdates(){
- if(!current||polling||document.hidden||document.querySelector('#workspace-update'))return;
- const view=current;
+ if(!current||polling||document.hidden)return;
+ const view=current,noticeVisible=Boolean(document.querySelector('#workspace-update'));
+ if(noticeVisible&&!view.checkScheduleUpdates)return;
  polling=true;
  try{
-  const data=await loadPage(view.key);
-  if(view!==current||JSON.stringify(data)===view.snapshot)return;
+  const [data]=await Promise.all([
+   noticeVisible?null:loadPage(view.key),
+   view.checkScheduleUpdates?.().catch(()=>{}),
+  ]);
+  if(noticeVisible||view!==current||JSON.stringify(data)===view.snapshot)return;
   const notice=document.createElement('div');
   notice.id='workspace-update';
   notice.className='tt-card tt-card-body';

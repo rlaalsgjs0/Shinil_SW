@@ -89,7 +89,7 @@ export function handleMeetings({db, res, method, suffix, projectId, m, b}){
       }
       audit(db,projectId,m.id,'meeting',mid,'confirmed');
       return {id:mid};
-    });
+    },b);
   }
   const meetingMatch=suffix.match(/^meetings\/([^/]+)$/);
   if(method==='PATCH'&&meetingMatch){

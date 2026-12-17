@@ -84,3 +84,54 @@ test('과제 생성과 수정에서 시작일이 목표일이나 마감일보다
   assert.equal(stored.version,1);
  }finally{await close();db.close();}
 });
+
+test('일정 생성·편집과 회의 확정의 재시도는 같은 내용만 성공 응답을 재사용한다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const project=await request('/projects','POST',{name:'저장 응답 재시도',nickname:'방장'});
+  const me=(await request('/me','GET',undefined,project.cookie)).data;
+  const call=(path,method='GET',body)=>request(`/projects/${project.data.projectId}/${path}`,method,body,project.cookie);
+  async function retry(path,method,body,status){
+   const first=await call(path,method,body);
+   assert.equal(first.status,status);
+   assert.deepEqual(await call(path,method,body),first);
+   const changed=await call(path,method,{...body,title:'응답 유실 후 바꾼 제목'});
+   assert.equal(changed.status,409);
+   return first.data;
+  }
+  const schedule={kind:'weekly',day:1,start_min:720,end_min:780,status:'unavailable',title:'원래 일정'};
+  const created=await retry('schedules','POST',{...schedule,requestId:'create-schedule'},201);
+  await retry('schedules/'+created.id,'PATCH',{...schedule,version:1,title:'저장한 편집',requestId:'edit-schedule'},200);
+  const [record]=(await call('schedules')).data.schedules;
+  assert.equal(record.title,'저장한 편집');
+  assert.equal(record.version,2);
+  const date='2030-01-07';
+  await call('confirmations','POST',{start_date:date,end_date:date});
+  const meeting={date,startDate:date,endDate:date,start:'09:00',end:'10:00',from:540,to:600,duration:60,
+   selected:[me.id],attendees:[me.id],title:'원래 회의',requestId:'create-meeting'};
+  await retry('meetings','POST',meeting,201);
+  const meetings=(await call('meetings')).data;
+  assert.equal(meetings.length,1);
+  assert.equal(meetings[0].title,'원래 회의');
+  db.prepare('INSERT INTO idempotency VALUES (?,?,?,?,?)').run('schedule:'+me.id,'legacy-schedule',JSON.stringify(created),null,201);
+  assert.equal((await call('schedules','POST',{...schedule,requestId:'legacy-schedule'})).status,409);
+  assert.equal((await call('schedules')).data.schedules.length,1);
+ }finally{await close();db.close();}
+});
+
+test('과제 날짜 생략은 값을 보존하고 null 또는 빈 문자열은 해당 날짜를 지운다',async()=>{
+ const db=openDb(':memory:'),{request,close}=await startTestApp(db);
+ try{
+  const project=await request('/projects','POST',{name:'과제 날짜 초기화',nickname:'방장'});
+  const root=`/projects/${project.data.projectId}/tasks`;
+  const call=(suffix,method='GET',body)=>request(root+suffix,method,body,project.cookie);
+  const dates={start_date:'2030-01-01',target_date:'2030-01-03',due_date:'2030-01-05'};
+  const result=await call('','POST',{title:'과제',...dates});
+  const tid='/'+result.data.id;
+  assert.equal((await call(tid,'PATCH',{version:1,title:'제목만 수정'})).status,200);
+  assert.equal((await call('')).data.tasks[0].due_date,dates.due_date);
+  assert.equal((await call(tid,'PATCH',{version:2,start_date:null,target_date:'',due_date:null})).status,200);
+  const [stored]=(await call('')).data.tasks;
+  for(const field of Object.keys(dates))assert.equal(stored[field],null);
+ }finally{await close();db.close();}
+});

@@ -96,16 +96,17 @@ export function handleSchedules({db, res, method, suffix, projectId, m, p, b, qu
     const submission={startDate:period.start_date,endDate:period.end_date};
     const data=scheduleData(db,projectId,range,{ownId,submission});
     const revision=availabilityRevision(data);
+    const revisions={revision};
+    if(recommendation)revisions.recommendRevision=availabilityRevision(scheduleData(db,projectId,recommendation));
+    if(query.get('revision_only')==='1')return json(res,200,revisions);
     data.schedules=data.schedules.map(s=>s.member_id===m.id||s.share_title?s:{...s,title:''});
-    if(!recommendation)return json(res,200,{...data,revision});
-    const recommendRevision=availabilityRevision(scheduleData(db,projectId,recommendation));
-    return json(res,200,{...data,revision,recommendRevision});
+    return json(res,200,{...data,...revisions});
   }
   if(method==='POST'&&suffix==='schedules'){
    return mutateOnce(db,res,`schedule:${m.id}`,b.requestId,201,()=>{
     const ids=validateScheduleList(b).map(s=>insertSchedule(db,projectId,m.id,s,b.preserve_weekly===true));
     return {id:ids[0],ids};
-   });
+   },b);
   }
   if(method==='POST'&&suffix==='schedules/bulk-delete'){
    return mutateOnce(db,res,`schedule-delete:${m.id}`,b.requestId,200,()=>{
@@ -150,7 +151,7 @@ export function handleSchedules({db, res, method, suffix, projectId, m, p, b, qu
     audit(db,projectId,m.id,'schedule',s.id,'updated');
     const ids=[s.id,...schedules.filter((_,i)=>i!==index).map(x=>insertSchedule(db,projectId,m.id,x))];
     return {ok:true,ids};
-   });
+   },b);
   }
   if(method==='POST'&&suffix==='exceptions'){if(!dateOK(b.date))fail(400,'날짜가 올바르지 않습니다.');run(db,'INSERT OR IGNORE INTO date_exceptions VALUES (?,?)',m.id,b.date);return json(res,200,{ok:true});}
   if(method==='POST'&&suffix==='schedules/copy-week'){if(!dateOK(b.targetStart))fail(400,'대상 주 시작일이 올바르지 않습니다.');const target=b.targetStart,source=addDays(target,-7);if(new Date(`${target}T12:00:00Z`).getUTCDay()!==1)fail(400,'월요일을 선택하세요.');let count=0;tx(db,()=>{for(let i=0;i<7;i++){const from=addDays(source,i),to=addDays(target,i),rows=all(db,"SELECT * FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,from);run(db,"DELETE FROM schedules WHERE member_id=? AND kind='date' AND date=?",m.id,to);run(db,'DELETE FROM date_exceptions WHERE member_id=? AND date=?',m.id,to);if(one(db,'SELECT 1 FROM date_exceptions WHERE member_id=? AND date=?',m.id,from))run(db,'INSERT OR IGNORE INTO date_exceptions VALUES (?,?)',m.id,to);for(const s of rows){run(db,'INSERT INTO schedules VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id(),projectId,m.id,'date',null,to,s.start_min,s.end_min,s.status,s.title,s.color,s.share_title,1,now());count++;}}audit(db,projectId,m.id,'schedule',m.id,'week_copied',`${source} → ${target}`);});return json(res,200,{count});}
