@@ -24,7 +24,7 @@ const requestedPeriod=()=>{
 };
 const availabilityPeriod=()=>requestedPeriod()||weekPeriod(dateNow());
 const submitted=(id,period=availabilityPeriod())=>hasConfirmedPeriod(state.schedules.confirmations,id,period);
-const state={me:null,project:null,creation:'closed',tab:'dashboard',taskView:'all',meetingView:'upcoming',showCompletedRoles:false,schedules:null,tasks:null,meetings:null,notifications:null,prefs:{},selected:[],required:[],selectionInitialized:false,heatDate:dateNow(),mobileDay:dateNow(),recommend:null,recommendNeedsRefresh:false,meetingDraft:null,createResult:null,modal:null,save:'',scheduleSelectionMode:false,selectedSchedules:{},scheduleDeleting:false,scheduleDeleteRequest:null,collapsed:new Set(),filter:{},progressAdvancedOpen:false};
+const state={me:null,project:null,creation:'closed',tab:'dashboard',taskView:'all',meetingView:'upcoming',showCompletedRoles:false,schedules:null,tasks:null,meetings:null,notifications:null,prefs:{},selected:[],required:[],selectionInitialized:false,heatDate:dateNow(),mobileDay:dateNow(),recommend:null,recommendNeedsRefresh:false,meetingDraft:null,createResult:null,modal:null,save:'',scheduleSelectionMode:false,selectedSchedules:{},scheduleDeleting:false,scheduleDeleteRequest:null,collapsed:new Set(),filter:{},progressAdvancedOpen:false,projectAnalysisOpen:false};
 let toastTimer, loadVersion=0, polling=false, pendingActions=0;
 const editedForms=new WeakSet();
 function canPoll(){
@@ -174,6 +174,7 @@ async function load({background=false,viewOnly=false,focusPage=false}={}){
   Object.assign(state,{selectionInitialized:false,selected:[],required:[],recommend:null,recommendError:null,recommendNeedsRefresh:false,meetingDraft:null,modal:null,invite:null,recommendDraft:null,recommendAdvancedOpen:false,taskView:'all',meetingView:'upcoming',showCompletedRoles:false});
  }
  const priorProject=state.project?.id;
+ if(!sameAccount)state.projectAnalysisOpen=false;
  Object.assign(state,snapshot);
  if(priorProject!==p&&state.tab==='mine')state.mobileDay=view.mobileDay;
  const active=new Set(project.members.filter(member=>member.active).map(member=>member.id));
@@ -210,6 +211,7 @@ function teamSectionNav(){
  return `<nav class="team-section-nav" aria-label="팀 일정 보기">${teamSections.map(([key,title])=>`<button type="button" data-team-section="${key}" class="${state.tab===key?'':'ghost'}" aria-pressed="${state.tab===key}">${title}</button>`).join('')}</nav>`;
 }
 function render({focusPage=false}={}){
+ if(!state.me||state.tab!=='progress')state.projectAnalysisOpen=false;
  // Preserve the user's disclosure state when filters, data or navigation rerender the app.
  const previousAdvanced=$('#progress-advanced');
  if(previousAdvanced)state.progressAdvancedOpen=previousAdvanced.open;
@@ -374,7 +376,7 @@ function progressPage(){
  const picked=f.members||[];
  const groups=tasks.filter(t=>tasks.some(x=>x.parent_id===t.id));
  const advancedCount=[f.priority,f.deadline,f.dependency,f.group,picked.length].filter(Boolean).length;
- return `<section id="progress-filters" tabindex="-1" class="card progress-filters"><div class="row between progress-filter-heading"><h2>과제 필터</h2><button type="button" class="small ghost" data-action="jump-section" data-target="project-analysis">프로젝트 분석 보기</button></div><div class="form-row progress-primary-filters"><label>제목 검색<input id="filter-search" placeholder="과제 제목 입력" value="${esc(f.search||'')}"></label><label>상태<select id="filter-status"><option value="">전체</option>${['unassigned','todo','doing','review','done','blocked'].map(x=>`<option value="${x}" ${f.status===x?'selected':''}>${label(x)}</option>`).join('')}</select></label></div><div class="row filter-actions"><button type="button" class="small ghost" data-action="filter-mine" aria-pressed="${picked.length===1&&picked[0]===mine()&&!f.unassigned}">내 과제</button><button type="button" class="small ghost" data-action="filter-all">전체 보기</button><label class="check"><input id="filter-unassigned" type="checkbox" ${f.unassigned?'checked':''}>미배정만</label></div><details id="progress-advanced" class="progress-advanced" ${state.progressAdvancedOpen?'open':''}><summary>상세 조건${advancedCount?` <span class="pill">${advancedCount}개 적용</span>`:''}</summary><div class="form-row progress-advanced-fields"><label>우선순위<select id="filter-priority"><option value="">전체</option>${['low','normal','high'].map(x=>`<option value="${x}" ${f.priority===x?'selected':''}>${priorityText[x]}</option>`).join('')}</select></label><label>마감<select id="filter-deadline"><option value="">전체</option><option value="soon" ${f.deadline==='soon'?'selected':''}>3일 이내</option><option value="late" ${f.deadline==='late'?'selected':''}>기한 초과</option></select></label><label>선행 작업<select id="filter-dependency"><option value="">전체</option><option value="ready" ${f.dependency==='ready'?'selected':''}>선행 조건 충족</option><option value="waiting" ${f.dependency==='waiting'?'selected':''}>선행 작업 대기</option><option value="complete" ${f.dependency==='complete'?'selected':''}>완료</option></select></label><label>상위 과제<select id="filter-group"><option value="">전체</option>${groups.map(t=>`<option value="${t.id}" ${f.group===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label></div><h3 class="filter-members-heading">담당 팀원 (여러 명 선택 가능)</h3><div class="member-checks">${activeMembers().map(m=>`<label><input class="progress-member" type="checkbox" value="${m.id}" ${picked.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div></details></section>${progressResults()}${analysisView(state.analytics)}`;
+ return `<section id="progress-filters" tabindex="-1" class="card progress-filters"><div class="row between progress-filter-heading"><h2>과제 필터</h2><button type="button" class="small ghost" data-action="jump-section" data-target="project-analysis">프로젝트 분석 보기</button></div><div class="form-row progress-primary-filters"><label>제목 검색<input id="filter-search" placeholder="과제 제목 입력" value="${esc(f.search||'')}"></label><label>상태<select id="filter-status"><option value="">전체</option>${['unassigned','todo','doing','review','done','blocked'].map(x=>`<option value="${x}" ${f.status===x?'selected':''}>${label(x)}</option>`).join('')}</select></label></div><div class="row filter-actions"><button type="button" class="small ghost" data-action="filter-mine" aria-pressed="${picked.length===1&&picked[0]===mine()&&!f.unassigned}">내 과제</button><button type="button" class="small ghost" data-action="filter-all">전체 보기</button><label class="check"><input id="filter-unassigned" type="checkbox" ${f.unassigned?'checked':''}>미배정만</label></div><details id="progress-advanced" class="progress-advanced" ${state.progressAdvancedOpen?'open':''}><summary>상세 조건${advancedCount?` <span class="pill">${advancedCount}개 적용</span>`:''}</summary><div class="form-row progress-advanced-fields"><label>우선순위<select id="filter-priority"><option value="">전체</option>${['low','normal','high'].map(x=>`<option value="${x}" ${f.priority===x?'selected':''}>${priorityText[x]}</option>`).join('')}</select></label><label>마감<select id="filter-deadline"><option value="">전체</option><option value="soon" ${f.deadline==='soon'?'selected':''}>3일 이내</option><option value="late" ${f.deadline==='late'?'selected':''}>기한 초과</option></select></label><label>선행 작업<select id="filter-dependency"><option value="">전체</option><option value="ready" ${f.dependency==='ready'?'selected':''}>선행 조건 충족</option><option value="waiting" ${f.dependency==='waiting'?'selected':''}>선행 작업 대기</option><option value="complete" ${f.dependency==='complete'?'selected':''}>완료</option></select></label><label>상위 과제<select id="filter-group"><option value="">전체</option>${groups.map(t=>`<option value="${t.id}" ${f.group===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label></div><h3 class="filter-members-heading">담당 팀원 (여러 명 선택 가능)</h3><div class="member-checks">${activeMembers().map(m=>`<label><input class="progress-member" type="checkbox" value="${m.id}" ${picked.includes(m.id)?'checked':''}>${esc(m.nickname)}</label>`).join('')}</div></details></section>${progressResults()}${analysisView(state.analytics,{open:state.projectAnalysisOpen})}`;
 }
 function progressResults(){
  const f=state.filter,tasks=state.tasks.tasks,roles=state.tasks.roles,leaves=tasks.filter(t=>!tasks.some(x=>x.parent_id===t.id));
@@ -471,6 +473,16 @@ function queueProjectSearch({offset=0,immediate=false}={}){
  };
  if(immediate)return run();
  searchTimer=setTimeout(run,250);
+}
+function setProjectAnalysisOpen(open){
+ state.projectAnalysisOpen=open;
+ const body=document.getElementById('project-analysis-body'),button=document.querySelector('[data-action="toggle-project-analysis"]');
+ if(body)body.hidden=!open;
+ if(button){
+  button.setAttribute('aria-expanded',String(open));
+  button.setAttribute('aria-label','프로젝트 분석 '+(open?'접기':'펼치기'));
+  button.querySelector('[data-analysis-toggle-label]').textContent=open?'접기':'보기';
+ }
 }
 async function focusAnalysisTask(target){
  const project=pid();
@@ -589,8 +601,9 @@ document.addEventListener('click',async e=>{const tab=e.target.closest('[data-ta
  if(a==='logout'){await api('/logout','POST',{});Object.assign(state,{me:null,project:null,createResult:null,joinRecoveryCode:null,modal:null,tab:'dashboard',taskView:'all',meetingView:'upcoming',showCompletedRoles:false,recommend:null,recommendNeedsRefresh:false,meetingDraft:null,recommendDraft:null,recommendAdvancedOpen:false,invite:null,selectionInitialized:false,selected:[],required:[],scheduleSelectionMode:false,selectedSchedules:{},scheduleDeleteRequest:null});render();return}
  if(a==='close-modal'){closeModal();return}
  if(a==='skip-content'){document.getElementById('main-content')?.focus();return}
- if(a==='jump-section'){const target=document.getElementById(x.dataset.target);if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}return}
- if(a==='open-project-analysis'){await navigatePage({tab:'progress',modal:null});const target=document.getElementById('project-analysis');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});return}
+ if(a==='toggle-project-analysis'){setProjectAnalysisOpen(!state.projectAnalysisOpen);return}
+ if(a==='jump-section'){const target=document.getElementById(x.dataset.target);if(target){if(target.id==='project-analysis')setProjectAnalysisOpen(true);target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}return}
+ if(a==='open-project-analysis'){await navigatePage({tab:'progress',modal:null});setProjectAnalysisOpen(true);const target=document.getElementById('project-analysis');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});return}
  if(a==='analysis-open-task'){await focusAnalysisTask(x.dataset.id);return}
  if(a==='dashboard-deadline'){const deadline=x.dataset.deadline;if(['soon','late'].includes(deadline))await navigatePage({tab:'progress',modal:null,filter:{deadline}});return}
  if(a==='filter-mine'){state.filter.members=[mine()];state.filter.unassigned=false;render();$('[data-action=filter-mine]')?.focus({preventScroll:true});return}
