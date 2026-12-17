@@ -299,6 +299,38 @@ def verify_version_switch(browser, base):
         expect(page).to_have_url(base + "/demo")
 
 
+def verify_legacy_workflow(browser, base):
+    with browser.new_context(viewport={"width": 390, "height": 900}) as context:
+        page = context.new_page()
+        created = create_project(page, base, "기존 업무 흐름")
+        root = base + "/api/projects/" + created["projectId"]
+        me = page.request.get(base + "/api/me").json()
+        a = post(page, root + "/tasks", {"title": "선행 작업 검증"})
+        b = post(page, root + "/tasks", {"title": "후행 작업 검증"})
+        post(page, root + "/roles", {"task_id": a["id"], "member_id": me["id"], "description": "조사"})
+        post(page, root + "/roles", {"task_id": b["id"], "member_id": me["id"], "description": "정리"})
+        page.goto(base + "/#tab=team&section=tasks&view=board")
+        expect(page.get_by_role("heading", name="업무 흐름", exact=True)).to_be_visible()
+        card = page.locator(".workflow-item").filter(has=page.get_by_role("heading", name="후행 작업 검증"))
+        card.get_by_role("button", name="선행 과제", exact=True).click()
+        modal = page.get_by_role("dialog")
+        modal.locator("select[name=predecessor_id]").select_option(a["id"])
+        modal.get_by_role("button", name="선행 관계 추가").click()
+        expect(modal.get_by_role("button", name="선행 작업 검증 선행 관계 제거")).to_be_visible()
+        modal.get_by_role("button", name="닫기").click()
+        expect(page.get_by_role("region", name="보류", exact=True).get_by_role("heading", name="후행 작업 검증")).to_be_visible()
+        card_a = page.locator(".workflow-item").filter(has=page.get_by_role("heading", name="선행 작업 검증"))
+        card_a.locator(".role-status").select_option("done")
+        expect(page.get_by_role("region", name="시작 전", exact=True).get_by_role("heading", name="후행 작업 검증")).to_be_visible()
+        page.reload()
+        expect(page.get_by_role("heading", name="업무 흐름", exact=True)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.locator("button[data-team-section=progress]").click()
+        page.locator("#filter-dependency").select_option("complete")
+        expect(page.locator(".progress-results").get_by_text("선행 작업 검증", exact=True)).to_be_visible()
+        expect(page.locator(".progress-results").get_by_text("후행 작업 검증", exact=True)).to_have_count(0)
+
+
 def main():
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
@@ -307,6 +339,8 @@ def main():
                     verify_browser(browser, base, width)
             with test_server() as base:
                 verify_version_switch(browser, base)
+            with test_server() as base:
+                verify_legacy_workflow(browser, base)
             with test_server() as base:
                 for width in (390, 1440):
                     verify_workspace(browser, base, width)

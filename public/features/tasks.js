@@ -88,6 +88,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
       ${task.can_delete?`<button class="small danger" data-action="delete-task" data-id="${task.id}" data-version="${task.version}">삭제</button>`:''}
      `:''}</div>
     </div>
+    ${dependencyWarning(task)}
     ${task.description?`<p class="muted tiny">${esc(task.description)}</p>`:''}
     <div class="tiny muted">${task.target_date?'목표 '+task.target_date+' · ':''}${task.due_date?'최종 마감 '+task.due_date+' '+due:''}
      ${task.lead_id?' · 대표 '+esc(member(task.lead_id)):''}${task.link?` · <a href="${esc(task.link)}" target="_blank" rel="noopener">참고 링크</a>`:''}
@@ -106,6 +107,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
      ${owner?`<button class="small ghost" data-action="add-role" data-id="${task.id}">담당 역할 추가</button>`:''}
     `}
     <div class="row">
+     <button class="link small" data-action="task-dependencies" data-id="${esc(task.id)}">선행 과제 (${task.depends_on?.length??0})</button>
      <button class="link small" data-action="comments" data-id="${task.id}">댓글</button>
      <button class="link small" data-action="history" data-id="${task.id}">변경 이력</button>
     </div>
@@ -123,14 +125,48 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   return `<span class="pill">${days}일 남음</span>`;
  }
 
+ function dependencyWarning(task){
+  if(!task.blocked_by?.length)return '';
+  const names=task.blocked_by.map(id=>state.tasks.tasks.find(t=>t.id===id)?.title||'과제');
+  return `<p class="tiny task-dependency-warning"><span class="pill blocked">선행 작업 대기</span> ${names.map(esc).join(', ')}</p>`;
+ }
+ function dependencyForm(task){
+  if(!task)return '<p class="muted">과제를 찾을 수 없습니다.</p>';
+  const tasks=state.tasks.tasks;
+  const current=new Set(task.depends_on??[]);
+  const choices=tasks.filter(t=>t.id!==task.id&&!current.has(t.id));
+  return `<p><b>${esc(task.title)}</b></p>
+   <p class="muted tiny">선행 과제가 완료되면 업무 흐름의 대기 표시가 해제됩니다. 기존 역할 상태는 유지됩니다.</p>
+   ${dependencyWarning(task)}
+   <ul class="dependency-list">${[...current].map(id=>`<li class="row between"><span>${esc(tasks.find(t=>t.id===id)?.title||'과제')}</span>${task.can_manage?`<button type="button" class="small ghost" data-action="remove-dependency" data-id="${esc(task.id)}" data-predecessor="${esc(id)}" aria-label="${esc(tasks.find(t=>t.id===id)?.title||'과제')} 선행 관계 제거">제거</button>`:''}</li>`).join('')||'<li class="muted">등록된 선행 과제가 없습니다.</li>'}</ul>
+   ${task.can_manage&&choices.length?`<form id="dependency-form" data-id="${esc(task.id)}"><label>선행 과제 추가<select name="predecessor_id" required><option value="">과제 선택</option>${choices.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}</select></label><button>선행 관계 추가</button></form>`:''}`;
+ }
+ function workflowView(){
+  const {tasks,roles,board}=state.tasks;
+  const owner=state.me.role==='owner';
+  const columns=['unassigned',...statuses];
+  const taskById=new Map(tasks.map(t=>[t.id,t]));
+  const allIds=columns.flatMap(key=>board?.[key]??[]);
+  return `<section class="card workflow-card" aria-labelledby="workflow-heading">
+   <div class="row between"><h2 id="workflow-heading" tabindex="-1">업무 흐름</h2><button data-action="add-task">새 과제</button></div>
+   <p class="muted tiny">말단 과제 ${allIds.length}개 · 완료 ${board?.done?.length??0}개 · 선행 작업 대기는 보류 열에 표시됩니다.</p>
+   <div class="workflow-grid">${columns.map(key=>{
+    const items=(board?.[key]??[]).map(id=>taskById.get(id)).filter(Boolean);
+    return `<section class="workflow-lane" aria-label="${label(key)}"><h3><span class="pill ${key}">${label(key)}</span> ${items.length}</h3>
+     ${items.map(task=>`<article class="workflow-item"><h4>${esc(task.title)}</h4>
+      <p class="muted tiny">${Math.round((task.progress??0)*100)}% 완료 · ${esc(task.due_date||'마감일 없음')} · ${priorityText[task.priority]||'보통'}</p>
+      ${dependencyWarning(task)}
+      ${roles.filter(r=>r.task_id===task.id).map(r=>`<div class="workflow-role"><span>${esc(member(r.member_id))} · ${esc(r.description||'담당 역할')}</span>${owner||r.member_id===mine()?roleStatusControl(r,`${task.title} · ${r.description||'담당 역할'}`):`<span class="pill ${r.status}">${label(r.status)}</span>`}</div>`).join('')||'<p class="muted tiny">담당 역할 없음</p>'}
+      <div class="row"><button class="small ghost" data-action="task-dependencies" data-id="${esc(task.id)}">선행 과제</button>${task.can_manage?`<button class="small ghost" data-action="edit-task" data-id="${esc(task.id)}">편집</button>`:''}${owner?`<button class="small ghost" data-action="add-role" data-id="${esc(task.id)}">역할 추가</button>`:''}</div>
+     </article>`).join('')||'<p class="muted tiny">과제 없음</p>'}</section>`;
+   }).join('')}</div></section>`;
+ }
  function tasksView(){
-  const mine=state.taskView==='mine';
+  const view=state.taskView;
   return `<nav class="row task-view-nav" aria-label="과제 보기 방식">
-   <button type="button" class="${mine?'ghost':''}" data-action="show-task-view" data-view="all" aria-pressed="${!mine}">전체 과제</button>
-   <button type="button" class="${mine?'':'ghost'}" data-action="show-task-view" data-view="mine" aria-pressed="${mine}">내 할 일</button>
-  </nav>${mine?myTasksView():`
+   ${[['all','전체 과제'],['mine','내 할 일'],['board','업무 흐름']].map(([key,name])=>`<button type="button" class="${view===key?'':'ghost'}" data-action="show-task-view" data-view="${key}" aria-pressed="${view===key}">${name}</button>`).join('')}
+  </nav>${view==='mine'?myTasksView():view==='board'?workflowView():`
    <section class="card task-board"><div class="row between task-view-toolbar"><div class="help-heading"><h2 id="task-tree-heading" tabindex="-1">전체 과제</h2>${helpTip("담당 역할은 말단 과제에 배정합니다.")}</div><button data-action="add-task">새 과제</button></div>
-   
    ${state.tasks.tasks.length?taskTree():'<div class="empty">아직 등록된 과제가 없습니다. 새 과제를 추가해 주세요.</div>'}</section>
   `}`;
  }
@@ -187,7 +223,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   recordView();
   render();
   const roleItem=roleId&&document.getElementById(`my-role-${roleId}`);
-  (roleItem||$(view==='mine'?'#my-tasks-heading':'#task-tree-heading'))?.focus();
+  (roleItem||$(view==='mine'?'#my-tasks-heading':view==='board'?'#workflow-heading':'#task-tree-heading'))?.focus();
  }
  async function changeStatus(select){
   const roleId=select.dataset.id;
@@ -204,12 +240,17 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   try{await refresh();}
   catch{save('최신 역할 상태를 불러오지 못했어요.',true);}
   finally{select.disabled=false;}
+  if(state.tab==='tasks'&&state.taskView==='board'){
+   const control=[...document.querySelectorAll('.workflow-card .role-status')].find(input=>input.dataset.id===roleId);
+   (control||$('#workflow-heading'))?.focus({preventScroll:true});
+  }
   if(state.tab==='tasks'&&state.taskView==='mine'){
    const control=[...document.querySelectorAll('.my-tasks .role-status')].find(input=>input.dataset.id===roleId);
    (control||$('#my-tasks-heading'))?.focus({preventScroll:true});
   }
  }
  function modalContent(modal){
+  if(modal.type==='dependencies')return dependencyForm(state.tasks.tasks.find(t=>t.id===modal.taskId));
   if(modal.type==='task')return taskForm(modal.data,modal.parentId);
   if(modal.type==='role')return roleForm(modal.data,modal.taskId);
   if(modal.type==='comments')return `<div id="comments-list">불러오는 중…</div>
@@ -239,6 +280,11 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
 
  async function submit(form,data){
   const {id,version,parent,task}=form.dataset;
+  if(form.id==='dependency-form'){
+   await action(()=>api(`/projects/${pid()}/tasks/dependencies`,'POST',{task_id:id,predecessor_id:data.predecessor_id}));
+   await refresh();
+   return true;
+  }
   if(form.id==='task-form'){
    form.dataset.requestId ||= createRequestId();
    const body={
@@ -286,6 +332,18 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    state.showCompletedRoles=!state.showCompletedRoles;
    render();
    $('[data-action="toggle-completed-roles"]')?.focus({preventScroll:true});
+   return true;
+  }
+  if(a==='task-dependencies'){
+   openModal({type:'dependencies',title:'선행 과제 관리',taskId:id},x);
+   return true;
+  }
+  if(a==='remove-dependency'){
+   x.disabled=true;
+   try{
+    await action(()=>api(`/projects/${pid()}/tasks/dependencies`,'DELETE',{task_id:id,predecessor_id:x.dataset.predecessor}));
+    await refresh();
+   }finally{x.disabled=false;}
    return true;
   }
   if(a==='add-task'){openModal({type:'task',title:'새 과제'},x);return true;}
