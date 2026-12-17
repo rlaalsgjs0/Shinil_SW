@@ -76,3 +76,7 @@ Use `--leading-body` (1.5) for normal reading, `--leading-compact` (1.35) for co
 ### Elevation roles
 
 Use `--surface-shadow` for ordinary surfaces and `--shadow-tooltip`, `--shadow-help`, `--shadow-modal`, and `--shadow-toast` for their respective overlays. These tokens preserve the existing elevation values; they do not imply that every overlay has identical elevation. Keep focus indicators and forced-colors outlines independent of decorative shadows.
+
+### Calendar data palette
+
+Calendar event fills, text and legend markers use `--calendar-{available,unavailable,avoid}-{bg,ink,edge}` and `--calendar-unknown-edge`. Legend markers and event borders share the same edge token. This preserves the existing data palette across themes; theme-specific contrast against the surrounding calendar surface remains a separate verification requirement.
