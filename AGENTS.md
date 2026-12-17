@@ -27,3 +27,7 @@ UI 변경이나 검토에 관련 있는 스킬만 사용합니다. 기존 화면
 | `upskill` | 프로젝트 작업 흐름에 맞는 스킬과 자동화 제안 |
 
 원본 `skills/` 전체를 `f8457b0f6c786ae1342d20ecd85ef8e332d652a2`에서 복사했습니다. 갱신할 때는 원본 지침, 참고 파일, 에이전트 메타데이터와 MIT 라이선스 원문을 함께 유지합니다. [원본 저장소](https://github.com/jakubkrehel/skills/tree/f8457b0f6c786ae1342d20ecd85ef8e332d652a2) · [MIT 라이선스](.agents/skills/LICENSE)
+
+## UI 간격 규격
+
+UI 변경 시 [공통 간격 규격](docs/ui-spacing.md)을 준수합니다. 기존 CSS 디자인 토큰을 우선 사용하고 부모의 gap과 자식 margin을 중복 적용하지 않습니다. 예외는 이유를 기록하며 모바일·PC에서 확인합니다.
