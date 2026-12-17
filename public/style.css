@@ -560,9 +560,7 @@ form label > :is(input:not([type=checkbox],[type=radio],[type=color]),select,tex
 .heat-grid .heat-axis { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--surface-subtle); }
 .heat-grid .head { z-index: 2; }
 .heat-grid .head.heat-axis { z-index: 3; }
-.task-toggle, .task-leaf { flex: 0 0 var(--compact-height); min-width: var(--compact-height); }
 .task-toggle, .task-actions button { min-height: var(--compact-height); }
-.task-leaf { inline-size: var(--compact-height); }
 .dashboard-notices, .filter-actions { margin-block-start: var(--space-4); }
 .filter-members-heading { margin-block-start: var(--space-3); }
 .progress, .workload-progress {
@@ -1030,3 +1028,26 @@ form,.availability,.recommend-advanced[open]{gap:var(--gap-group)}
 form>p,form>h3,form>h4{margin-block:0}
 .settings-layout .card .help-heading>h2{border:0;padding:0}
 .settings-layout .card>.help-heading{border-bottom:1px solid var(--edge);padding-block-end:var(--gap-content)}
+
+/* Notification dialogs own one consistent vertical flow and one scrolling surface. */
+.modal:is([data-modal-type="notices"],[data-modal-type="notice-settings"]){display:flex;flex-direction:column;gap:var(--gap-group)}
+.modal:is([data-modal-type="notices"],[data-modal-type="notice-settings"])>*{flex:none;margin-block:0}
+.modal:is([data-modal-type="notices"],[data-modal-type="notice-settings"])>header{margin:0}
+.modal[data-modal-type="notices"] .notice-toolbar,.modal[data-modal-type="notices"] .notice-toolbar>.row,#notice-history-form{gap:var(--gap-control)}
+#notice-history-form label{gap:var(--gap-label)}
+#notice-results{display:grid;gap:var(--gap-content);min-width:0}
+#notice-results p{margin:0}
+.notice-list{display:grid;gap:var(--gap-content);max-height:none;overflow:visible}
+.notice-item{gap:var(--gap-control);padding:var(--inset-panel);align-items:center}
+.notice-details{display:grid;gap:var(--gap-label);min-width:0}
+.notice-meta{gap:var(--gap-label)}
+.notice-summary,.notice-pagination{gap:var(--gap-control)}
+#notice-settings-form{gap:var(--gap-group)}
+#notice-settings-form fieldset{margin:0;padding:var(--inset-panel);min-width:0}
+#notice-settings-form legend{padding-inline:var(--gap-label)}
+/* Only parent tasks need a disclosure control; leaves must not reserve a blank column. */
+.task-identity{gap:var(--gap-label) var(--gap-control)}
+.task-name{display:inline-flex;align-items:center;gap:var(--gap-icon);min-width:0;max-width:100%}
+.task-name>button.task-toggle{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;min-width:24px;min-height:24px;padding:0;line-height:1}
+.task-row{gap:var(--gap-content)}
+.task-actions{gap:var(--gap-control)}

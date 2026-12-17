@@ -1,3 +1,4 @@
+import {renderNoticeItem} from './features/notices.js';
 import {analysisView} from './features/project-analysis.js';
 import {notificationTypes} from './shared/notification-types.js';
 import {managementPanel} from './features/project-management.js';
@@ -276,7 +277,7 @@ function noticeResults(notices){
  if(m?.loading)return '<p class="muted" role="status">알림을 불러오는 중…</p>';
  if(m?.error)return `<p role="alert">${esc(m.error)}</p><button type="button" data-action="notice-page" data-offset="0">다시 시도</button>`;
  if(!h)return '<p>알림을 불러오는 중…</p>';
- return `<p class="muted">검색 결과 ${h.total}개 · 전체 미확인 ${h.unread}개</p>${notices.some(n=>!n.read_at)?'<button type="button" class="small ghost" data-action="read-visible-notices">표시된 알림 모두 읽음</button>':''}<div class="notice-list">${notices.length?notices.map(n=>`<div class="list-item row between"><div><span class="pill">${esc(notificationTypes[n.type]||'기타')}</span> ${n.read_at?'':'<span class="pill">미확인</span> '}${esc(n.body)} <small class="muted">${fmt(n.created_at)}</small></div>${n.read_at?'':`<button class="small ghost" data-action="read-notice" data-id="${esc(n.id)}">읽음</button>`}</div>`).join(''):'조건에 맞는 알림이 없습니다.'}</div><div class="row between"><button type="button" class="small ghost" data-action="notice-page" data-offset="${Math.max(0,h.offset-h.limit)}" ${h.offset===0?'disabled':''}>이전</button><span>${h.total?Math.floor(h.offset/h.limit)+1:0} / ${Math.ceil(h.total/h.limit)}</span><button type="button" class="small ghost" data-action="notice-page" data-offset="${h.offset+h.limit}" ${h.offset+h.limit>=h.total?'disabled':''}>다음</button></div>`;
+ return `<div class="row between notice-summary"><p class="muted">검색 결과 ${h.total}개 · 전체 미확인 ${h.unread}개</p>${notices.some(n=>!n.read_at)?'<button type="button" class="small ghost" data-action="read-visible-notices">표시된 알림 모두 읽음</button>':''}</div><div class="notice-list">${notices.length?notices.map(renderNoticeItem).join(''):'조건에 맞는 알림이 없습니다.'}</div><div class="row between notice-pagination"><button type="button" class="small ghost" data-action="notice-page" data-offset="${Math.max(0,h.offset-h.limit)}" ${h.offset===0?'disabled':''}>이전</button><span>${h.total?Math.floor(h.offset/h.limit)+1:0} / ${Math.ceil(h.total/h.limit)}</span><button type="button" class="small ghost" data-action="notice-page" data-offset="${h.offset+h.limit}" ${h.offset+h.limit>=h.total?'disabled':''}>다음</button></div>`;
 }
 function visibleNotices(){return state.modal?.history?.items||[]}
 let noticeRequest=0;

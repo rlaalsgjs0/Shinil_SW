@@ -79,9 +79,9 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    const due=task.due_date?deadlineText(task):'';
    return `<div class="task depth-${depth}" id="task-${esc(task.id)}" tabindex="-1">
     <div class="task-row">
-     <div class="task-identity">
-      ${children.length?`<button type="button" class="link small task-toggle" data-action="toggle-task" data-id="${task.id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}" aria-controls="task-children-${task.id}">${collapsed?'▶':'▼'}</button>`:'<span class="task-leaf" aria-hidden="true"></span>'}
-      <span class="task-title">${esc(task.title)}</span>
+     <div class="task-identity"><span class="task-name">
+      ${children.length?`<button type="button" class="link small task-toggle" data-action="toggle-task" data-id="${task.id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}" aria-controls="task-children-${task.id}">${collapsed?'▶':'▼'}</button>`:''}
+      <span class="task-title">${esc(task.title)}</span></span>
       <span class="pill ${task.status||'todo'}">${children.length?`하위 과제 ${children.length}개`:label(task.status)}</span>
       <span class="pill">${priorityText[task.priority]}</span>
       ${progress?`<span class="muted tiny">${progress} 완료</span>`:''}
