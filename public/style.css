@@ -85,7 +85,6 @@ p{line-height:1.55}
 @media(max-width:850px){.cols,.auth-grid{grid-template-columns:1fr}
 .schedule-grid{display:none}
 .mobile-day{display:block!important}
-:root{--card-padding:var(--space-4)}
 .task.depth-1{margin-left:10px}
 .task.depth-2{margin-left:var(--space-5)}
 }
@@ -286,7 +285,17 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
  --font-small: .8rem;
  --font-label: .88rem;
  --font-body: 1rem;
- --card-padding: var(--space-5);
+ /* Spacing contract: 2/4/8/12/16/24px, selected by relationship, not by page. */
+ --gap-icon: 2px;
+ --gap-label: var(--space-1);
+ --gap-control: var(--space-2);
+ --gap-content: var(--space-2);
+ --gap-group: var(--space-3);
+ --gap-section: var(--space-4);
+ --inset-card: var(--space-3);
+ --inset-panel: var(--space-3);
+ --inset-page: var(--space-6);
+ --card-padding: var(--inset-card);
  --font-ui: "Pretendard", "SUIT", "Apple SD Gothic Neo", "Noto Sans KR",
   "Malgun Gothic", system-ui, sans-serif;
  --ink: #24283a;
@@ -923,83 +932,101 @@ main[data-view="team"]>.flow-compact{display:flex;flex-wrap:wrap;align-items:cen
 main[data-view="team"]>.flow-compact :is(h2,p){margin:0}
 main[data-view="team"]>.flow-compact>.row:empty{display:none}
 main[data-view="team"]>.flow-compact>.row{margin-inline-start:auto}
-/* Separate information groups consistently without widening the compact help controls. */
-:root{--section-gap:20px;--group-gap:12px}
-:is(.stack,.grid,.cols,.meeting-workspace,.dashboard-widget-grid){gap:var(--section-gap)}
-.card + .card{margin-top:var(--section-gap)}
-:is(.stack,.grid,.cols,.meeting-workspace,.dashboard-widget-grid)>.card{margin-top:0}
-.flow-card{margin-bottom:var(--section-gap)}
-.meeting-workspace>.card,.dashboard-widget>.card,.schedule-main>.card{margin:0}
-.team-calendar{margin-block-end:var(--section-gap)}
-.team-quick-nav{gap:var(--group-gap);margin-block:var(--section-gap)}
-.team-calendar-header{column-gap:var(--group-gap);row-gap:var(--group-gap);margin-block-end:16px}
-.team-calendar-title{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
-.team-attendees,.team-availability-insights{padding:16px;margin-block-end:16px}
-.team-availability-insights .common-week{gap:10px;margin-block:12px}
-.member-checks,.form-row,.list{gap:var(--group-gap)}
-.meeting-workspace form{gap:16px}
-.schedule-period-panel .period-subheading{margin-block-start:20px;padding-block-start:16px}
-.schedule-period-panel .section-info-heading{margin-block-end:8px}
-.calendar-panel-header>.row{gap:8px}
+.team-calendar-title{display:flex;align-items:center;flex-wrap:wrap;gap:var(--gap-label) var(--gap-group)}
 .calendar-panel-header>.help-heading{flex-shrink:0}
-@media(max-width:650px){
- :root{--section-gap:16px;--group-gap:12px}
- .team-attendees,.team-availability-insights{padding:12px}
- .team-quick-nav{gap:8px}
- .team-availability-insights .common-week{gap:8px}
-}
 /* Align dashboard heading baselines as well as the info icon. */
 .dashboard-widget .card .help-heading>h2{margin:0}
 .dashboard-metric>.help-heading{min-height:24px}
 
 /* Bulk attendee actions lead the same wrapping row as individual names. */
-.team-attendees .attendee-checks{align-items:center;gap:8px}
-.attendee-bulk{display:flex;align-items:center;gap:6px;flex:0 0 auto;max-width:100%}
+.team-attendees .attendee-checks{align-items:center;gap:var(--gap-control)}
+.attendee-bulk{display:flex;align-items:center;gap:var(--gap-control);flex:0 0 auto;max-width:100%}
 .team-attendees .attendee-bulk button,.team-attendees .attendee-checks>label{min-height:44px}
 .team-attendees .attendee-bulk button{white-space:nowrap}
 .team-attendees .attendee-checks>label{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}
 .team-attendees .attendee-checks>label input{flex-shrink:0;margin:0}
 @media(max-width:320px){.attendee-bulk{flex-wrap:wrap}}
 
-/* Compact card rhythm: retain separation between sections; reduce empty space inside. */
-:root{--card-padding:14px;--section-gap:16px;--group-gap:10px}
-.main{padding-block-start:24px}
-header.page{gap:8px 12px;margin-block-end:16px;align-items:center}
+/* Shared spacing contract. Containers own inter-child gaps; children do not add their own
+   block margins when already in a grid/flex flow. Calendar cells and touch targets are independent. */
+@media(max-width:650px){
+ :root{--gap-section:var(--space-3);--inset-page:var(--space-4)}
+}
+.main{display:flex;flex-direction:column;gap:var(--gap-section);padding-block-start:var(--inset-page)}
+main.main>*{margin-block:0;min-width:0}
+header.page{gap:var(--gap-content) var(--gap-group);align-items:center}
 header.page>h1{flex:1;min-width:0;overflow-wrap:anywhere}
 header.page>.save-status{min-width:0;overflow-wrap:anywhere}
-header.page>.page-actions{display:flex;align-items:center;gap:6px;flex:none;margin-inline-start:auto}
+header.page>.page-actions{display:flex;align-items:center;gap:var(--gap-control);flex:none;margin-inline-start:auto}
 .page-actions>button:is(.search-trigger,.notice-trigger){display:grid;place-items:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0}
 .page-actions svg{display:block}
-.card h2{margin-block-start:0;margin-block-end:8px}
-.card>p{margin-block:6px}
+:is(.stack,.grid,.cols,.meeting-workspace,.dashboard-widget-grid,.schedule-layout){gap:var(--gap-section)}
+:is(.stack,.grid,.cols,.meeting-workspace,.dashboard-widget-grid)>.card{margin-block:0}
+.card+.card{margin-block-start:var(--gap-section)}
+:is(.stack,.grid,.cols,.meeting-workspace,.dashboard-widget-grid)>.card+.card{margin-block-start:0}
+.card{padding:var(--inset-card)}
+.card :is(h2,h3,h4){margin-block-start:0}
+.card>h2,.card>h3{margin-block-end:var(--gap-content)}
+.row>:is(h2,h3,h4),.help-heading>:is(h2,h3,h4),.section-info-heading>:is(h2,h3,h4){margin:0}
+:is(.help-heading,.section-info-heading,.team-attendees legend){gap:var(--gap-icon)}
+label{gap:var(--gap-label)}
+.row,.member-checks,.form-row,.field-action,.list,.availability-days,.common-week,.common-ranges,.meeting-actions,.page-actions,.calendar-controls,.calendar-controls .row{gap:var(--gap-control)}
+form,.availability,.recommend-advanced[open]{gap:var(--gap-group)}
+.card:not(.flow-compact,.calendar-panel,.task-board,.availability,.dashboard-widget>.card,.meeting-workspace>.card)>:is(h2,h3,h4,p,div,section,form,fieldset,nav,ul,ol,details,table){margin-block:0}
+.card:not(.flow-compact,.calendar-panel,.task-board,.availability,.dashboard-widget>.card,.meeting-workspace>.card)>:is(h2,h3,h4,p,div,section,form,fieldset,nav,ul,ol,details,table)+:is(h2,h3,h4,p,div,section,form,fieldset,nav,ul,ol,details,table){margin-block-start:var(--gap-content)}
+.card:not(.flow-compact,.calendar-panel,.task-board,.availability,.dashboard-widget>.card,.meeting-workspace>.card)>:is(form,fieldset,section,details)+:is(form,fieldset,section,details){margin-block-start:var(--gap-group)}
 .card>p:last-child{margin-block-end:0}
-.card .help-heading>h2,.card .section-info-heading>h2{margin:0}
-.dashboard-widget>.card{padding:var(--card-padding);gap:6px}
-.dashboard-widget>.dashboard-metric{min-height:132px;gap:4px}
-.dashboard-metric .metric-detail{min-height:18px}
+.dashboard-availability{gap:var(--gap-content)}
+:is(.dashboard-availability,main[data-view="team"])>.flow-compact{gap:var(--gap-control) var(--gap-group);padding:var(--inset-card)}
+.dashboard-availability .onboard{padding:var(--inset-panel)}
+.dashboard-toolbar{margin:0;padding:0;border:0;gap:var(--gap-control)}
+.dashboard-widget>.card,.meeting-workspace>.card{gap:var(--gap-content);padding:var(--inset-card);margin:0}
+:is(.dashboard-widget,.meeting-workspace)>.card>:is(h2,h3,h4,p,div,section,form,fieldset,nav,ul,ol,details,table){margin-block:0}
+.dashboard-widget>.dashboard-metric{min-height:132px;gap:var(--gap-label)}
+.dashboard-widget .card h2,.dashboard-widget .card .help-heading>h2{margin:0}
+.dashboard-metric .metric-detail{min-height:18px;gap:var(--gap-label)}
 .dashboard-metric .metric-detail:empty{display:none}
-.dashboard-widget .card h2{margin-block-end:2px}
-.dashboard-widget .card .help-heading>h2{margin:0}
-.dashboard-toolbar{margin:4px 0 12px}
-.team-quick-nav{margin-block:12px}
-.team-calendar-header{margin-block-end:10px}
-.team-attendees,.team-availability-insights{padding:10px;margin-block-end:10px}
-.team-availability-insights .common-week{margin-block:8px;gap:8px}
-.common-ranges{margin-block:6px}
-.meeting-workspace form{gap:10px}
-.calendar-panel-header{padding-block:10px 6px}
-.task-view-toolbar{padding-block:10px}
-.schedule-period-panel .period-subheading{margin-block-start:14px;padding-block-start:10px}
-.schedule-period-panel .section-info-heading{margin-block-end:6px}
-.settings-layout .card h2{padding-block-end:8px}
-@media(max-width:650px){
- :root{--card-padding:12px;--section-gap:12px;--group-gap:8px}
- .main{padding-block-start:16px}
- header.page{margin-block-end:12px}
- header.page>.save-status{order:2;flex-basis:100%}
- .team-attendees,.team-availability-insights{padding:8px}
- .dashboard-widget>.dashboard-metric{min-height:124px}
-}
-/* Keep the calendar title near its top border, independent of taller date fields. */
-.team-calendar-header{align-items:flex-start}
+.dashboard-widget .member-chart{margin:0}
+.dashboard-widget .member-chart progress{margin-block-start:var(--gap-label)}
+.team-quick-nav{gap:var(--gap-control);margin:0}
+.team-calendar-header{gap:var(--gap-group);align-items:flex-start}
 .team-calendar-header .calendar-controls{align-items:flex-end}
+.team-attendees,.team-availability-insights{padding:var(--inset-panel);margin:0}
+.team-availability-insights .common-week{margin-block:var(--gap-content);gap:var(--gap-control)}
+.team-availability-insights .common-date-title,.team-availability-insights .common-ranges{margin-block:var(--gap-content) 0}
+.team-availability-insights .availability-member-details{margin-block-start:var(--gap-content)}
+.meeting-workspace form{gap:var(--gap-group)}
+.meeting-workspace .recommend-selection{padding-block-end:var(--gap-content)}
+.team-calendar .heat-legend{margin:0;gap:var(--gap-label)}
+.calendar-panel,.task-board{padding:0}
+.calendar-panel-header,.task-view-toolbar{padding-block:var(--inset-card) var(--gap-content);margin-block:0}
+.calendar-panel-header>.row{gap:var(--gap-control)}
+.calendar-panel .calendar-legend{margin-block:var(--gap-content);gap:var(--gap-control)}
+.calendar-panel .calendar-controls{margin-block-end:var(--gap-content);padding-inline:var(--inset-card)}
+.calendar-panel .calendar-scroll{margin-inline:var(--inset-card);margin-block-end:var(--inset-card)}
+.task-board>.task{padding:var(--gap-group) var(--inset-card)}
+.schedule-period-panel .period-subheading{margin-block-start:var(--gap-group);padding-block-start:var(--gap-group)}
+.schedule-period-panel .section-info-heading{margin-block-end:0}
+.schedule-period-panel .period-subheading+form,.schedule-period-panel .section-info-heading+form{margin-block-start:var(--gap-content)}
+.settings-layout .card h2{padding-block-end:var(--gap-content)}
+.list-item,.workflow-lane,.workflow-item,.analysis-metrics>div,.record-text{padding:var(--inset-panel)}
+.workflow-grid{gap:var(--gap-group)}
+.analysis-metrics,.analysis-trend{gap:var(--gap-content)}
+.workflow-lane h3{margin-block-end:var(--gap-content)}
+.workflow-item{margin-block-end:var(--gap-content)}
+.workflow-item:last-child{margin-block-end:0}
+.analysis-section details,.meeting-record section{margin-block:var(--gap-group);padding-block-start:var(--gap-group)}
+.modal{padding:var(--gap-section)}
+.modal>header{margin-block-end:var(--gap-group);padding-block:0 var(--gap-content)}
+.modal .meeting-record-nav{margin-block:var(--gap-group);gap:var(--gap-control)}
+@media(max-width:650px){
+ header.page>.save-status{order:2;flex-basis:100%}
+ .dashboard-widget>.dashboard-metric{min-height:124px}
+ .modal{padding:var(--inset-card)}
+}
+/* Tall action controls must not pull titles away from their top inset. */
+:is(.dashboard-availability,main[data-view="team"])>.flow-compact{align-items:flex-start}
+.calendar-panel-header,.task-view-toolbar{align-items:flex-start}
+form>p,form>h3,form>h4{margin-block:0}
+.settings-layout .card .help-heading>h2{border:0;padding:0}
+.settings-layout .card>.help-heading{border-bottom:1px solid var(--edge);padding-block-end:var(--gap-content)}
