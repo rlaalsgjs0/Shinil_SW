@@ -17,9 +17,9 @@ label.check{flex-direction:row;align-items:center;gap:var(--space-2)}
 form{display:grid;gap:var(--space-3)}
 .nav{display:grid;gap:var(--space-1)}
 h1{font-size:var(--type-page);line-height:var(--leading-tight);letter-spacing:-.025em;margin:0}
-h2{font-size:var(--type-section);line-height:1.3;margin:0 0 var(--space-3)}
+h2{font-size:var(--type-section);line-height:var(--leading-compact);margin:0 0 var(--space-3)}
 h3{font-size:var(--font-body);line-height:var(--leading-compact);margin:0 0 var(--space-2)}
-p{line-height:1.55}
+p{line-height:var(--leading-body)}
 .muted{color:var(--muted)}
 .tiny{font-size:.79rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--gap-section)}
@@ -378,7 +378,7 @@ input:not([type=checkbox],[type=radio],[type=color],[type=hidden]), select {
 }
 body { letter-spacing: -.01em; }
 h1, h2, h3, h4 { word-break: keep-all; overflow-wrap: anywhere; }
-h1 { font-size: clamp(1.8rem, 3vw, 2.45rem); letter-spacing: -.045em; line-height: 1.16; }
+h1 { font-size: clamp(1.8rem, 3vw, 2.45rem); letter-spacing: -.045em; line-height: var(--leading-tight); }
 h2 { font-size: var(--type-section); letter-spacing: -.025em; }
 h3 { font-size: .98rem; }
 a { color: var(--accent-ink); text-underline-offset: .22em; }
@@ -489,7 +489,7 @@ input, select, textarea { accent-color: var(--accent); }
 .auth-workspace { display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr); gap: clamp(var(--space-6),5vw,74px); align-items: start; }
 .auth-head { min-width: 0; padding-block: clamp(14px,4vw,55px); }
 .auth-brand { margin-bottom:var(--space-6); }
-.auth-head h1 { font-size: clamp(2rem,4.2vw,3.5rem); line-height: 1.16; max-width: 12ch; }
+.auth-head h1 { font-size: clamp(2rem,4.2vw,3.5rem); line-height: var(--leading-tight); max-width: 12ch; }
 .auth-head > p { max-width: 29ch; margin-block:var(--gap-section) 0; }
 .auth-grid, .auth-content { display: grid; min-width: 0; gap: var(--gap-section); }
 .auth-grid > .stack { gap: var(--gap-section); }
@@ -1183,7 +1183,7 @@ form>p,form>h3,form>h4{margin-block:0}
  align-items:center;gap:var(--gap-group) var(--gap-section);
 }
 .dashboard-availability>.availability-summary.flow-compact>h2{
- margin:0;font-size:var(--type-section);font-weight:var(--type-weight-heading);line-height:1.25;
+ margin:0;font-size:var(--type-section);font-weight:var(--type-weight-heading);line-height:var(--leading-tight);
  letter-spacing:-.02em;text-align:start;
 }
 .availability-summary-meta{display:grid;gap:var(--gap-label);min-width:0;overflow-wrap:anywhere}
@@ -1229,7 +1229,7 @@ main[data-view] #page-title{
 }
 .dashboard-widget .card h2{
  font-size:var(--type-card);font-weight:var(--type-weight-heading);
- line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere;
+ line-height:var(--leading-compact);letter-spacing:-.015em;overflow-wrap:anywhere;
 }
 .dashboard-widget .card h3{
  font-size:var(--type-body);font-weight:var(--type-weight-heading);line-height:var(--leading-compact);
@@ -1237,7 +1237,7 @@ main[data-view] #page-title{
 .dashboard-widget .card :is(b,strong){font-weight:var(--type-weight-control)}
 .dashboard-widget .card .stat{
  font-size:var(--type-stat);font-weight:var(--type-weight-heading);
- line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+ line-height:var(--leading-tight);letter-spacing:-.02em;font-variant-numeric:tabular-nums;
 }
 .dashboard-widget .card :is(.muted,.tiny,small,time,.metric-detail,.pill){
  font-size:var(--type-meta);line-height:var(--leading-body);
@@ -1285,12 +1285,12 @@ main[data-view] #page-title{
  font-size:var(--type-body);font-weight:var(--type-weight-body);line-height:var(--leading-body);letter-spacing:0;
 }
 :is(main[data-view],.modal) h2{
- font-size:var(--type-card);font-weight:var(--type-weight-heading);line-height:1.3;letter-spacing:-.015em;
+ font-size:var(--type-card);font-weight:var(--type-weight-heading);line-height:var(--leading-compact);letter-spacing:-.015em;
 }
 :is(main[data-view],.modal) :is(h3,h4){
  font-size:var(--type-body);font-weight:var(--type-weight-heading);line-height:var(--leading-compact);letter-spacing:0;
 }
-.modal>header h2{font-size:var(--type-section);line-height:1.25}
+.modal>header h2{font-size:var(--type-section);line-height:var(--leading-tight)}
 :is(main[data-view],.modal) :is(b,strong){font-weight:var(--type-weight-control)}
 :is(main[data-view],.modal) :is(.tiny,small,.task-meta,.save-status,.calendar-legend,.calendar-hour-label,.calendar-heading span,.deadline-list-date time,.help-tip-text,.section-info-tip){
  font-size:var(--type-meta);font-weight:var(--type-weight-body);line-height:var(--leading-body);
@@ -1320,7 +1320,7 @@ main[data-view] #page-title{
 :is(main[data-view],.modal) .calendar-date-number{font-size:var(--type-section);font-weight:var(--type-weight-control)}
 :is(main[data-view],.modal) .calendar-event-title{font-size:var(--type-meta);font-weight:var(--type-weight-control);line-height:var(--leading-tight)}
 :is(main[data-view],.modal) .calendar-heading{font-size:var(--type-meta);font-weight:var(--type-weight-control)}
-:is(main[data-view],.modal) .analysis-metrics b{font-size:var(--type-section);font-weight:var(--type-weight-heading);line-height:1.25}
+:is(main[data-view],.modal) .analysis-metrics b{font-size:var(--type-section);font-weight:var(--type-weight-heading);line-height:var(--leading-tight)}
 .sidebar .project-name,.sidebar .nav button,.bottom-nav button{
  font-size:var(--type-control);font-weight:var(--type-weight-control);line-height:var(--leading-label);
 }
