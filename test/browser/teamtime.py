@@ -1,5 +1,7 @@
 import os
 import subprocess
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -421,6 +423,101 @@ def verify_workspace(browser, base, width):
         print(f"Chromium {width}px: synthesis workspace navigation and dashboard persistence passed.")
 
 
+def verify_workspace_qa(browser, base):
+    url = base + "/synthesis/ui/workspace.html"
+    with browser.new_context(viewport={"width": 320, "height": 768}) as owner, \
+         browser.new_context() as first, browser.new_context() as second:
+        page = owner.new_page()
+        guest_a = first.new_page()
+        guest_b = second.new_page()
+        project = create_project(page, base, "QA 협업")
+        for guest, nickname in ((guest_a, "민"), (guest_b, "준")):
+            post(guest, base + "/api/join", {"code": project["inviteCode"], "nickname": nickname})
+        api = base + "/api/projects/" + project["projectId"]
+        today = datetime.now(ZoneInfo("Asia/Seoul")).date()
+        monday = (today + timedelta(days=7 - today.weekday())).isoformat()
+        for member in (page, guest_a, guest_b):
+            post(member, api + "/confirmations", {"start_date": monday, "end_date": monday})
+        post(page, api + "/tasks", {"title": "새로고침해도 남는 카드"})
+
+        page.bring_to_front()
+        page.clock.install()
+        page.goto(url + "#tasks")
+        card = page.locator("#page-body section article").get_by_text("새로고침해도 남는 카드")
+        expect(card).to_be_visible()
+        page.reload()
+        expect(card).to_be_visible()
+
+        page.goto(url + "#schedule")
+        page.locator('a[href="#content"]').focus()
+        page.keyboard.press("Enter")
+        expect(page).to_have_url(url + "#schedule")
+        expect(page.locator("#content")).to_be_focused()
+        page.get_by_text("내 일정 관리", exact=True).click()
+        page.get_by_text("일정 추가", exact=True).click()
+        editor = page.locator("#personal-schedule-editor details").first
+        editor.get_by_label("제목", exact=True).fill("보존할 제목")
+        page.get_by_role("button", name="월간", exact=True).click()
+        expect(editor.get_by_label("제목", exact=True)).to_have_value("보존할 제목")
+        editor.get_by_label("종류").select_option("date")
+        expect(editor.get_by_label("반복 일정 유지")).to_be_checked()
+
+        page.goto(url + "#meetings")
+        proposer = page.locator("#page-body form")
+        expect(proposer.get_by_role("button", name="추천 찾기")).to_be_enabled()
+        expect(page.locator(".tt-heatmap")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        page.get_by_role("button", name="다음 주", exact=True).click()
+        for field, value in (("시작일", monday), ("종료일", monday), ("검색 시작(분)", "660"), ("검색 종료(분)", "720")):
+            proposer.get_by_label(field, exact=True).fill(value)
+        proposer.get_by_role("checkbox", name="준", exact=True).uncheck()
+        proposer.get_by_role("button", name="추천 찾기", exact=True).click()
+        confirm = page.get_by_role("button", name="확정", exact=True)
+        expect(confirm).to_be_visible()
+        expect(page.get_by_text("참석자: 방장, 민", exact=True)).to_be_visible()
+        expect(page.locator(".tt-heatmap")).to_be_visible()
+        schedule_requests = []
+        def track_schedules(request):
+            if request.method == "GET" and request.url == api + "/schedules":
+                schedule_requests.append(request.url)
+        page.on("request", track_schedules)
+        proposer.get_by_role("checkbox", name="민", exact=True).uncheck()
+        proposer.get_by_role("checkbox", name="준", exact=True).check()
+        expect(confirm).to_have_count(0)
+        expect(page.locator(".tt-heatmap")).to_be_visible()
+        assert schedule_requests == []
+        page.remove_listener("request", track_schedules)
+        proposer.get_by_role("button", name="추천 찾기", exact=True).click()
+        expect(page.get_by_text("참석자: 방장, 준", exact=True)).to_be_visible()
+        at_eleven = page.locator(".tt-heatmap tr").filter(has=page.get_by_role("rowheader", name="11:00", exact=True)).locator("td").first
+        expect(at_eleven).to_have_text("2/2")
+        page.get_by_role("textbox", name="회의 제목", exact=True).fill("QA 회의")
+        confirm.click()
+        expect(at_eleven).to_have_text("0/2")
+        stored = page.request.get(api + "/meetings").json()
+        assert set(stored[0]["attendees"]) == {p.request.get(base+"/api/me").json()["id"] for p in (page, guest_b)}
+        page.get_by_text("회의 수정", exact=True).click()
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.get_by_role("button", name="회의 취소", exact=True).click()
+        expect(at_eleven).to_have_text("2/2")
+
+        page.goto(url + "#settings")
+        name = page.get_by_label("이름", exact=True)
+        expect(name).to_have_value("QA 협업")
+        name.fill("저장하지 않은 입력")
+        record = page.request.get(api).json()
+        change = page.request.patch(api, data={"name": "다른 탭에서 수정", "version": record["version"]})
+        assert change.ok, change.text()
+        await_refresh = page.get_by_role("button", name="변경 사항 불러오기")
+        page.clock.run_for(15_100)
+        expect(await_refresh).to_be_visible()
+        expect(name).to_have_value("저장하지 않은 입력")
+        page.once("dialog", lambda dialog: dialog.accept())
+        await_refresh.click()
+        expect(name).to_have_value("다른 탭에서 수정")
+    print("Chromium 320px: QA board reload, draft, meeting selection, heatmap, and project update passed.")
+
+
 def verify_preview_direct_access(browser, base):
     with browser.new_context() as context:
         page = context.new_page()
@@ -751,6 +848,8 @@ def main():
             with test_server() as base:
                 for width in (390, 1440):
                     verify_workspace(browser, base, width)
+            with test_server() as base:
+                verify_workspace_qa(browser, base)
             # Isolate the layout fixture from the functional suite's demo-start quota.
             # The real rate limiter stays enabled for both disposable servers.
             with test_server() as base:

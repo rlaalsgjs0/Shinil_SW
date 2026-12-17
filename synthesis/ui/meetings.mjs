@@ -1,20 +1,173 @@
-import {addDays,calendarWeek,slotState,hhmm,hasConfirmedPeriod} from '/shared/availability.js';
+import {addDays,calendarWeek,createSlotReader,hhmm,hasConfirmedPeriod} from '/shared/availability.js';
 export function mountMeetings(root,project,meetings,client){
- root.replaceChildren();const el=(tag,t='')=>{const n=document.createElement(tag);n.textContent=t;return n;};const form=el('form');root.append(form);
- const field=(label,type,value)=>{const l=el('label',label+' '),n=el('input');n.type=type;n.value=value;l.append(n);form.append(l);return n;};
+ root.replaceChildren();const el=(tag,t='',className='')=>{const n=document.createElement(tag);n.textContent=t;n.className=className;return n;};const form=el('form');root.append(form);
+ const field=(label,type,value,parent=form)=>{const l=el('label',label+' '),n=el('input');n.type=type;n.value=value;l.append(n);parent.append(l);return n;};
  const today=new Date().toLocaleDateString('en-CA',{timeZone:project.timezone||'Asia/Seoul'});
  const start=field('시작일','date',today),end=field('종료일','date',addDays(today,6)),duration=field('회의 길이(분)','number',60),from=field('검색 시작(분)','number',540),to=field('검색 종료(분)','number',1320),top=field('추천 개수','number',5);
  duration.min=30;duration.max=480;duration.step=30;from.step=30;to.step=30;top.min=1;top.max=20;
  const mode=el('select');for(const [v,t] of [['all','전원 참석'],['max','최대 인원']]){const o=el('option',t);o.value=v;mode.append(o);}mode.setAttribute('aria-label','추천 방식');form.append(mode);
- const checks=[];for(const m of project.members){const selected=field(m.nickname,'checkbox',''),required=field('필수 참석','checkbox','');selected.checked=true;checks.push({id:m.id,selected,required});}
+ const checks=[];for(const m of project.members){const group=el('fieldset');group.className='tt-meeting-member';group.append(el('legend',m.nickname));form.append(group);const selected=field(m.nickname,'checkbox','',group),required=field(m.nickname+' 필수 참석','checkbox','',group);selected.checked=true;checks.push({id:m.id,selected,required});}
  const weekends=field('주말 포함','checkbox',''),avoid=field('회피 시간 포함','checkbox',''),overlap=field('중복 후보 포함','checkbox','');weekends.checked=true;
+ let recommendationGeneration=0,confirming=false;
  const submit=el('button','추천 찾기');form.append(submit);const status=el('p');status.setAttribute('role','status');root.append(status);const results=el('section');root.append(results);const list=el('section');root.append(list);
- function renderList(items){list.replaceChildren(el('h2','회의 목록'));for(const m of items){const row=el('article');row.append(el('h3',m.title),el('p',m.start_at+' – '+m.end_at+' · '+m.status),el('p',m.agenda||''));if(m.status==='confirmed'){const a=el('a','ICS 내보내기');a.href=client.ics(project.id,m.id);a.download='';row.append(a);if(project.member.role==='owner'){const panel=el('details');panel.append(el('summary','회의 수정'));const title=el('input');title.value=m.title;title.setAttribute('aria-label','회의 제목');const agenda=el('textarea');agenda.value=m.agenda||'';agenda.setAttribute('aria-label','안건');const editField=(label,type,value)=>{const l=el('label',label+' '),n=el('input');n.type=type;n.value=value;l.append(n);panel.append(l);return n;};const date=editField('날짜','date',m.start_at.slice(0,10)),begin=editField('시작','time',m.start_at.slice(11,16)),finish=editField('종료','time',m.end_at.slice(0,10)>m.start_at.slice(0,10)?'00:00':m.end_at.slice(11,16));begin.step=finish.step=1800;const attendees=project.members.map(member=>{const c=editField(member.nickname,'checkbox','');c.checked=m.attendees.includes(member.id);return {id:member.id,c};});const allow=editField('회피 시간 허용','checkbox','');const save=el('button','저장'),cancel=el('button','회의 취소');save.type=cancel.type='button';async function change(body,button){button.disabled=true;try{await client.updateMeeting(project.id,m.id,{version:m.version,...body});status.textContent='변경 완료';renderList(await client.meetings(project.id));}catch(e){status.textContent=e.message;button.disabled=false;}}save.onclick=()=>change({title:title.value,agenda:agenda.value,date:date.value,start:begin.value,end:finish.value==='00:00'?'24:00':finish.value,attendees:attendees.filter(x=>x.c.checked).map(x=>x.id),includeAvoid:allow.checked},save);cancel.onclick=()=>{if(window.confirm('회의를 취소할까요?'))change({cancel:true},cancel);};panel.append(title,agenda,save,cancel);row.append(panel);}}list.append(row);}}
+ function invalidateRecommendation(message='조건이 변경되었습니다. 다시 추천을 찾아 주세요.'){
+  recommendationGeneration++;
+  results.replaceChildren();
+  status.textContent=message;
+ }
+ async function refreshMeetingViews(message){
+  invalidateRecommendation(message);
+  const [updated,heatUpdated]=await Promise.allSettled([client.meetings(project.id),renderHeat(true)]);
+  if(!root.contains(form))return;
+  if(updated.status==='fulfilled')renderList(updated.value);
+  if(updated.status==='rejected'||heatUpdated.status==='rejected'||heatUpdated.value===false){
+   status.textContent=message+' · 회의 목록 또는 시간표를 갱신하지 못했습니다. 화면을 새로고침하세요.';
+  }
+ }
+ function renderList(items){list.replaceChildren(el('h2','회의 목록'));for(const m of items){const row=el('article');row.append(el('h3',m.title),el('p',m.start_at+' – '+m.end_at+' · '+m.status),el('p',m.agenda||''));if(m.status==='confirmed'){const a=el('a','ICS 내보내기');a.href=client.ics(project.id,m.id);a.download='';row.append(a);if(project.member.role==='owner'){const panel=el('details');panel.append(el('summary','회의 수정'));const title=el('input');title.value=m.title;title.setAttribute('aria-label','회의 제목');const agenda=el('textarea');agenda.value=m.agenda||'';agenda.setAttribute('aria-label','안건');const editField=(label,type,value)=>{const l=el('label',label+' '),n=el('input');n.type=type;n.value=value;l.append(n);panel.append(l);return n;};const date=editField('날짜','date',m.start_at.slice(0,10)),begin=editField('시작','time',m.start_at.slice(11,16)),finish=editField('종료','time',m.end_at.slice(0,10)>m.start_at.slice(0,10)?'00:00':m.end_at.slice(11,16));begin.step=finish.step=1800;const attendees=project.members.map(member=>{const c=editField(member.nickname,'checkbox','');c.checked=m.attendees.includes(member.id);return {id:member.id,c};});const allow=editField('회피 시간 허용','checkbox','');const save=el('button','저장'),cancel=el('button','회의 취소');save.type=cancel.type='button';async function change(body,button){button.disabled=true;try{await client.updateMeeting(project.id,m.id,{version:m.version,...body});await refreshMeetingViews('변경 완료');}catch(e){status.textContent=e.message;button.disabled=false;}}save.onclick=()=>change({title:title.value,agenda:agenda.value,date:date.value,start:begin.value,end:finish.value==='00:00'?'24:00':finish.value,attendees:attendees.filter(x=>x.c.checked).map(x=>x.id),includeAvoid:allow.checked},save);cancel.onclick=()=>{if(window.confirm('회의를 취소할까요?'))change({cancel:true},cancel);};panel.append(title,agenda,save,cancel);row.append(panel);}}list.append(row);}}
  renderList(meetings);
- const heat=el('section');root.append(heat);let week=calendarWeek(today,1).startDate,heatGeneration=0;
- async function renderHeat(){const generation=++heatGeneration;heat.replaceChildren(el('h2','팀 가용 시간표'));const bar=el('div');heat.append(bar);for(const [label,offset] of [['이전 주',-7],['다음 주',7]]){const b=el('button',label);b.type='button';b.onclick=()=>{week=addDays(week,offset);renderHeat();};bar.append(b);}bar.append(el('span',week+' ~ '+addDays(week,6)));try{const data=await client.schedules(project.id);if(generation!==heatGeneration||!root.contains(heat))return;const ids=checks.filter(x=>x.selected.checked).map(x=>x.id);const period=project.availability_request??{start_date:week,end_date:addDays(week,6)};const missing=project.members.filter(m=>!hasConfirmedPeriod(data.confirmations,m.id,period));heat.append(el('p','미제출: '+(missing.map(m=>m.nickname).join(', ')||'없음')));const table=el('table');table.className='tt-heatmap';const header=el('tr');header.append(el('th','시간'));for(let d=0;d<7;d++)header.append(el('th',addDays(week,d).slice(5)));table.append(header);for(let n=0;n<1440;n+=30){const row=el('tr');row.append(el('th',hhmm(n)));for(let d=0;d<7;d++){const states=ids.map(id=>slotState(data,id,addDays(week,d),n,n+30)),ok=states.filter(x=>x==='available').length,unknown=states.filter(x=>x==='unknown').length;const cell=el('td',ok+'/'+ids.length+(unknown?' ?'+unknown:''));cell.style.backgroundColor=!ids.length||unknown?'#64748b':ok===ids.length?'#166534':ok?'#92400e':'#991b1b';cell.style.color='#fff';cell.title='가능 '+ok+'명, 미입력 '+unknown+'명';row.append(cell);}table.append(row);}heat.append(table);}catch(e){if(generation===heatGeneration)heat.append(el('p',e.message));}}
- for(const c of checks)c.selected.addEventListener('change',renderHeat);
- submit.disabled=true;client.preferences(project.id).then(p=>{if(!root.contains(form))return;for(const [input,key] of [[start,'startDate'],[end,'endDate'],[duration,'duration'],[from,'from'],[to,'to'],[top,'topN'],[mode,'mode']])if(p[key]!=null&&(!['startDate','endDate'].includes(key)||p[key]>=today))input.value=p[key];for(const [input,key] of [[weekends,'weekends'],[avoid,'includeAvoid'],[overlap,'overlap']])if(typeof p[key]==='boolean')input.checked=p[key];for(const c of checks){if(Array.isArray(p.selected))c.selected.checked=p.selected.includes(c.id);if(Array.isArray(p.required))c.required.checked=p.required.includes(c.id);}}).catch(e=>{status.textContent='추천 설정 복원 실패: '+e.message;}).finally(()=>{submit.disabled=false;if(root.contains(form))renderHeat();});
+ const heat=el('section');root.append(heat);
+ let week=calendarWeek(today,1).startDate,heatGeneration=0,scheduleRequest;
+ function scheduleSnapshot(refresh){
+  if(refresh||!scheduleRequest){
+   const request=client.schedules(project.id).catch(error=>{
+    if(scheduleRequest===request)scheduleRequest=null;
+    throw error;
+   });
+   scheduleRequest=request;
+  }
+  return scheduleRequest;
+ }
+ async function renderHeat(refresh=false){
+  const generation=++heatGeneration;
+  heat.replaceChildren(el('h2','팀 가용 시간표'));
+  const bar=el('div');heat.append(bar);
+  for(const [label,offset] of [['이전 주',-7],['다음 주',7]]){
+   const b=el('button',label);b.type='button';b.onclick=()=>{week=addDays(week,offset);renderHeat(true);};bar.append(b);
+  }
+  bar.append(el('span',week+' ~ '+addDays(week,6)));
+  try{
+   const data=await scheduleSnapshot(refresh);
+   const isCurrent=()=>generation===heatGeneration&&root.contains(heat);
+   if(!isCurrent())return;
+   const ids=checks.filter(x=>x.selected.checked).map(x=>x.id);
+   const period=project.availability_request??{start_date:week,end_date:addDays(week,6)};
+   const missing=project.members.filter(m=>!hasConfirmedPeriod(data.confirmations,m.id,period));
+   const dates=Array.from({length:7},(_,day)=>addDays(week,day));
+   const table=el('table');table.className='tt-heatmap';
+   const header=el('tr');header.append(el('th','시간'));
+   for(const date of dates)header.append(el('th',date.slice(5)));
+   table.append(header);
+   const columns=[];
+   for(const date of dates){
+    const readers=ids.map(id=>createSlotReader(data,id,date));
+    const counts=[];
+    for(let n=0;n<1440;n+=30){
+     let ok=0,unknown=0;
+     for(const read of readers){
+      const state=read(n,n+30);
+      if(state==='available')ok++;
+      if(state==='unknown')unknown++;
+     }
+     counts.push({ok,unknown});
+    }
+    columns.push(counts);
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(!isCurrent())return;
+   }
+   for(let n=0;n<1440;n+=30){
+    const row=el('tr');row.append(el('th',hhmm(n)));
+    for(const counts of columns){
+     const {ok,unknown}=counts[n/30];
+     const cell=el('td',ok+'/'+ids.length+(unknown?' ?'+unknown:''));
+     cell.style.backgroundColor=!ids.length||unknown?'#64748b':ok===ids.length?'#166534':ok?'#92400e':'#991b1b';
+     cell.style.color='#fff';cell.title='가능 '+ok+'명, 미입력 '+unknown+'명';row.append(cell);
+    }
+    table.append(row);
+   }
+   const scroll=el('div');scroll.className='tt-heatmap-scroll';scroll.tabIndex=0;
+   scroll.setAttribute('role','region');scroll.setAttribute('aria-label','주간 팀 가용 시간표');
+   scroll.append(table);heat.append(el('p','표를 가로로 이동해 나머지 날짜를 볼 수 있습니다.','tt-heatmap-hint'),scroll);
+   return true;
+  }catch(e){
+   if(generation===heatGeneration)heat.append(el('p','시간표를 불러오지 못했습니다. '+e.message));
+   return false;
+  }
+ }
+ function syncRequired(){
+  for(const {selected,required} of checks){
+   if(!selected.checked)required.checked=false;
+   required.disabled=!selected.checked;
+  }
+ }
+ form.addEventListener('input',()=>{syncRequired();invalidateRecommendation();});
+ for(const c of checks)c.selected.addEventListener('change',()=>renderHeat());
+ submit.disabled=true;
+ client.preferences(project.id).then(p=>{
+  if(!root.contains(form)||recommendationGeneration!==0)return;
+  for(const [input,key] of [[start,'startDate'],[end,'endDate'],[duration,'duration'],[from,'from'],[to,'to'],[top,'topN'],[mode,'mode']]){
+   if(p[key]!=null&&(!['startDate','endDate'].includes(key)||p[key]>=today))input.value=p[key];
+  }
+  for(const [input,key] of [[weekends,'weekends'],[avoid,'includeAvoid'],[overlap,'overlap']]){
+   if(typeof p[key]==='boolean')input.checked=p[key];
+  }
+  for(const {id,selected,required} of checks){
+   if(Array.isArray(p.selected))selected.checked=p.selected.includes(id);
+   if(Array.isArray(p.required))required.checked=p.required.includes(id);
+  }
+ }).catch(e=>{status.textContent='추천 설정 복원 실패: '+e.message;}).finally(()=>{
+  submit.disabled=false;
+  if(root.contains(form)){syncRequired();renderHeat();}
+ });
 
- form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;results.replaceChildren();status.textContent='추천 중';try{const opts={startDate:start.value,endDate:end.value,duration:Number(duration.value),from:Number(from.value),to:Number(to.value),topN:Number(top.value),mode:mode.value,selected:checks.filter(x=>x.selected.checked).map(x=>x.id),required:checks.filter(x=>x.required.checked).map(x=>x.id),weekends:weekends.checked,includeAvoid:avoid.checked,overlap:overlap.checked,upcoming:true};const response=await client.recommend(project.id,opts);status.textContent=response.items.length+'개 후보';for(const item of response.items){const row=el('article');row.append(el('p',item.date+' '+item.start+'–'+item.end+' · '+item.attending.length+'/'+item.total+'명'));if(project.member.role==='owner'){const title=el('input');title.placeholder='회의 제목';title.setAttribute('aria-label','회의 제목');const agenda=el('textarea');agenda.placeholder='안건';agenda.setAttribute('aria-label','안건');const confirm=el('button','확정');confirm.type='button';let requestId=crypto.randomUUID();confirm.onclick=async()=>{if(!title.value.trim()){status.textContent='회의 제목을 입력하세요.';return;}confirm.disabled=true;try{await client.createMeeting(project.id,{...opts,date:item.date,start:item.start,end:item.end,attendees:item.attending,title:title.value,agenda:agenda.value,requestId});status.textContent='회의 확정 완료';try{renderList(await client.meetings(project.id));}catch{status.textContent='회의 확정 완료 · 목록 새로고침 필요';}}catch(e){status.textContent=e.message;confirm.disabled=false;}};row.append(title,agenda,confirm);}results.append(row);}}catch(e){status.textContent=e.message;}finally{submit.disabled=false;}};
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(confirming||submit.disabled)return;
+  submit.disabled=true;
+  invalidateRecommendation('추천 중');
+  const generation=recommendationGeneration;
+  const opts={
+   startDate:start.value,endDate:end.value,duration:Number(duration.value),from:Number(from.value),to:Number(to.value),
+   topN:Number(top.value),mode:mode.value,selected:checks.filter(x=>x.selected.checked).map(x=>x.id),
+   required:checks.filter(x=>x.required.checked).map(x=>x.id),weekends:weekends.checked,
+   includeAvoid:avoid.checked,overlap:overlap.checked,upcoming:true,
+  };
+  try{
+   const response=await client.recommend(project.id,opts);
+   if(generation!==recommendationGeneration||!root.contains(form))return;
+   void renderHeat(true);
+   status.textContent=response.items.length+'개 후보';
+   const names=new Map(project.members.map(member=>[member.id,member.nickname]));
+   for(const item of response.items){
+    const row=el('article');
+    row.append(
+     el('p',item.date+' '+item.start+'–'+item.end+' · '+item.attending.length+'/'+item.total+'명'),
+     el('p','참석자: '+item.attending.map(id=>names.get(id)??id).join(', '))
+    );
+    if(project.member.role==='owner'){
+     const title=el('input');title.placeholder='회의 제목';title.setAttribute('aria-label','회의 제목');
+     const agenda=el('textarea');agenda.placeholder='안건';agenda.setAttribute('aria-label','안건');
+     const confirm=el('button','확정');confirm.type='button';
+     const requestId=crypto.randomUUID();
+     confirm.onclick=async()=>{
+      if(confirming||submit.disabled||generation!==recommendationGeneration||!root.contains(row))return;
+      if(!title.value.trim()){status.textContent='회의 제목을 입력하세요.';return;}
+      confirming=true;confirm.disabled=true;
+      try{
+       await client.createMeeting(project.id,{
+        ...opts,date:item.date,start:item.start,end:item.end,attendees:item.attending,
+        title:title.value,agenda:agenda.value,requestId,
+       });
+       await refreshMeetingViews('회의 확정 완료');
+      }catch(error){status.textContent=error.message;confirm.disabled=false;}
+      finally{confirming=false;}
+     };
+     row.append(title,agenda,confirm);
+    }
+    results.append(row);
+   }
+  }catch(error){
+   if(generation===recommendationGeneration)status.textContent=error.message;
+  }finally{submit.disabled=false;}
+ };
 }

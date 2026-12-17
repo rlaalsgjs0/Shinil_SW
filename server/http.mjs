@@ -6,12 +6,14 @@ export const json=(res,status,data,cookie)=>{res.writeHead(status,{'content-type
 
 export async function readBody(req){
   if(req.method==='GET'||req.method==='HEAD')return {};
-  let raw='';
+  const chunks=[];
+  let size=0;
   for await(const chunk of req){
-    raw+=chunk;
-    if(raw.length>1_000_000)fail(413,'요청이 너무 큽니다.');
+    chunks.push(chunk);
+    size+=chunk.length;
+    if(size>1_000_000)fail(413,'요청이 너무 큽니다.');
   }
-  if(!raw)return {};
-  try{return JSON.parse(raw);}
+  if(!size)return {};
+  try{return JSON.parse(Buffer.concat(chunks,size).toString('utf8'));}
   catch{fail(400,'요청 형식이 올바르지 않습니다.');}
 }

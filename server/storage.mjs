@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { notificationType } from '../public/shared/notification-types.js';
 import { fail, json } from './http.mjs';
 
@@ -31,15 +31,24 @@ export function meetingsWithAttendees(db,projectId,{confirmedOnly=false,range}={
   return [...meetings.values()];
 }
 
-export function mutateOnce(db, res, scope, key, status, mutate) {
+export function mutateOnce(db, res, scope, key, status, mutate, payload) {
   if (key != null && (typeof key !== 'string' || key.length > 128)) {
     fail(400,'요청 ID가 올바르지 않습니다.');
   }
+  const fingerprint=key&&payload&&createHash('sha256').update(JSON.stringify(payload,(name,value)=>
+    value&&typeof value==='object'&&!Array.isArray(value)?
+      Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]])):value)).digest('hex');
   const result=tx(db,()=>{
     const previous=key&&one(db,'SELECT response,status FROM idempotency WHERE scope=? AND key=?',scope,key);
-    if(previous)return {status:previous.status,data:JSON.parse(previous.response)};
+    if(previous){
+      const stored=JSON.parse(previous.response);
+      if(fingerprint&&stored.fingerprint!==fingerprint){
+        fail(409,'이 요청은 이미 저장되었습니다. 입력 내용이 바뀌었거나 이전 저장 내용을 확인할 수 없습니다. 먼저 목록에서 기존 항목을 확인하세요.');
+      }
+      return {status:previous.status,data:fingerprint?stored.data:stored};
+    }
     const data=mutate();
-    if(key)run(db,'INSERT INTO idempotency VALUES (?,?,?,NULL,?)',scope,key,JSON.stringify(data),status);
+    if(key)run(db,'INSERT INTO idempotency VALUES (?,?,?,NULL,?)',scope,key,JSON.stringify(fingerprint?{fingerprint,data}:data),status);
     return {status,data};
   });
   return json(res,result.status,result.data);

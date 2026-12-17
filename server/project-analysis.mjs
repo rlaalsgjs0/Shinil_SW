@@ -14,7 +14,7 @@ export function captureProgressHistory(db,at=new Date()){
    const roles=all(db,'SELECT r.* FROM roles r JOIN tasks t ON t.id=r.task_id WHERE t.project_id=?',p.id);
    const edges=all(db,'SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id=d.task_id WHERE t.project_id=?',p.id);
    const ready=taskReadiness(tasks,roles,edges);
-   const summary=analysisSummary({tasks:tasks.map(t=>({...t,...ready.get(t.id)})),progress:progress(tasks,roles)});
+   const summary=analysisSummary({tasks:tasks.map(t=>({...t,...ready.get(t.id)})),progress:progress(tasks,roles,null,ready)});
    run(db,`INSERT INTO project_progress_history VALUES (?,?,?,?,?)
     ON CONFLICT(project_id,date) DO UPDATE SET progress=excluded.progress,total=excluded.total,completed=excluded.completed
     WHERE progress IS NOT excluded.progress OR total<>excluded.total OR completed<>excluded.completed`,p.id,projectDay(p,at),summary.progress,summary.total,summary.completed);
