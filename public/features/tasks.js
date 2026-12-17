@@ -103,7 +103,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
     <div class="task-overview">
      <div class="task-summary">
       <div class="task-identity"><span class="task-name">
-       ${children.length?`<button type="button" class="link small task-toggle" data-action="toggle-task" data-id="${id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}" aria-controls="task-children-${id}">${collapsed?'▶':'▼'}</button>`:''}
+       ${children.length?`<button type="button" class="link small task-toggle" data-action="toggle-task" data-id="${id}" aria-label="${esc(task.title)} ${collapsed?'펼치기':'접기'}" aria-expanded="${!collapsed}" aria-controls="task-children-${id}"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${collapsed?'m9 6 6 6-6 6':'m6 9 6 6 6-6'}"/></svg></button>`:''}
        <button type="button" class="link task-title" data-action="task-detail" data-id="${id}" aria-haspopup="dialog">${esc(task.title)}</button></span>
        <span class="pill ${task.status||'todo'}">${label(task.status||'todo')}</span>
        ${task.priority==='high'?'<span class="pill late">높은 우선순위</span>':''}
