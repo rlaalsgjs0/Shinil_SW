@@ -82,7 +82,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
     <label>예상 소요 시간<input type="number" name="estimate" min="0" step="0.5" value="${esc(task.estimate??'')}"></label>
    </div>
    <label>참고 링크<input type="url" name="link" value="${esc(task.link||'')}"></label>
-   ${state.me.role==='owner'?`<label>대표 담당자 (상위 과제 조율)<select name="lead_id">
+   ${state.me.role==='owner'?`<label>담당자<select name="lead_id">
     <option value="">없음</option>
     ${activeMembers().map(m=>`<option value="${m.id}" ${task.lead_id===m.id?'selected':''}>${esc(m.nickname)}</option>`).join('')}
    </select></label>`:''}
@@ -115,18 +115,10 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   const percent=Math.min(100,Math.max(0,Math.round(task.progress*100)));
   return `<div class="task-progress"><progress class="progress" value="${percent}" max="100" aria-label="${esc(task.title)} 진행률"></progress><span class="muted tiny">${percent}%</span></div>`;
  }
- function taskAssignees(task,assigned){
-  const lead=task.lead_id?'대표 '+esc(member(task.lead_id)):'';
-  const ids=[...new Set(assigned.map(r=>r.member_id).filter(id=>id&&id!==task.lead_id))];
-  if(!ids.length)return lead||'담당자 미배정';
-  const names=ids.slice(0,3).map(id=>esc(member(id))).join(', ')+(ids.length>3?` 외 ${ids.length-3}명`:'');
-  return lead?`${lead} · 역할 ${names}`:'역할 '+names;
- }
  function taskTree(){
-  const {tasks,roles}=state.tasks;
+  const {tasks}=state.tasks;
   function renderTask(task,depth,index,siblingCount){
    const children=tasks.filter(child=>child.parent_id===task.id);
-   const assigned=roles.filter(role=>role.task_id===task.id);
    const collapsed=state.collapsed.has(task.id),id=esc(task.id);
    return `<div class="task depth-${depth}" id="task-${id}" tabindex="-1">
     <div class="task-overview">
@@ -138,7 +130,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
        ${task.priority==='high'?'<span class="pill late">높은 우선순위</span>':''}
        ${task.blocked_by?.length?'<span class="pill blocked">선행 작업 대기</span>':''}
       </div>
-      <div class="task-meta"><span>${task.due_date?`마감 ${esc(task.due_date)}`:'마감일 없음'}</span>${task.due_date&&task.status!=='done'?deadlineText(task):''}<span>${taskAssignees(task,assigned)}</span>${children.length?`<span>하위 과제 ${children.length}개</span>`:''}</div>
+      <div class="task-meta"><span>${task.due_date?`마감 ${esc(task.due_date)}`:'마감일 없음'}</span>${task.due_date&&task.status!=='done'?deadlineText(task):''}<span>${task.lead_id?'담당자 '+esc(member(task.lead_id)):'담당자 미배정'}</span>${children.length?`<span>하위 과제 ${children.length}개</span>`:''}</div>
       ${taskProgress(task)}
      </div>
      ${taskActions(task,depth,index,siblingCount)}
@@ -152,6 +144,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   if(!task)return '<p class="muted">과제를 찾을 수 없습니다.</p>';
   const id=esc(task.id),children=state.tasks.tasks.filter(t=>t.parent_id===task.id);
   const assigned=state.tasks.roles.filter(r=>r.task_id===task.id),owner=state.me.role==='owner';
+  const addRole=owner&&!children.length?`<button type="button" class="small ghost" data-action="add-role" data-id="${id}">역할 추가</button>`:'';
   return `<div class="task-detail-flow">
     <div class="row"><span class="pill ${task.status||'todo'}">${label(task.status||'todo')}</span><span class="pill">${priorityText[task.priority]||'보통'}</span>${task.can_manage?`<button type="button" class="small ghost" data-action="edit-task" data-id="${id}">과제 편집</button>`:''}</div>
     ${taskProgress(task)}
@@ -161,15 +154,15 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
      <div><dt>시작 예정</dt><dd>${esc(task.start_date||'미설정')}</dd></div>
      <div><dt>목표 완료</dt><dd>${esc(task.target_date||'미설정')}</dd></div>
      <div><dt>예상 시간</dt><dd>${task.estimate==null?'미입력':esc(task.estimate)+'시간'}</dd></div>
-     <div><dt>담당자</dt><dd>${taskAssignees(task,assigned)}</dd></div>
-     ${task.lead_id?`<div><dt>대표 담당자</dt><dd>${esc(member(task.lead_id))}</dd></div>`:''}
+     <div><dt>담당자</dt><dd>${task.lead_id?esc(member(task.lead_id)):'미배정'}</dd></div>
      </dl>${task.description?`<p class="task-detail-description">${esc(task.description)}</p>`:''}
      ${task.link?`<a href="${esc(task.link)}" target="_blank" rel="noopener">참고 링크</a>`:''}
     </section>
-    <section class="task-detail-section"><div class="row between"><h3>${children.length?'하위 과제':'담당 역할'}</h3>${!children.length&&owner?`<button type="button" class="small ghost" data-action="add-role" data-id="${id}">역할 추가</button>`:''}</div>
-     ${children.length?`<div class="list">${children.map(t=>`<button type="button" class="ghost task-child-link" data-action="task-detail" data-id="${esc(t.id)}">${esc(t.title)}</button>`).join('')}</div>`:`<div class="list">${assigned.map(role=>`<div class="list-item task-detail-role"><div class="row between"><b>${esc(member(role.member_id))}</b><span class="pill ${role.status}">${label(role.status)}</span></div><p>${esc(role.description||'담당 역할')}</p><span class="muted tiny">${role.estimate==null?'시간 미입력':esc(role.estimate)+'시간'}</span><div class="row">${role.member_id===mine()||owner?roleStatusControl(role,`${task.title} · ${role.description||'담당 역할'}`):''}${owner?`<button type="button" class="small ghost" data-action="edit-role" data-id="${esc(role.id)}">편집</button>`:''}</div></div>`).join('')||'<p class="muted">담당 역할 미배정</p>'}</div>`}
-    </section>
+    ${children.length||assigned.length?`<section class="task-detail-section"><div class="row between"><h3>${children.length?'하위 과제':'담당 역할'}</h3>${addRole}</div>
+     ${children.length?`<div class="list">${children.map(t=>`<button type="button" class="ghost task-child-link" data-action="task-detail" data-id="${esc(t.id)}">${esc(t.title)}</button>`).join('')}</div>`:`<div class="list">${assigned.map(role=>`<div class="list-item task-detail-role"><div class="row between"><b>${esc(member(role.member_id))}</b><span class="pill ${role.status}">${label(role.status)}</span></div><p>${esc(role.description||'담당 역할')}</p><span class="muted tiny">${role.estimate==null?'시간 미입력':esc(role.estimate)+'시간'}</span><div class="row">${role.member_id===mine()||owner?roleStatusControl(role,`${task.title} · ${role.description||'담당 역할'}`):''}${owner?`<button type="button" class="small ghost" data-action="edit-role" data-id="${esc(role.id)}">편집</button>`:''}</div></div>`).join('')}</div>`}
+    </section>`:''}
     <section class="task-detail-section"><h3>협업</h3><div class="task-detail-links">
+     ${!assigned.length?addRole:''}
      <button type="button" class="ghost" data-action="task-checklist" data-id="${id}">체크리스트 (${checklistCount(task)})</button>
      <button type="button" class="ghost" data-action="task-dependencies" data-id="${id}">선행 과제 (${task.depends_on?.length??0})</button>
      <button type="button" class="ghost" data-action="comments" data-id="${id}">댓글</button>
@@ -254,7 +247,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   return `<section class="card"><h2>내 마감</h2>
    <span class="pill ${task.due_date<today?'late':'review'}">${status}</span>
    <button type="button" class="link dashboard-item" ${target}>
-    <strong>${esc(task.title)}${role?.description?` · ${esc(role.description)}`:''}${isLead?' · 대표 담당':''}</strong>
+    <strong>${esc(task.title)}${role?.description?` · ${esc(role.description)}`:''}${role&&isLead?' · 과제 담당':''}</strong>
     <span class="tiny">마감 ${esc(task.due_date)}</span>
    </button>
   </section>`;
@@ -263,7 +256,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
  function myTasksView(){
   const today=dateNow(),groups=organizeMyWork(state.tasks.tasks,state.tasks.roles,mine(),today);
   const section=(title,items,completed=false)=>items.length?`<section class="card my-task-group"><h3>${title} · ${items.length}개</h3><ul>${items.map(({role,task,path,isLead})=>{
-   const name=role?(role.description||'담당 역할'):'대표 담당 과제';
+   const name=role?(role.description||'담당 역할'):'담당 과제';
    const itemId=role?`my-role-${esc(role.id)}`:`my-lead-${esc(task.id)}`;
    const leadStatus=task.status?label(task.status):task.progress===1?'완료':'조율 중';
    return `<li class="list-item my-task-item" id="${itemId}" tabindex="-1">
@@ -327,7 +320,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
  function quickTaskForm(task){
   if(!task)return '<p>과제를 찾을 수 없습니다.</p>';
   return `<form id="quick-task-form" data-id="${esc(task.id)}" data-version="${task.version}"><p><b>${esc(task.title)}</b></p><label>우선순위<select name="priority">${['low','normal','high'].map(p=>`<option value="${p}" ${p===task.priority?'selected':''}>${priorityText[p]}</option>`).join('')}</select></label>
-   ${state.me.role==='owner'?`<label>대표 담당자<select name="lead_id"><option value="">없음</option>${activeMembers().map(m=>`<option value="${esc(m.id)}" ${m.id===task.lead_id?'selected':''}>${esc(m.nickname)}</option>`).join('')}</select></label>`:''}<button>저장</button></form>`;
+   ${state.me.role==='owner'?`<label>담당자<select name="lead_id"><option value="">없음</option>${activeMembers().map(m=>`<option value="${esc(m.id)}" ${m.id===task.lead_id?'selected':''}>${esc(m.nickname)}</option>`).join('')}</select></label>`:''}<button>저장</button></form>`;
  }
  async function moveWorkflow(taskId,status,expected){
   const task=state.tasks.tasks.find(t=>t.id===taskId);
