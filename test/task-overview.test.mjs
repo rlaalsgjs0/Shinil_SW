@@ -38,3 +38,16 @@ test('non-managers retain detail and own role status without owner-only actions'
  assert.match(detail,/class="role-status"/);
  assert.match(detail,/data-action="comments"/);
 });
+test('task list follows lead changes and only shows distinct additional role members',()=>{
+ const {task,state,role}=fixture(false);
+ const feature=createTaskFeature(state,{mine:()=> 'me',member:id=>id==='me'?'민수':'지수'});
+ state.tasks.roles.push({...role,id:'r2'});
+ task.lead_id='me';
+ assert.match(feature.tasksView(),/<span>대표 민수<\/span>/);
+ task.lead_id='other';
+ assert.match(feature.tasksView(),/<span>대표 지수 · 역할 민수<\/span>/);
+ task.lead_id=null;
+ assert.match(feature.tasksView(),/<span>역할 민수<\/span>/);
+ state.tasks.roles=[];
+ assert.match(feature.tasksView(),/<span>담당자 미배정<\/span>/);
+});
