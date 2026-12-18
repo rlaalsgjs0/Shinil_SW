@@ -251,18 +251,22 @@ def verify_layout(browser, base, width):
         auth = page.locator(".auth-workspace")
         expect(auth).to_be_visible()
         assert auth.evaluate("""el => Math.abs(el.getBoundingClientRect().width - Math.min(document.documentElement.clientWidth - 32, 1060)) <= 1"""), (width, "authentication workspace width")
-        assert auth.evaluate("""el => {
+        auth_checks = auth.evaluate("""el => {
             const style=getComputedStyle(el), inset=innerWidth<=650?16:24,
                 cards=[...el.querySelectorAll(".auth-card")], inputs=[...el.querySelectorAll("input:not([type=hidden]),textarea")],
                 buttons=[...el.querySelectorAll("button,.button-link")];
-            return parseFloat(style.marginTop)===inset && style.gridTemplateColumns.split(" ").length===(innerWidth<=850?1:2) &&
-                cards.length===3 && cards.every(card=>getComputedStyle(card).rowGap==="12px" &&
+            return {
+                inset:parseFloat(style.marginTop)===inset,
+                columns:style.gridTemplateColumns.split(" ").length===(innerWidth<=850?1:2),
+                cards:cards.length===3 && cards.every(card=>getComputedStyle(card).rowGap==="12px" &&
                     card.scrollWidth<=card.clientWidth+1 && getComputedStyle(card.querySelector("h2")).fontSize==="17px" &&
-                    [...card.children].filter(child=>!child.hidden).every(child=>getComputedStyle(child).marginBlockStart==="0px")) &&
-                inputs.every(field=>getComputedStyle(field).fontSize==="16px" && field.clientWidth<=field.closest("label").clientWidth+1) &&
-                buttons.every(b=>getComputedStyle(b).fontSize==="14px" && b.getBoundingClientRect().height>=44) &&
-                document.documentElement.scrollWidth<=innerWidth+1;
-        }"""), (width, "access form roles, card spacing and responsive geometry")
+                    [...card.children].filter(child=>!child.hidden).every(child=>getComputedStyle(child).marginBlockStart==="0px")),
+                fields:inputs.every(field=>getComputedStyle(field).fontSize==="16px" && field.clientWidth<=field.closest("label").clientWidth+1),
+                controls:buttons.every(b=>getComputedStyle(b).fontSize==="14px" && b.getBoundingClientRect().height>=44),
+                document:document.documentElement.scrollWidth<=innerWidth+1
+            };
+        }""")
+        assert all(auth_checks.values()), (width, "access form roles, card spacing and responsive geometry", auth_checks)
         banner = page.locator("#demo-banner")
         expect(banner).to_be_hidden()
         page.get_by_role("link", name="시연 모드 시작").click()

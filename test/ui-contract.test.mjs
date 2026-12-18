@@ -187,6 +187,7 @@ test('access flows share spacing, form type roles and explicit error presentatio
  assert.equal(value('.auth :is(button,.button-link)','min-height'),'var(--control-height)');
  assert.equal(value('.auth :is(button,.button-link)','font-size'),'var(--type-control)');
  assert.equal(value('.auth h2','font-size'),'var(--type-card)');
+ assert.equal(value('.auth-form input:not([type=checkbox],[type=hidden]),.auth-form textarea','font-size'),'var(--font-body)');
  assert.equal(value('.auth-form-error','border'),'var(--border-width) solid var(--status-danger-ink)');
  assert.equal(value('.auth-code code','overflow-wrap'),'anywhere');
  assert.ok(declarations.filter(d=>d.selector.startsWith('.card:not(')&&d.property==='margin-block-start').every(d=>d.selector.includes('.auth-card')));

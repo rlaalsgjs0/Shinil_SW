@@ -499,7 +499,7 @@ input, select, textarea { accent-color: var(--accent); }
 .auth .auth-form { display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap-group);min-width:0; }
 .auth-form > * { margin:0;min-width:0; }
 .auth-form label { min-width:0; }
-.auth-form input:not([type=checkbox],[type=hidden]),.auth-form textarea { width:100%;max-width:100%;min-width:0; }
+.auth-form input:not([type=checkbox],[type=hidden]),.auth-form textarea { width:100%;max-width:100%;min-width:0;font-size:var(--font-body); }
 .auth-form .check { min-height:var(--control-height);gap:var(--gap-control); }
 .auth-form .check input { flex:none;margin:0; }
 .auth-form-error { margin:0;padding:var(--gap-control) var(--inset-panel);border:var(--border-width) solid var(--status-danger-ink);border-radius:var(--control-radius);font-size:var(--type-control);overflow-wrap:anywhere; }
