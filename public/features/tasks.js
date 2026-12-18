@@ -116,10 +116,11 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   return `<div class="task-progress"><progress class="progress" value="${percent}" max="100" aria-label="${esc(task.title)} 진행률"></progress><span class="muted tiny">${percent}%</span></div>`;
  }
  function taskAssignees(task,assigned){
-  const ids=[...new Set(assigned.map(r=>r.member_id).filter(Boolean))];
-  if(!ids.length&&task.lead_id)return '대표 '+esc(member(task.lead_id));
-  if(!ids.length)return '담당자 미배정';
-  return ids.slice(0,3).map(id=>esc(member(id))).join(', ')+(ids.length>3?` 외 ${ids.length-3}명`:'');
+  const lead=task.lead_id?'대표 '+esc(member(task.lead_id)):'';
+  const ids=[...new Set(assigned.map(r=>r.member_id).filter(id=>id&&id!==task.lead_id))];
+  if(!ids.length)return lead||'담당자 미배정';
+  const names=ids.slice(0,3).map(id=>esc(member(id))).join(', ')+(ids.length>3?` 외 ${ids.length-3}명`:'');
+  return lead?`${lead} · 역할 ${names}`:'역할 '+names;
  }
  function taskTree(){
   const {tasks,roles}=state.tasks;
