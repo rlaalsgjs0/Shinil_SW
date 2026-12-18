@@ -809,7 +809,6 @@ input:focus,select:focus,textarea:focus {border-color:var(--accent)}
 .skip-link:focus{transform:none}
 #main-content:focus,#project-analysis:focus,.meeting-record section:focus{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset-region)}
 .modal input:not([type=checkbox],[type=radio]),.modal select,.modal textarea{max-width:100%;min-width:0;font-size:var(--font-body)}
-.modal :is(button.small,button.ghost,button.link,a.small,summary){min-height:var(--control-height)}
 .modal summary{display:list-item;padding-block:var(--gap-group)}
 .modal .member-checks label{min-height:var(--control-height);align-items:center;overflow-wrap:anywhere}
 .modal .member-checks input{flex-shrink:0}
@@ -851,6 +850,8 @@ body:has(.modal-wrap){overflow:hidden}
 .meeting-workspace .meeting-actions {flex-wrap:wrap}
 :where(main,.auth,.modal) button:is(.small,.link):not(.calendar-event,.calendar-hour,.heat) {min-height:var(--compact-height);line-height:var(--leading-compact)}
 :where(main,.auth,.modal) button:is(.task-toggle,.task-actions button) {min-width:var(--compact-height)}
+/* Dialog targets keep the full size after the ordinary compact-control rule. */
+.modal :is(button.small,button.ghost,button.link,a.small,summary){min-height:var(--control-height)}
 .meeting-download {min-height:var(--compact-height)}
 @media(max-width:850px),(pointer:coarse){
  :where(main,.auth,.modal) button:is(.small,.link):not(.calendar-event,.calendar-hour,.heat),.meeting-download{min-height:var(--control-height)}

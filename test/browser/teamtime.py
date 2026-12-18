@@ -626,6 +626,13 @@ def verify_layout(browser, base, width):
         page.keyboard.press("Escape")
         expect(modal).to_have_count(0)
         expect(page.locator("header.page [data-action='open-appearance']")).to_be_focused()
+        if width == 1440:
+            page.locator("header.page [data-action='open-notices']").click()
+            compact = page.locator(".modal .notice-toolbar button.small:visible")
+            expect(compact).to_have_count(4)
+            assert compact.evaluate_all("buttons => buttons.every(b => b.getBoundingClientRect().height >= 44)"), "desktop modal targets override compact workspace buttons"
+            page.keyboard.press("Escape")
+            expect(page.locator(".modal")).to_have_count(0)
         print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
 
 @contextmanager

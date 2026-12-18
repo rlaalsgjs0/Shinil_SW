@@ -171,4 +171,8 @@ test('workspace and overlay clearance use the shared inset and measured chrome',
  assert.ok(!declarations.some(d=>d.selector==='.meeting-record section[id]'&&d.property==='scroll-margin-block-start'),'Meeting jumps must not add a second header offset');
  assert.equal(value('.modal>header>[data-action="close-modal"]','min-inline-size'),'var(--control-height)');
  assert.equal(value('#toast','overflow-wrap'),'anywhere');
+ const compact=declarations.findIndex(d=>d.selector===':where(main,.auth,.modal) button:is(.small,.link):not(.calendar-event,.calendar-hour,.heat)'&&d.property==='min-height'&&!d.context.length);
+ const modal=declarations.findIndex(d=>d.selector==='.modal :is(button.small,button.ghost,button.link,a.small,summary)'&&d.property==='min-height');
+ assert.ok(compact>=0&&modal>compact,'Full-height modal controls must override equal-specificity compact controls');
+ assert.equal(declarations[modal].value,'var(--control-height)');
 });
