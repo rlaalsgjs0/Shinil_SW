@@ -7,6 +7,7 @@ test('core UI contract tokens remain defined', () => {
   const expected = {
     'space-1':'4px','space-2':'8px','space-3':'12px','space-4':'16px',
     'space-5':'20px','space-6':'24px','control-height':'44px',
+    'calendar-axis-width':'56px','calendar-day-min-width':'86px',
     'compact-height':'36px','inline-target':'24px','border-width':'1px',
     'surface-radius':'14px','control-radius':'8px','icon-size':'20px',
     'icon-inline-size':'18px','icon-stroke':'2px','icon-inline-stroke':'1.5px',
@@ -135,4 +136,13 @@ test('local calendar and heatmap layers preserve ordering', () => {
     const levels = chain.map(layer);
     assert.ok(levels.every((v,i)=>Number.isFinite(v)&&(i===0||v>levels[i-1])), chain.join(' < '));
   }
+});
+
+test('responsive calendar sizing is shared and week tracks use their geometry tokens', () => {
+  assert.match(css, /\.calendar-header,\.calendar-body\{[^}]*grid-template-columns:var\(--calendar-axis-width\) repeat\(7,minmax\(var\(--calendar-day-min-width\),1fr\)\);min-width:calc\(var\(--calendar-axis-width\) \+ 7 \* var\(--calendar-day-min-width\)\)/);
+  assert.match(css, /\.calendar-single \.calendar-header,\.calendar-single \.calendar-body\{grid-template-columns:var\(--calendar-axis-width\) minmax\(0,1fr\);min-width:0\}/);
+  const heatLimit = css.indexOf('.heat-scroll { max-height: 62vh;');
+  const calendarLimit = css.indexOf('.calendar-scroll{max-height:700px}');
+  assert.ok(heatLimit >= 0 && calendarLimit > heatLimit, 'Calendar scroll sizing must override the ordinary heatmap cap');
+  assert.match(css, /@media\(max-width:850px\)\{\.calendar-scroll\{max-height:60vh;min-height:320px\}\}/);
 });

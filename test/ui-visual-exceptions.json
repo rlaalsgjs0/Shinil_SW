@@ -35,34 +35,6 @@
     "reason": "Review responsive layout and interactive target size."
   },
   {
-    "selector": ".calendar-scroll",
-    "property": "max-height",
-    "value": "700px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".calendar-header,.calendar-body",
-    "property": "min-width",
-    "value": "658px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".calendar-scroll",
-    "property": "min-height",
-    "value": "320px",
-    "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
-  },
-  {
-    "selector": ".auth-invite",
-    "property": "max-width",
-    "value": "460px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
     "selector": ".availability-cancel summary",
     "property": "min-height",
     "value": "32px",
@@ -79,9 +51,9 @@
   {
     "selector": ".auth",
     "property": "width",
-    "value": "min(100% - 32px, 1060px)",
+    "value": "min(calc(100% - 2 * var(--space-4)), 1060px)",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Authentication workspace has a deliberately separate 1060px content cap; the viewport gutter uses the shared spacing scale."
   },
   {
     "selector": ".auth-result, .auth-invite",
@@ -93,9 +65,9 @@
   {
     "selector": ".loading[role=status]",
     "property": "width",
-    "value": "min(calc(100% - 32px), 28rem)",
+    "value": "min(calc(100% - 2 * var(--space-4)), 28rem)",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Loading card has a deliberately separate 28rem reading-width cap; the viewport gutter uses the shared spacing scale."
   },
   {
     "selector": ".team-section-nav",
@@ -140,18 +112,18 @@
     "reason": "Review data or miniature geometry and theme contrast."
   },
   {
-    "selector": ".team-shared-calendar",
+    "selector": ".calendar-scroll",
     "property": "max-height",
     "value": "700px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Desktop scroll cap shared by personal and team calendars; verify the sticky time axis and header within the bounded scroll area."
   },
   {
-    "selector": ".team-shared-calendar",
+    "selector": ".calendar-scroll",
     "property": "min-height",
     "value": "320px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Narrow-view scroll floor shared by personal and team calendars; verify short viewports and intentional inner scrolling."
   },
   {
     "selector": ".nav button[aria-current=\"page\"]::before",
@@ -175,37 +147,9 @@
     "reason": "Review responsive layout and interactive target size."
   },
   {
-    "selector": ".modal",
-    "property": "max-height",
-    "value": "min(90dvh,calc(100dvh - 32px))",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
     "selector": ".result-region[aria-busy=true]",
     "property": "min-height",
     "value": "60px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".modal",
-    "property": "max-height",
-    "value": "calc(100dvh - 16px)",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".dashboard-widget>.dashboard-metric",
-    "property": "min-height",
-    "value": "168px",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
-  },
-  {
-    "selector": ".dashboard-widget>.dashboard-metric",
-    "property": "min-height",
-    "value": "160px",
     "category": "dimension",
     "reason": "Review responsive layout and interactive target size."
   },
@@ -236,13 +180,6 @@
     "value": "1",
     "category": "typography",
     "reason": "Candidate for typography normalization; verify text clipping."
-  },
-  {
-    "selector": ".help-tip-text",
-    "property": "max-width",
-    "value": "calc(100vw - 32px)",
-    "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
   },
   {
     "selector": ".dashboard-metric .metric-detail",

@@ -221,6 +221,9 @@ def verify_layout(browser, base, width):
     with browser.new_context(viewport={"width": width, "height": 900}) as context:
         page = context.new_page()
         page.goto(base)
+        auth = page.locator(".auth-workspace")
+        expect(auth).to_be_visible()
+        assert auth.evaluate("""el => Math.abs(el.getBoundingClientRect().width - Math.min(document.documentElement.clientWidth - 32, 1060)) <= 1"""), (width, "authentication workspace width")
         page.get_by_role("link", name="시연 모드 시작").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
         expect(page.locator(".version-switch")).to_have_count(0)
@@ -334,6 +337,20 @@ def verify_layout(browser, base, width):
                 return errors;
             }""")
             assert not geometry, (width, tab, "shared control geometry", geometry)
+            if tab in ("mine", "team"):
+                calendars = page.locator("main[data-view] .calendar-scroll:visible")
+                assert calendars.count() > 0, (width, tab, "calendar must be visible")
+                assert calendars.evaluate_all("""items => items.every(el => {
+                    const css = node => getComputedStyle(node), mobile = innerWidth <= 850;
+                    const header = el.querySelector(".calendar-header"), body = el.querySelector(".calendar-body");
+                    const single = el.classList.contains("calendar-single");
+                    const columns = node => css(node).gridTemplateColumns;
+                    return Math.abs(parseFloat(css(el).maxHeight) - (mobile ? innerHeight * .6 : 700)) <= 1 &&
+                        (!mobile || css(el).minHeight === "320px") &&
+                        css(header).minWidth === (single ? "0px" : "658px") &&
+                        css(body).minWidth === css(header).minWidth &&
+                        columns(header).startsWith("56px ") && columns(body) === columns(header);
+                })"""), (width, tab, "shared calendar scroll sizing and axis alignment")
             # Check rendered component states, not only token declarations.
             state_errors = page.locator("main[data-view]").evaluate("""main => {
                 const errors = [], css = el => getComputedStyle(el);
@@ -439,6 +456,11 @@ def verify_layout(browser, base, width):
         page.locator("header.page [data-action='open-appearance']").click()
         modal = page.locator(".modal")
         expect(modal).to_be_visible()
+        assert modal.evaluate("""el => {
+            const gutter = parseFloat(getComputedStyle(el.parentElement).paddingTop);
+            const expected = innerWidth <= 480 ? innerHeight - 2 * gutter : Math.min(innerHeight * .9, innerHeight - 2 * gutter);
+            return Math.abs(parseFloat(getComputedStyle(el).maxHeight) - expected) <= 1;
+        }"""), (width, "dialog viewport gutter")
         assert modal.evaluate("""modal => {
             const close=modal.querySelector('[data-action="close-modal"]'), icon=close.querySelector('svg'),
                 r=close.getBoundingClientRect(), i=icon.getBoundingClientRect();

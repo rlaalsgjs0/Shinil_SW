@@ -109,3 +109,7 @@ Use `--type-brand` (1.125rem), `--type-badge` (.6875rem) for compact notificatio
 ### Remaining visual declaration review inventory
 
 `test/ui-visual-exceptions.json` records remaining detected visual literals by selector, property, value, category and review rationale. Entries are candidates for normalization or justified exceptions, not blanket approval. The test rejects new selector/value combinations and stale entries. Font-face metadata and screen-reader-only geometry must not be normalized as ordinary UI dimensions. The scan is limited to the existing visual property detector and does not distinguish media contexts; computed styles and browser accessibility checks are still required.
+
+### Responsive layout geometry
+
+The day and week calendar share `--calendar-axis-width` (56px); week columns use `--calendar-day-min-width` (86px), and their aggregate minimum width is calculated from the seven day columns and time axis. The individual and team calendar share a single scroll sizing rule (700px desktop cap; 60vh cap and 320px minimum up to 850px). Keep it after `.heat-scroll` so the ordinary heatmap's 62vh cap cannot override the team calendar. Authentication, loading and help overlays use two `--space-4` side gutters; the modal cap subtracts two `--space-4` gutters on desktop and two `--space-2` gutters at 480px and below. Keep specialized content-width limits separate from the spacing scale.
