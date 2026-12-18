@@ -112,6 +112,15 @@ Use `--type-brand` (1.125rem), `--type-badge` (.6875rem) for compact notificatio
 
 The day and week calendar share `--calendar-axis-width` (56px); week columns use `--calendar-day-min-width` (86px), and their aggregate minimum width is calculated from the seven day columns and time axis. The individual and team calendar share a single scroll sizing rule (700px desktop cap; 60vh cap and 320px minimum up to 850px). The `.heat-scroll` class remains a team calendar interaction hook, without an independent scroll height cap. Both the detailed team calendar and summary tracks use `--calendar-slots-per-day` (48 half-hour intervals). Authentication, loading and help overlays use two `--space-4` side gutters; the modal cap subtracts two `--space-4` gutters on desktop and two `--space-2` gutters at 480px and below. Keep specialized content-width limits separate from the spacing scale.
 
+### Workspace and overlay clearance
+
+The main workspace now uses `--inset-page` on all sides (24px, 16px at 650px and below); desktop no longer reserves the obsolete 74px bottom-navigation space. On mobile, the bottom inset is the measured navigation height plus `--space-4`. The same measured height determines document scroll clearance and the toast offset (plus `--space-2`). The toast uses logical viewport edges, a bounded 380px content width and wrapping for unbroken messages.
+
+`public/shared/layout-metrics.js` measures the navigation and sticky dialog header border boxes immediately after each render and observes size changes, including text wrapping and transitions across the navigation breakpoint. Old elements are disconnected when markup is replaced. The hidden desktop navigation or logged-out view reserves zero navigation height. Where ResizeObserver is unavailable, the measurement is refreshed on render only.
+
+Dialogs keep their established 650px maximum width, 520px task drawer width, mobile/desktop gutter and modal focus behavior. Dialog scroll clearance is the measured header height plus `--gap-group`; meeting-record jump targets no longer add a second fixed 80px scroll offset. This targets the focus-not-obscured requirement (WCAG 2.2, 2.4.11), not full accessibility certification. The close control retains its 44px hit area and 20px icon. Browser tests cover the shared workspace insets and dialog clearance at the existing nine widths, a tall mobile navigation at 320px, a live switch across the 850px navigation breakpoint, and enlarged mirrored dialog headings in short 320px and 1440px viewports. The expanded-heading and navigation checks are scoped stress fixtures; full zoom, screen-reader, safe-area and real-device validation are still separate.
+
+
 ### Static inventory scanner (revised)
 
 `test/support/ui-css-inventory.mjs` reads consecutive CSS declarations independently and retains enclosing conditions such as `@media`, `@container` and `@supports`. It shields comments, quoted strings and URL contents, and tracks nonzero px/rem/em lengths, including decimals, signed values and lengths inside functions. The visual property list also covers logical sizes, background images, SVG fill/stroke, accent colors and text shadows. Explicit numeric font weights, line heights, z-indices and stroke widths, and literal hexadecimal or CSS color-function values are checked. Token definitions themselves are intentionally excluded; the shared token values have separate contract tests.
@@ -120,7 +129,7 @@ The per-property baselines now match the detected declaration counts, rather tha
 
 This is a targeted lexical scan, not a full CSS parser or cascade engine. It excludes fluid-only units, named colors, arbitrary inline styles and unlisted properties (for example grid tracks); it does not resolve the cascade, validate CSS support or guarantee accessibility. It fails on malformed block structures and unsupported custom-property blocks. Browser checks remain necessary.
 
-The scanner migration exposed 113 declarations (30 spacing + 83 visual) in the previously unchanged CSS, whereas the older detector reported 56. After removing shadowed declarations and reusing exact-value tokens, 94 remain under the new scanner (25 spacing + 69 visual). Do not compare the two detector versions as an increase or decrease in UI quality.
+The scanner migration exposed 113 declarations (30 spacing + 83 visual) in the previously unchanged CSS, whereas the older detector reported 56. After removing shadowed declarations and reusing exact-value tokens, 94 remain under the new scanner (25 spacing + 69 visual). After subsequent cleanup, including the workspace and overlay review, 46 remain (15 spacing + 31 visual). Do not compare the two detector versions as an increase or decrease in UI quality.
 
 ### Inward focus indicators
 

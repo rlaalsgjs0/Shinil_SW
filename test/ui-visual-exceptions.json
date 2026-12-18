@@ -3,9 +3,9 @@
     "context": [],
     "selector": "#toast",
     "property": "max-width",
-    "value": "380px",
+    "value": "min(380px,calc(100% - 2 * var(--toast-inset)))",
     "category": "dimension",
-    "reason": "Readable notification content width cap; retain wrapping."
+    "reason": "Readable notification content cap, bounded by the viewport gutters in both directions."
   },
   {
     "context": [],

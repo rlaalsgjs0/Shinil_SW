@@ -8,20 +8,6 @@
   },
   {
     "context": [],
-    "selector": ".modal header button",
-    "property": "padding",
-    "value": "2px var(--space-2)",
-    "reason": "Compact header control; target size must be checked."
-  },
-  {
-    "context": [],
-    "selector": ".main",
-    "property": "padding",
-    "value": "34px clamp(18px,4vw,52px) 74px",
-    "reason": "Responsive workspace gutters and bottom navigation clearance."
-  },
-  {
-    "context": [],
     "selector": ".auth",
     "property": "margin",
     "value": "clamp(var(--space-5),6vw,68px) auto",
@@ -40,15 +26,6 @@
     "property": "padding-block",
     "value": "clamp(14px,4vw,55px)",
     "reason": "Fluid header inset in the authentication layout; verify logged-out screen composition."
-  },
-  {
-    "context": [
-      "@media (max-width: 850px)"
-    ],
-    "selector": ".bottom-nav button",
-    "property": "padding",
-    "value": "var(--space-1) 2px",
-    "reason": "Mobile navigation glyph inset; target size checked separately."
   },
   {
     "context": [],

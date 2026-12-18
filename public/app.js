@@ -4,6 +4,7 @@ import {notificationTypes} from './shared/notification-types.js';
 import {managementPanel} from './features/project-management.js';
 import {searchView,serverSearchResults} from './features/search.js';
 import {helpTip,pageActions} from './shared/ui.js';
+import {createLayoutMetrics} from './shared/layout-metrics.js';
 import {THEMES,readTheme,applyTheme,themeView} from './shared/theme.js';
 import {createDashboard} from './features/dashboard/index.js';
 import { calendarWeek, hasConfirmedPeriod, slotState, weekPeriod } from './shared/availability.js';
@@ -15,6 +16,7 @@ import { createScheduleFeature } from './features/schedule.js';
 import { createMeetingFeature } from './features/meetings.js';
 import { createTaskFeature } from './features/tasks.js';
 document.title=APP_NAME;
+const syncLayoutMetrics=createLayoutMetrics(document.documentElement);
 const themeStorage=()=>window.localStorage;
 let currentTheme=readTheme(themeStorage);
 document.documentElement.dataset.theme=currentTheme;
@@ -229,6 +231,7 @@ function render({focusPage=false}={}){
  const app=$('#app'),heatScroll=app.querySelector('.heat-scroll')?.scrollLeft,calendarScroll=[...app.querySelectorAll('.calendar-scroll')].map(el=>({top:el.scrollTop,left:el.scrollLeft}));if(!state.me||inviteCode()){
  document.title=APP_NAME;
  app.innerHTML=DEMO_MODE?'<div class="auth"><section class="card"><h2>시연 다시 열기</h2><p>이 브라우저에서 시연 세션을 확인할 수 없습니다. 미리보기 주소를 새 탭에서 열거나 시연을 다시 시작해 주세요.</p><a class="button-link" href="/demo">시연 다시 시작</a></section></div>':authView();
+ syncLayoutMetrics(null,null);
  return;
 }
  const pageTitle=pageTitles[state.tab];
@@ -253,6 +256,7 @@ function render({focusPage=false}={}){
    </main>
   </div>
  </div><nav class="bottom-nav" aria-label="프로젝트 메뉴" ${state.modal?'inert':''}>${nav()}</nav>${state.modal?modalView():''}`;
+ syncLayoutMetrics(app.querySelector('.bottom-nav'),app.querySelector('.modal'));
  if(state.tab==='mine')scheduleFeature.syncScheduleOrder();
  if(state.recommendDraft){
  const form=app.querySelector('#recommend-form');

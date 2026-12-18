@@ -157,3 +157,18 @@ test('dashboard and team summary charts share progress geometry and status color
   }
   assert.ok(declarations.some(d => d.context.includes('@media (forced-colors:active)') && d.selector === selector && d.property === 'appearance' && d.value === 'auto'));
 });
+
+test('workspace and overlay clearance use the shared inset and measured chrome',()=>{
+ const declarations=readDeclarations(css);
+ const value=(selector,property,context=[])=>declarations.find(d=>d.selector===selector&&d.property===property&&JSON.stringify(d.context)===JSON.stringify(context))?.value;
+ assert.equal(value('.main','padding'),'var(--inset-page)');
+ assert.equal(value('.main','padding-block-end',['@media (max-width: 850px)']),'calc(var(--mobile-nav-height) + var(--space-4))');
+ assert.equal(value('html','scroll-padding-block-end',['@media (max-width: 850px)']),'var(--mobile-nav-height)');
+ assert.equal(value('#toast','inset-block-end',['@media (max-width: 850px)']),'calc(var(--mobile-nav-height) + var(--space-2))');
+ assert.match(value('.modal','scroll-padding-block-start'),/var\(--modal-header-height/);
+ assert.equal(value('.modal-wrap','padding'),'var(--modal-gutter)');
+ assert.equal(value('.modal-wrap','--modal-gutter',['@media(max-width:480px)']),'var(--space-2)');
+ assert.ok(!declarations.some(d=>d.selector==='.meeting-record section[id]'&&d.property==='scroll-margin-block-start'),'Meeting jumps must not add a second header offset');
+ assert.equal(value('.modal>header>[data-action="close-modal"]','min-inline-size'),'var(--control-height)');
+ assert.equal(value('#toast','overflow-wrap'),'anywhere');
+});

@@ -515,6 +515,12 @@ def verify_layout(browser, base, width):
                 if width <= 650:
                     assert page.locator("#progress-filters").evaluate("""panel=>panel.getBoundingClientRect().height<=330"""), (width, "compact mobile filter panel")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
+            assert page.locator("main.main").evaluate("""main => {
+                const style=getComputedStyle(main), inset=innerWidth<=650?16:24;
+                const navHeight=Math.ceil(document.querySelector(".bottom-nav").getBoundingClientRect().height);
+                return [style.paddingTop,style.paddingLeft,style.paddingRight].every(v=>parseFloat(v)===inset) &&
+                    parseFloat(style.paddingBottom)===(innerWidth<=850?navHeight+16:inset);
+            }"""), (width, tab, "workspace inset and measured navigation clearance")
             if width <= 850:
                 buttons = page.locator(".bottom-nav button").evaluate_all(
                     """buttons => buttons.map(b => ({
@@ -524,6 +530,50 @@ def verify_layout(browser, base, width):
                 )
                 assert all(b["height"] >= 44 and b["scrollWidth"] <= b["width"] + 1
                            for b in buttons), (width, tab, "mobile navigation", buttons)
+        if width == 768:
+            # The existing navigation breakpoint must also update without a rerender.
+            page.set_viewport_size({"width": 851, "height": 900})
+            page.wait_for_function("""() => document.querySelector(".bottom-nav").getBoundingClientRect().height===0 &&
+                getComputedStyle(document.documentElement).getPropertyValue("--mobile-nav-height").trim()==="0px" """)
+            page.set_viewport_size({"width": width, "height": 900})
+            page.wait_for_function("""() => {
+                const height=Math.ceil(document.querySelector(".bottom-nav").getBoundingClientRect().height);
+                return height>0 && parseFloat(getComputedStyle(document.querySelector(".main")).paddingBottom)===height+16;
+            }""")
+        if width == 320:
+            # Grow real navigation buttons beyond their ordinary one-line height.
+            # Restore text and style before interacting with the menu again.
+            nav = page.locator(".bottom-nav")
+            original_height = nav.evaluate("el => el.getBoundingClientRect().height")
+            saved = nav.evaluate("""el => [...el.querySelectorAll("button")].map(b => {
+                const previous=[b.textContent,b.style.fontSize];
+                b.textContent="프로젝트 팀 일정과 회의";
+                b.style.fontSize="28px";
+                return previous;
+            })""")
+            page.wait_for_function("""original => {
+                const nav=document.querySelector(".bottom-nav"), height=Math.ceil(nav.getBoundingClientRect().height),
+                    main=getComputedStyle(document.querySelector("main.main")),
+                    root=getComputedStyle(document.documentElement), toast=getComputedStyle(document.querySelector("#toast"));
+                return height>original && parseFloat(main.paddingBottom)===height+16 &&
+                    parseFloat(root.scrollPaddingBlockEnd)===height && parseFloat(toast.bottom)===height+8;
+            }""", arg=original_height)
+            # A long unbroken toast must wrap above the now-taller navigation.
+            page.locator("#toast").evaluate("""el => {
+                const msg=document.createElement("div");msg.textContent="긴알림".repeat(80);el.replaceChildren(msg);
+            }""")
+            assert page.locator("#toast").evaluate("""el => {
+                const nav=document.querySelector(".bottom-nav").getBoundingClientRect(), r=el.getBoundingClientRect();
+                return r.left>=0&&r.right<=innerWidth&&r.bottom<=nav.top&&el.scrollWidth<=el.clientWidth+1;
+            }"""), (width, "toast clears expanded navigation")
+            page.locator("#toast").evaluate("el => el.replaceChildren()")
+            nav.evaluate("""(el,saved) => [...el.querySelectorAll("button")].forEach((b,i)=>{
+                [b.textContent,b.style.fontSize]=saved[i];
+            })""", saved)
+            page.wait_for_function("""() => {
+                const h=Math.ceil(document.querySelector(".bottom-nav").getBoundingClientRect().height);
+                return parseFloat(getComputedStyle(document.querySelector("main.main")).paddingBottom)===h+16;
+            }""")
         page.locator("header.page [data-action='open-appearance']").click()
         modal = page.locator(".modal")
         expect(modal).to_be_visible()
@@ -545,6 +595,37 @@ def verify_layout(browser, base, width):
             return heading && size(heading)===20 && css(heading).fontWeight==="700" &&
                 choices.length===4 && choices.every(el=>size(el)===14 && css(el).fontWeight==="600");
         }"""), (width, "shared dialog typography")
+        page.wait_for_function("""() => {
+            const modal=document.querySelector(".modal"), header=modal.querySelector(":scope > header");
+            return parseFloat(getComputedStyle(modal).scrollPaddingBlockStart)===Math.ceil(header.getBoundingClientRect().height)+12;
+        }""")
+        if width in (320,1440):
+            # Stress only the dialog heading, then scroll a real theme option into view.
+            # A static 80px offset cannot track a multi-line enlarged heading.
+            page.set_viewport_size({"width": width, "height": 568})
+            page.evaluate("document.documentElement.dir='rtl'")
+            modal.locator("#modal-title").evaluate("""el => {
+                el.textContent="접근성 및 화면 환경 설정을 위한 자세한 안내 제목입니다";
+                el.style.fontSize="40px";
+            }""")
+            page.wait_for_function("""() => {
+                const modal=document.querySelector(".modal"), header=modal.querySelector(":scope > header");
+                return parseFloat(getComputedStyle(modal).scrollPaddingBlockStart)===Math.ceil(header.getBoundingClientRect().height)+12;
+            }""")
+            assert modal.evaluate("""el => {
+                const header=el.querySelector(":scope > header"), close=header.querySelector("button"),
+                    option=el.querySelectorAll(".theme-option")[2];
+                option.scrollIntoView({block:"start",inline:"nearest"});
+                const h=header.getBoundingClientRect(), c=close.getBoundingClientRect(),
+                    r=option.getBoundingClientRect(), d=el.getBoundingClientRect();
+                return h.height>80 && r.top>=h.bottom-1 && r.bottom<=d.bottom+1 &&
+                    c.left>=d.left&&c.right<=d.right&&c.right<=header.querySelector("h2").getBoundingClientRect().left+1 &&
+                    el.scrollWidth<=el.clientWidth+1;
+            }"""), (width, "expanded mirrored modal heading and visible scroll target")
+            page.evaluate("document.documentElement.removeAttribute('dir')")
+        page.keyboard.press("Escape")
+        expect(modal).to_have_count(0)
+        expect(page.locator("header.page [data-action='open-appearance']")).to_be_focused()
         print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
 
 @contextmanager
