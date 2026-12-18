@@ -57,13 +57,6 @@
   },
   {
     "context": [],
-    "selector": ".modal .help-tip-trigger",
-    "property": "padding-inline-start",
-    "value": "3px",
-    "reason": "Glyph alignment within touch target."
-  },
-  {
-    "context": [],
     "selector": ".theme-preview",
     "property": "gap",
     "value": "5px",

@@ -17,14 +17,6 @@
   },
   {
     "context": [],
-    "selector": ".availability-cancel summary",
-    "property": "min-height",
-    "value": "32px",
-    "category": "dimension",
-    "reason": "Compact disclosure target; verify keyboard and touch target geometry before altering the minimum."
-  },
-  {
-    "context": [],
     "selector": "@font-face",
     "property": "font-weight",
     "value": "45 920",
@@ -78,22 +70,6 @@
     "value": "540px",
     "category": "dimension",
     "reason": "Team-section navigation content cap; verify label wrapping."
-  },
-  {
-    "context": [],
-    "selector": ".section-info-tip",
-    "property": "width",
-    "value": "min(280px,75vw)",
-    "category": "dimension",
-    "reason": "Text tooltip width cap (280px or 75vw)."
-  },
-  {
-    "context": [],
-    "selector": ".help-tip-text",
-    "property": "width",
-    "value": "min(260px,75vw)",
-    "category": "dimension",
-    "reason": "Help tooltip width cap (260px or 75vw); verify wrapping and keyboard visibility."
   },
   {
     "context": [],

@@ -424,6 +424,8 @@ def verify_layout(browser, base, width):
                 check(".page-actions>button",(el,s,r)=>r.width===44 && r.height===44 && s.borderTopLeftRadius==="8px");
                 check(".page-actions svg",(el,s,r)=>r.width===20 && r.height===20 && s.strokeWidth==="2px");
                 check(".help-tip-trigger svg",(el,s,r)=>r.width===18 && r.height===18 && s.strokeWidth==="1.5px");
+                check(".help-tip-trigger",(el,s,r)=>r.width===(innerWidth<=850?44:24) && r.height===r.width);
+
                 check(".task-more>summary",(el,s,r)=>r.width===(innerWidth<=850?44:36) && r.height===r.width && s.borderTopLeftRadius==="8px");
                 check(".task-more>summary svg",(el,s,r)=>r.width===20 && r.height===20);
                 check("input:not([type=checkbox],[type=radio],[type=color],[type=hidden]),select,textarea",(el,s,r)=>s.borderTopWidth==="1px" && s.borderTopLeftRadius==="8px" && r.height>=44);
@@ -677,6 +679,113 @@ def verify_layout(browser, base, width):
             page.keyboard.press("Escape")
             expect(page.locator(".modal")).to_have_count(0)
         print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
+
+def verify_transient_controls(browser, base, width):
+    with browser.new_context(viewport={"width":width,"height":720}, has_touch=width==320,
+                             is_mobile=width==320) as context:
+        page=context.new_page()
+        errors=[]
+        page.on("pageerror",lambda exc: errors.append(str(exc)))
+        created=create_project(page,base,"보조 UI 검증")
+        root=base+"/api/projects/"+created["projectId"]
+        for title in ("첫 과제","둘째 과제"):
+            post(page,root+"/tasks",{"title":title})
+        page.goto(base+"/#tab=mine")
+        trigger=page.locator(".calendar-panel-header .help-tip-trigger")
+        expect(trigger).to_be_visible()
+        panel=page.locator("#"+trigger.get_attribute("aria-controls"))
+        expect(panel).to_be_hidden()
+        trigger.focus()
+        expect(trigger).to_have_attribute("aria-expanded","false")
+        page.keyboard.press("Enter")
+        expect(trigger).to_have_attribute("aria-expanded","true")
+        expect(panel).to_be_visible()
+        assert panel.evaluate("""el=>{
+            const r=el.getBoundingClientRect(),nav=document.querySelector(".bottom-nav"),
+                limit=nav.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
+            const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+            return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=limit&&el.scrollWidth<=el.clientWidth+1&&el.contains(hit);
+        }"""), (width,"help in viewport outside clipped calendar")
+        page.keyboard.press("Tab")
+        expect(panel).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(trigger).to_be_focused()
+        expect(panel).to_be_hidden()
+        expect(trigger).to_have_attribute("aria-expanded","false")
+        if width==320:
+            # Tap, while mirrored and with enlarged text. The panel is allowed
+            # to scroll vertically but not to cover the mobile navigation.
+            page.evaluate("""()=>{document.documentElement.dir='rtl';document.documentElement.style.fontSize='200%'}""")
+            trigger.tap()
+            expect(panel).to_be_visible()
+            assert panel.evaluate("""el=>{
+                const r=el.getBoundingClientRect(),nav=document.querySelector(".bottom-nav").getBoundingClientRect();
+                return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=nav.top&&el.scrollWidth<=el.clientWidth+1;
+            }"""), "mirrored enlarged help fits its viewport"
+            trigger.tap()
+            expect(panel).to_be_hidden()
+            page.evaluate("""()=>{document.documentElement.removeAttribute('dir');document.documentElement.style.fontSize=''}""")
+        trigger.click()
+        expect(panel).to_be_visible()
+        page.locator(".schedule-conflicts .help-tip-trigger").click()
+        expect(panel).to_be_hidden()
+        expect(page.locator(".help-tip-trigger[aria-expanded=true]")).to_have_count(1)
+        page.keyboard.press("Escape")
+        # Native task summaries remain disclosures rather than virtual ARIA menus.
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team-overview]:visible").click()
+        page.locator("button[data-team-section=tasks]").click()
+        summaries=page.locator(".task-more>summary")
+        expect(summaries).to_have_count(2)
+        first=summaries.first
+        first.focus()
+        page.keyboard.press("Space")
+        expect(first.locator("..")).to_have_attribute("open","")
+        page.keyboard.press("Tab")
+        assert first.locator("..").evaluate("el=>el.contains(document.activeElement)")
+        page.keyboard.press("Escape")
+        expect(first).to_be_focused()
+        expect(page.locator(".task-more[open]")).to_have_count(0)
+        first.click()
+        summaries.last.click()
+        expect(page.locator(".task-more[open]")).to_have_count(1)
+        expect(summaries.last.locator("..")).to_have_attribute("open","")
+        page.locator("#page-title").click()
+        expect(page.locator(".task-more[open]")).to_have_count(0)
+
+        # Simulate a rejected settings save, then navigate without replacing
+        # the error text or losing its semantic visual state.
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=settings]:visible").click()
+        settings=page.locator("#project-form")
+        expect(settings).to_be_visible()
+        def reject_save(route):
+            if route.request.method=="PATCH":
+                route.fulfill(status=409,json={"error":"검증용 저장 오류 · 다시 시도하세요."})
+            else:
+                route.continue_()
+        page.route(root,reject_save)
+        page.clock.install()
+        settings.get_by_role("button",name="설정 저장").click()
+        expect(page.locator("#toast")).to_contain_text("검증용 저장 오류")
+        expect(page.locator("#save-status")).to_have_class("save-status error")
+        expect(page.locator("#toast-announcer")).to_have_text("검증용 저장 오류 · 다시 시도하세요.")
+        page.clock.run_for(6100)
+        expect(page.locator("#toast-dismiss")).to_be_visible()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=dashboard]:visible").click()
+        expect(page.locator("#page-title")).to_have_text("대시보드")
+        expect(page.locator("#save-status")).to_have_class("save-status error")
+        expect(page.locator("#toast-dismiss")).to_be_visible()
+        page.locator("#toast-dismiss").focus()
+        page.keyboard.press("Enter")
+        expect(page.locator("#toast-dismiss")).to_have_count(0)
+        expect(page.locator("#toast")).to_have_text("")
+        page.unroute(root)
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=settings]:visible").click()
+        settings.get_by_role("button",name="설정 저장").click()
+        expect(page.locator("#save-status")).to_have_text("저장 완료")
+        expect(page.locator("#save-status")).to_have_class("save-status")
+        assert not errors,errors
+        print(f"Chromium {width}px: explicit help, task disclosure and persistent save feedback passed.")
+
 
 def verify_auth_narrow(browser, base):
     with browser.new_context(viewport={"width":320,"height":568}) as owner, \
@@ -1261,6 +1370,14 @@ def verify_legacy_meeting_record(browser, base):
         card.get_by_role("button", name="회의록 · 후속 과제").click()
         modal = page.get_by_role("dialog")
         expect(modal.locator("#modal-title")).to_be_focused()
+        help_trigger=modal.locator(".meeting-record-info .help-tip-trigger")
+        help_trigger.click()
+        expect(help_trigger).to_have_attribute("aria-expanded","true")
+        expect(modal.locator(".help-tip-text:visible")).to_have_count(1)
+        page.keyboard.press("Escape")
+        expect(modal).to_be_visible()
+        expect(help_trigger).to_have_attribute("aria-expanded","false")
+        expect(help_trigger).to_be_focused()
         modal.get_by_role("button", name="안건 및 결정", exact=True).click()
         expect(modal.locator("#meeting-agenda-section")).to_be_focused()
         modal.get_by_role("button", name="닫기").focus()
@@ -1348,6 +1465,10 @@ def main():
                     verify_browser(browser, base, width)
             with test_server() as base:
                 verify_auth_narrow(browser, base)
+            with test_server() as base:
+                for width in (320,1440):
+                    verify_transient_controls(browser,base,width)
+
             with test_server() as base:
                 verify_preview_direct_access(browser, base)
             with test_server() as base:

@@ -43,6 +43,9 @@ test('help uses a focusable button and escapes its accessible label and text',()
  const html=helpTip('<b>"안내"</b>');
  assert.match(html,/<button type="button" class="help-tip-trigger" aria-label="안내: &lt;b&gt;&quot;안내&quot;&lt;\/b&gt;"/);
  assert.match(html,/<svg[^>]*aria-hidden="true"/);
+ const id=html.match(/aria-expanded="false" aria-controls="([^"]+)"/)[1];
+ assert.ok(html.includes(`id="${id}" role="region" aria-label="도움말" tabindex="0" hidden`));
+ assert.notEqual(id,helpTip('다른 안내').match(/aria-controls="([^"]+)"/)[1]);
  assert.doesNotMatch(html,/<b>/);
 });
 

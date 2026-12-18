@@ -17,7 +17,7 @@ test('core UI contract tokens remain defined', () => {
     'leading-body':'1.5','leading-compact':'1.35','leading-tight':'1.2','leading-label':'1.4',
     'type-control':'.875rem','type-meta':'.8125rem','font-label':'var(--type-control)',
     'motion-control':'150ms','layer-navigation':'5','layer-modal':'10',
-    'layer-tooltip':'30','layer-help':'40','layer-toast':'100'
+    'layer-help':'40','layer-toast':'100'
   };
   for (const [name,value] of Object.entries(expected)) {
     assert.ok(values(name).includes(value), '--'+name+' must define '+value);
@@ -29,7 +29,7 @@ test('semantic focus and motion are used by shared controls', () => {
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 test('overlay layers preserve their established ordering', () => {
-  const names = ['navigation','modal','tooltip','help','toast'];
+  const names = ['navigation','modal','help','toast'];
   const layers = names.map(n=>Number(values('layer-'+n)[0]));
   assert.ok(layers.every((v,i)=>Number.isFinite(v)&&(i===0||v>layers[i-1])));
   for (const n of names) assert.ok(css.includes('z-index:var(--layer-'+n+')') || css.includes('z-index: var(--layer-'+n+')'));
@@ -191,4 +191,18 @@ test('access flows share spacing, form type roles and explicit error presentatio
  assert.equal(value('.auth-form-error','border'),'var(--border-width) solid var(--status-danger-ink)');
  assert.equal(value('.auth-code code','overflow-wrap'),'anywhere');
  assert.ok(declarations.filter(d=>d.selector.startsWith('.card:not(')&&d.property==='margin-block-start').every(d=>d.selector.includes('.auth-card')));
+});
+
+test('help and ordinary disclosures use explicit state and responsive targets',()=>{
+ const declarations=readDeclarations(css);
+ const value=(selector,property,context=[])=>declarations.find(d=>d.selector===selector&&d.property===property&&JSON.stringify(d.context)===JSON.stringify(context))?.value;
+ assert.equal(value('.help-tip-text','position'),'fixed');
+ assert.equal(value('.help-tip-text','width'),'var(--help-width)');
+ assert.equal(value('.help-tip-text','overflow'),'auto');
+ assert.equal(value('.help-tip-trigger','inline-size',['@media(max-width:850px),(pointer:coarse)']),'var(--control-height)');
+ assert.equal(value('.availability-cancel summary','min-height'),'var(--control-height)');
+ assert.equal(value('.team-summary-ranges summary','min-height'),'var(--control-height)');
+ assert.doesNotMatch(css,/\.help-tip:(?:hover|focus-within) \.help-tip-text/);
+ assert.equal(value('#toast .toast-error','color'),'var(--status-danger-ink)');
+ assert.equal(value('#toast .toast-dismiss','min-height'),'var(--control-height)');
 });

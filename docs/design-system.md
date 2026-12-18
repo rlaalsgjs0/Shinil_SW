@@ -23,7 +23,7 @@
 | 그림자 | --surface-shadow, 다크 테마에서는 기존 재정의 |
 | 포커스 | --focus-ring, --focus-width 2px, --focus-offset 2px |
 | 전환 | --motion-control 150ms, reduced-motion에서는 제거 |
-| 레이어 | navigation 5, modal 10, tooltip 30, help 40, toast 100 (각 --layer-* 토큰) |
+| 레이어 | navigation 5, modal 10, help 40, toast 100 (각 --layer-* 토큰) |
 | 작업 공간 | --workspace-width 1340px, --workspace-side 230px |
 
 ## 컴포넌트 규칙
@@ -75,7 +75,7 @@ Use `--leading-body` (1.5) for normal reading, `--leading-compact` (1.35) for co
 
 ### Elevation roles
 
-Use `--surface-shadow` for ordinary surfaces and `--shadow-tooltip`, `--shadow-help`, `--shadow-modal`, and `--shadow-toast` for their respective overlays. These tokens preserve the existing elevation values; they do not imply that every overlay has identical elevation. Keep focus indicators and forced-colors outlines independent of decorative shadows.
+Use `--surface-shadow` for ordinary surfaces and `--shadow-help`, `--shadow-modal`, and `--shadow-toast` for their respective overlays. These tokens preserve the existing elevation values; they do not imply that every overlay has identical elevation. Keep focus indicators and forced-colors outlines independent of decorative shadows.
 
 ### Calendar data palette
 
@@ -92,9 +92,9 @@ Use `--data-chart-{done,doing,review,todo,blocked,unassigned}` for task data, ma
 - `--progress-compact-height`: 8px
 - `--legend-marker-size`: 12px
 - `--calendar-date-size`: 34px
-- `--help-target-size`: 28px
+- Help trigger: `--inline-target` (24px) on desktop; `--control-height` (44px) on touch and in dialogs.
 
-These preserve existing component geometry. Checkbox glyph size is not the interactive target size; the associated label must provide the required target. Compact help targets require accessibility verification, particularly on touch layouts.
+These preserve existing component geometry. Checkbox glyph size is not the interactive target size; the associated label must provide the required target. Help icons retain their 18px artwork independently of the interactive target.
 
 ### Specialized typography
 
@@ -129,6 +129,14 @@ The access result separates private recovery credentials from shareable invitati
 
 Browser coverage includes all nine existing viewport widths for the access forms, 390px and 1440px creation/recovery flow errors and results, and a 320px invitation fixture for invalid links/codes, long mirrored titles with enlarged text, duplicate nicknames, successful joining and existing-member navigation. Screen-reader announcements, full-page zoom, and physical-device verification remain separate.
 
+### Help, disclosures and feedback
+
+Help is now an explicit button-controlled disclosure rather than hover/focus-only content (WCAG 2.1.1, 4.1.2). Each trigger has a unique controlled region, exposes its expanded state, and toggles using the native button activation keys or a tap. Only one help region remains open. Escape closes help before the enclosing dialog and restores focus; tapping or moving focus outside dismisses it. The 18px icon retains its shape, with a 24px desktop and 44px touch/dialog hit area. The panel uses the existing 260px cap and theme-aware surface, a native top layer when supported (fixed-position fallback), and viewport-clamped positioning above/below the trigger with scrollable content. Measured mobile navigation and dialog header bounds are taken into account. The CSS hover-only legacy section-info variants were unused and removed with their unused tooltip layer and shadow tokens. Background polling is deferred while help or a task action disclosure is open so it cannot silently replace the current control.
+
+Keep native details/summary semantics. Ordinary summaries and the availability cancellation disclosure have a 44px minimum; the task-more icon retains its existing 36px desktop / 44px touch dimensions and shows its open state. Only one task-more disclosure opens at a time; outside activation/focus dismisses it, and Escape closes it and restores focus to the summary.
+
+The save status retains its semantic error state across renders and resets when the account changes. Feedback uses a stable polite live region for non-urgent updates (WCAG 4.1.3), with ordinary success feedback lasting five seconds and pausing while hovered or focused. Known errors and actionable warnings remain until explicitly closed or superseded by a subsequent action; error feedback uses semantic danger colors and text, with a 44px dismissal action. The existing toast is moved into the active dialog when necessary so its dismiss action participates in the existing modal keyboard trap. Screen-reader announcements, very old browser fallback, and physical touch-device behavior need separate verification.
+
 ### Static inventory scanner (revised)
 
 `test/support/ui-css-inventory.mjs` reads consecutive CSS declarations independently and retains enclosing conditions such as `@media`, `@container` and `@supports`. It shields comments, quoted strings and URL contents, and tracks nonzero px/rem/em lengths, including decimals, signed values and lengths inside functions. The visual property list also covers logical sizes, background images, SVG fill/stroke, accent colors and text shadows. Explicit numeric font weights, line heights, z-indices and stroke widths, and literal hexadecimal or CSS color-function values are checked. Token definitions themselves are intentionally excluded; the shared token values have separate contract tests.
@@ -137,7 +145,7 @@ The per-property baselines now match the detected declaration counts, rather tha
 
 This is a targeted lexical scan, not a full CSS parser or cascade engine. It excludes fluid-only units, named colors, arbitrary inline styles and unlisted properties (for example grid tracks); it does not resolve the cascade, validate CSS support or guarantee accessibility. It fails on malformed block structures and unsupported custom-property blocks. Browser checks remain necessary.
 
-The scanner migration exposed 113 declarations (30 spacing + 83 visual) in the previously unchanged CSS, whereas the older detector reported 56. After removing shadowed declarations and reusing exact-value tokens, 94 remain under the new scanner (25 spacing + 69 visual). After subsequent workspace, overlay and access-flow cleanup, 42 remain (12 spacing + 30 visual). Do not compare the two detector versions as an increase or decrease in UI quality.
+The scanner migration exposed 113 declarations (30 spacing + 83 visual) in the previously unchanged CSS, whereas the older detector reported 56. After removing shadowed declarations and reusing exact-value tokens, 94 remain under the new scanner (25 spacing + 69 visual). After subsequent workspace, overlay and access-flow cleanup, 42 remained (12 spacing + 30 visual). Following the help/disclosure cleanup, 38 remain (11 spacing + 27 visual). The retained 260px help width is an intentional bounded component token rather than a removal of that size. Do not compare the two detector versions as an increase or decrease in UI quality.
 
 ### Inward focus indicators
 
