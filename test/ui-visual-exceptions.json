@@ -1,0 +1,220 @@
+[
+  {
+    "context": [],
+    "selector": "#toast",
+    "property": "max-width",
+    "value": "min(380px,calc(100% - 2 * var(--toast-inset)))",
+    "category": "dimension",
+    "reason": "Readable notification content cap, bounded by the viewport gutters in both directions."
+  },
+  {
+    "context": [],
+    "selector": ".modal",
+    "property": "width",
+    "value": "min(650px,100%)",
+    "category": "dimension",
+    "reason": "Standard dialog maximum width, separate from the task drawer."
+  },
+  {
+    "context": [],
+    "selector": "@font-face",
+    "property": "font-weight",
+    "value": "45 920",
+    "category": "font-metadata",
+    "reason": "Variable font supported weight range, not a UI text weight."
+  },
+  {
+    "context": [],
+    "selector": ".auth",
+    "property": "width",
+    "value": "min(calc(100% - 2 * var(--space-4)), 1060px)",
+    "category": "dimension",
+    "reason": "Authentication workspace has a deliberately separate 1060px content cap; the viewport gutter uses the shared spacing scale."
+  },
+  {
+    "context": [],
+    "selector": ".auth-workspace .auth-head h1",
+    "property": "font-size",
+    "value": "clamp(2rem,4.2vw,3.5rem)",
+    "category": "typography",
+    "reason": "Intentionally distinct introductory display heading; result and invite titles use the normal page role."
+  },
+  {
+    "context": [],
+    "selector": ".auth-result, .auth-invite",
+    "property": "max-width",
+    "value": "580px",
+    "category": "dimension",
+    "reason": "Single-column authentication result and invitation content cap."
+  },
+  {
+    "context": [],
+    "selector": ".loading[role=status]",
+    "property": "width",
+    "value": "min(calc(100% - 2 * var(--space-4)), 28rem)",
+    "category": "dimension",
+    "reason": "Loading card has a deliberately separate 28rem reading-width cap; the viewport gutter uses the shared spacing scale."
+  },
+  {
+    "context": [],
+    "selector": ".workload-progress",
+    "property": "inline-size",
+    "value": "min(100%, 8rem)",
+    "category": "dimension",
+    "reason": "Compact progress indicator width within member workload rows."
+  },
+  {
+    "context": [],
+    "selector": ".team-section-nav",
+    "property": "max-width",
+    "value": "540px",
+    "category": "dimension",
+    "reason": "Team-section navigation content cap; verify label wrapping."
+  },
+  {
+    "context": [],
+    "selector": ".calendar-heading",
+    "property": "min-height",
+    "value": "72px",
+    "category": "specialized",
+    "reason": "Dense live calendar date heading geometry; verify legibility and clipping at narrow widths."
+  },
+  {
+    "context": [],
+    "selector": ".calendar-scroll",
+    "property": "max-height",
+    "value": "700px",
+    "category": "specialized",
+    "reason": "Desktop scroll cap shared by personal and team calendars; verify the sticky time axis and header within the bounded scroll area."
+  },
+  {
+    "context": [
+      "@media(max-width:850px)"
+    ],
+    "selector": ".calendar-scroll",
+    "property": "min-height",
+    "value": "320px",
+    "category": "specialized",
+    "reason": "Narrow-view scroll floor shared by personal and team calendars; verify short viewports and intentional inner scrolling."
+  },
+  {
+    "context": [],
+    "selector": ".nav button[aria-current=\"page\"]::before",
+    "property": "width",
+    "value": "3px",
+    "category": "dimension",
+    "reason": "Active navigation marker thickness, independent of the hit target."
+  },
+  {
+    "context": [],
+    "selector": ".common-week button",
+    "property": "min-height",
+    "value": "56px",
+    "category": "dimension",
+    "reason": "Two-line date/metadata clearance and target size."
+  },
+  {
+    "context": [],
+    "selector": ".workflow-move form label",
+    "property": "min-width",
+    "value": "100px",
+    "category": "dimension",
+    "reason": "Form label width floor; verify wrapping in the workflow dialog."
+  },
+  {
+    "context": [],
+    "selector": ".result-region[aria-busy=true]",
+    "property": "min-height",
+    "value": "60px",
+    "category": "dimension",
+    "reason": "Reserve space while loading to reduce layout shifts."
+  },
+  {
+    "context": [],
+    "selector": ".sr-only",
+    "property": "width",
+    "value": "1px",
+    "category": "accessibility",
+    "reason": "Screen-reader-only geometry; preserve accessible content."
+  },
+  {
+    "context": [],
+    "selector": ".sr-only",
+    "property": "height",
+    "value": "1px",
+    "category": "accessibility",
+    "reason": "Screen-reader-only geometry; preserve accessible content."
+  },
+  {
+    "context": [],
+    "selector": ".help-tip",
+    "property": "line-height",
+    "value": "1",
+    "category": "typography",
+    "reason": "Unit line-height centers the help glyph; distinct from paragraph leading."
+  },
+  {
+    "context": [],
+    "selector": ":where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger",
+    "property": "line-height",
+    "value": "1",
+    "category": "typography",
+    "reason": "Unit line-height centers the help glyph within its explicit target."
+  },
+  {
+    "context": [],
+    "selector": ".dashboard-metric .metric-detail",
+    "property": "min-height",
+    "value": "18px",
+    "category": "dimension",
+    "reason": "Minimum box for inline dashboard metric detail."
+  },
+  {
+    "context": [],
+    "selector": ".task-name>button.task-toggle",
+    "property": "line-height",
+    "value": "1",
+    "category": "typography",
+    "reason": "Unit line-height aligns the disclosure glyph, not paragraph text."
+  },
+  {
+    "context": [],
+    "selector": ".modal[data-modal-type=\"task-detail\"]",
+    "property": "width",
+    "value": "min(520px,100%)",
+    "category": "dimension",
+    "reason": "Task detail drawer uses a distinct width cap."
+  },
+  {
+    "context": [],
+    "selector": ".theme-preview",
+    "property": "height",
+    "value": "66px",
+    "category": "specialized",
+    "reason": "Miniature theme overview dimensions, not a standard card or control."
+  },
+  {
+    "context": [],
+    "selector": ".team-summary-heat-track",
+    "property": "height",
+    "value": "20px",
+    "category": "specialized",
+    "reason": "Miniature heatmap track height; assess proportional scale and legibility."
+  },
+  {
+    "context": [],
+    "selector": ".calendar-chevron",
+    "property": "width",
+    "value": "9px",
+    "category": "specialized",
+    "reason": "Optical size of rotated-border calendar navigation glyph, not the button target."
+  },
+  {
+    "context": [],
+    "selector": ".calendar-chevron",
+    "property": "height",
+    "value": "9px",
+    "category": "specialized",
+    "reason": "Optical size of rotated-border calendar navigation glyph, not the button target."
+  }
+]

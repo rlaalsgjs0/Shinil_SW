@@ -141,9 +141,28 @@ def verify_browser(browser, base, width):
         form.locator("[name=nickname]").fill("방장")
         form.get_by_role("button", name="프로젝트 생성").click()
         expect(page.locator("#toast")).to_contain_text("팀 생성 코드를 확인")
+        beta_error = form.locator("#create-form-error")
+        expect(beta_error).to_be_visible()
+        expect(beta_error).to_contain_text("팀 생성 코드를 확인")
+        expect(form.locator("[name=beta_code]")).to_be_focused()
+        expect(form.locator("[name=beta_code]")).to_have_attribute("aria-invalid", "true")
+        expect(form.locator("[name=beta_code]")).to_have_attribute("aria-describedby", "create-form-error")
+        expect(form.locator("[name=name]")).to_have_value("기존 업무 팀")
         form.locator("[name=beta_code]").fill(BETA_CODE)
+        expect(beta_error).to_be_hidden()
+        expect(form.locator("[name=beta_code]")).not_to_have_attribute("aria-invalid", "true")
         form.get_by_role("button", name="프로젝트 생성").click()
         expect(page.get_by_role("heading", name="접속 정보 보관")).to_be_visible()
+        expect(page.locator("#auth-title")).to_be_focused()
+        expect(page.locator(".auth-credential-group")).to_have_count(2)
+        expect(page.locator(".auth-credentials button:not(.ghost)")).to_have_count(1)
+        assert page.locator(".auth-credentials").evaluate("""el => {
+            const groups=[...el.querySelectorAll(".auth-credential-group")];
+            return groups.every(group=>group.scrollWidth<=group.clientWidth+1) &&
+                groups[0].querySelector(".recovery") && groups[1].querySelector(".auth-invite-code") &&
+                [...el.querySelectorAll("button")].every(b=>b.getBoundingClientRect().height>=44) &&
+                el.lastElementChild.dataset.action==="enter";
+        }""")
         recovery = page.get_by_role("button", name="복구 코드 복사").get_attribute("data-copy")
         page.get_by_role("button", name="프로젝트로 이동").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
@@ -209,8 +228,16 @@ def verify_browser(browser, base, width):
         expect(page.locator("header.page h1")).to_have_text("내 일정")
         assert page.request.get(f"{base}/api/me").json()["project_id"] == other_team["projectId"]
 
-        guest.locator("#recover-form [name=code]").fill(recovery)
+        guest.locator("#recover-form [name=code]").fill("invalid-recovery-code")
         guest.get_by_role("button", name="복구하기").click()
+        expect(guest.locator("#recover-form-error")).to_contain_text("복구 코드를 확인")
+        expect(guest.locator("#recover-form [name=code]")).to_be_focused()
+        expect(guest.locator("#recover-form [name=code]")).to_have_attribute("aria-describedby", "recover-form-error")
+        guest.locator("#recover-form [name=code]").fill(recovery)
+        expect(guest.locator("#recover-form-error")).to_be_hidden()
+        guest.get_by_role("button", name="복구하기").click()
+        expect(guest.locator("#auth-title")).to_be_focused()
+        expect(guest.locator(".auth-credential-group")).to_have_count(1)
         guest.get_by_role("button", name="프로젝트로 이동").click()
         expect(guest.locator("#meeting-" + meeting["id"])).to_be_focused()
         assert not errors, errors
@@ -221,8 +248,65 @@ def verify_layout(browser, base, width):
     with browser.new_context(viewport={"width": width, "height": 900}) as context:
         page = context.new_page()
         page.goto(base)
+        auth = page.locator(".auth-workspace")
+        expect(auth).to_be_visible()
+        assert auth.evaluate("""el => Math.abs(el.getBoundingClientRect().width - Math.min(document.documentElement.clientWidth - 32, 1060)) <= 1"""), (width, "authentication workspace width")
+        auth_checks = auth.evaluate("""el => {
+            const style=getComputedStyle(el), inset=innerWidth<=650?16:24,
+                cards=[...el.querySelectorAll(".auth-card")], inputs=[...el.querySelectorAll("input:not([type=hidden]),textarea")],
+                buttons=[...el.querySelectorAll("button,.button-link")];
+            return {
+                inset:parseFloat(style.marginTop)===inset,
+                columns:style.gridTemplateColumns.split(" ").length===(innerWidth<=850?1:2),
+                cards:cards.length===3 && cards.every(card=>getComputedStyle(card).rowGap==="12px" &&
+                    card.scrollWidth<=card.clientWidth+1 && getComputedStyle(card.querySelector("h2")).fontSize==="17px" &&
+                    [...card.children].filter(child=>!child.hidden).every(child=>getComputedStyle(child).marginBlockStart==="0px")),
+                fields:inputs.every(field=>getComputedStyle(field).fontSize==="16px" && field.clientWidth<=field.closest("label").clientWidth+1),
+                controls:buttons.every(b=>getComputedStyle(b).fontSize==="14px" && b.getBoundingClientRect().height>=44),
+                document:document.documentElement.scrollWidth<=innerWidth+1
+            };
+        }""")
+        assert all(auth_checks.values()), (width, "access form roles, card spacing and responsive geometry", auth_checks)
+        banner = page.locator("#demo-banner")
+        expect(banner).to_be_hidden()
         page.get_by_role("link", name="시연 모드 시작").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
+        expect(banner).to_be_visible()
+        assert banner.evaluate("""el => {
+            const style = getComputedStyle(el), note = el.querySelector(".demo-banner-note"),
+                controls = [...el.querySelectorAll(".demo-banner-actions > :is(button, a)")];
+            return style.columnGap === "16px" &&
+                parseFloat(style.paddingInlineStart) === (innerWidth <= 650 ? 16 : 24) &&
+                getComputedStyle(note).fontSize === "13px" && controls.length === 2 &&
+                controls.every(c => getComputedStyle(c).fontSize === "14px" &&
+                    c.getBoundingClientRect().height >= 44 && c.getBoundingClientRect().width >= 44);
+        }"""), (width, "demo banner spacing, text roles and hit targets")
+        assert banner.evaluate("""el => {
+            const fits = () => {
+                const outer = el.getBoundingClientRect();
+                const pieces = [...el.querySelectorAll(".demo-banner-meta, .demo-banner-actions, .demo-banner-actions > *")];
+                return el.scrollWidth <= el.clientWidth + 1 && pieces.every(node => {
+                    const r = node.getBoundingClientRect();
+                    return r.left >= outer.left - 1 && r.right <= outer.right + 1 &&
+                        r.top >= outer.top - 1 && r.bottom <= outer.bottom + 1 &&
+                        node.scrollWidth <= node.clientWidth + 1;
+                });
+            };
+            if (!fits()) return false;
+            // Also check the standalone toolbar with enlarged text and mirrored direction
+            // at the narrowest and representative desktop widths. Restore the app immediately.
+            if (![320, 1440].includes(innerWidth)) return true;
+            const root = document.documentElement, oldDir = root.getAttribute("dir"),
+                oldSize = root.style.fontSize;
+            try {
+                root.setAttribute("dir", "rtl");
+                root.style.fontSize = "200%";
+                return fits();
+            } finally {
+                if (oldDir === null) root.removeAttribute("dir"); else root.setAttribute("dir", oldDir);
+                root.style.fontSize = oldSize;
+            }
+        }"""), (width, "demo banner wraps without clipping")
         expect(page.locator(".version-switch")).to_have_count(0)
         actions = page.locator("header.page .page-actions > button")
         expect(actions).to_have_count(3)
@@ -266,6 +350,18 @@ def verify_layout(browser, base, width):
                 size(main.querySelector("#page-title"))>size(main.querySelector(".availability-summary h2")) &&
                 size(main.querySelector(".availability-summary h2"))>size(headings[0]);
         }"""), (width, "dashboard typography roles")
+        chart_signature = """bars => bars.map(el => {
+            const style = getComputedStyle(el);
+            return [el.className, style.accentColor, style.backgroundColor,
+                el.getBoundingClientRect().height, el.getAttribute("aria-label")];
+        })"""
+        status_bars = page.locator("main .task-status-chart progress")
+        expect(status_bars).to_have_count(6)
+        dashboard_status_bars = status_bars.evaluate_all(chart_signature)
+        assert len({bar[1] for bar in dashboard_status_bars}) >= 4
+        assert all(bar[3] == 8 and bar[4] for bar in dashboard_status_bars)
+        dashboard_member_bars = page.locator("main .member-chart progress").evaluate_all(chart_signature)
+        assert dashboard_member_bars and all(bar[3] == 8 and bar[4] for bar in dashboard_member_bars)
         menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
         expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
         for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"),
@@ -328,17 +424,69 @@ def verify_layout(browser, base, width):
                 check(".page-actions>button",(el,s,r)=>r.width===44 && r.height===44 && s.borderTopLeftRadius==="8px");
                 check(".page-actions svg",(el,s,r)=>r.width===20 && r.height===20 && s.strokeWidth==="2px");
                 check(".help-tip-trigger svg",(el,s,r)=>r.width===18 && r.height===18 && s.strokeWidth==="1.5px");
+                check(".help-tip-trigger",(el,s,r)=>r.width===(innerWidth<=850?44:24) && r.height===r.width);
+
                 check(".task-more>summary",(el,s,r)=>r.width===(innerWidth<=850?44:36) && r.height===r.width && s.borderTopLeftRadius==="8px");
                 check(".task-more>summary svg",(el,s,r)=>r.width===20 && r.height===20);
                 check("input:not([type=checkbox],[type=radio],[type=color],[type=hidden]),select,textarea",(el,s,r)=>s.borderTopWidth==="1px" && s.borderTopLeftRadius==="8px" && r.height>=44);
                 return errors;
             }""")
             assert not geometry, (width, tab, "shared control geometry", geometry)
+            if tab in ("mine", "team"):
+                calendars = page.locator("main[data-view] .calendar-scroll:visible")
+                assert calendars.count() > 0, (width, tab, "calendar must be visible")
+                assert calendars.evaluate_all("""items => items.every(el => {
+                    const css = node => getComputedStyle(node), mobile = innerWidth <= 850;
+                    const header = el.querySelector(".calendar-header"), body = el.querySelector(".calendar-body");
+                    const single = el.classList.contains("calendar-single");
+                    const columns = node => css(node).gridTemplateColumns;
+                    return Math.abs(parseFloat(css(el).maxHeight) - (mobile ? innerHeight * .6 : 700)) <= 1 &&
+                        (!mobile || css(el).minHeight === "320px") &&
+                        css(header).minWidth === (single ? "0px" : "658px") &&
+                        css(body).minWidth === css(header).minWidth &&
+                        columns(header).startsWith("56px ") && columns(body) === columns(header);
+                })"""), (width, tab, "shared calendar scroll sizing and axis alignment")
+            # Check rendered component states, not only token declarations.
+            state_errors = page.locator("main[data-view]").evaluate("""main => {
+                const errors = [], css = el => getComputedStyle(el);
+                const visible = sel => [...main.querySelectorAll(sel)].filter(el => el.getClientRects().length);
+                for (const el of visible("button:disabled")) {
+                    if (css(el).cursor !== "not-allowed" || Math.abs(parseFloat(css(el).opacity)-.45)>.01)
+                        errors.push(["disabled button", el.textContent.trim(), css(el).cursor, css(el).opacity]);
+                }
+                const probe = document.createElement("span");
+                probe.style.color = "var(--muted)";
+                main.append(probe);
+                const muted = css(probe).color;
+                probe.remove();
+                for (const el of visible(".empty")) {
+                    if (css(el).color !== muted)
+                        errors.push(["empty state color", el.textContent.trim().slice(0,45), css(el).color]);
+                }
+                return errors;
+            }""")
+            assert not state_errors, (width, tab, "shared component states", state_errors)
             if tab == "team-overview":
                 overview = page.locator(".team-overview")
                 expect(overview.get_by_role("heading", name="주간 팀 시간표")).to_be_visible()
                 expect(overview.get_by_role("heading", name="과제 현황")).to_be_visible()
                 expect(overview.locator(".team-overview-week li")).to_have_count(7)
+                expect(overview.locator(".team-summary-heat-track")).to_have_count(7)
+                assert overview.locator(".team-summary-heat-track").evaluate_all("""tracks =>
+                    tracks.every(track => track.children.length === 48 &&
+                        getComputedStyle(track).gridTemplateColumns.split(" ").length === 48)
+                """), (width, "summary heatmap preserves half-hour intervals")
+                assert overview.locator(".task-status-chart progress").evaluate_all(chart_signature) == dashboard_status_bars
+                assert overview.locator(".member-chart progress").evaluate_all(chart_signature) == dashboard_member_bars
+                assert overview.locator(".team-summary-heat-axis > div").evaluate("""axis => {
+                    const labels = [...axis.querySelectorAll("span")].filter(el => el.getClientRects().length);
+                    const r = axis.getBoundingClientRect(), rects = labels.map(el => el.getBoundingClientRect());
+                    return labels.length === (innerWidth <= 420 ? 3 : 5) &&
+                        getComputedStyle(axis).fontSize === "13px" &&
+                        labels.every(el => el.scrollWidth <= el.clientWidth + 1) &&
+                        rects.every((box, i) => box.left >= r.left - 1 && box.right <= r.right + 1 &&
+                            (i === 0 || box.left >= rects[i-1].right - 1));
+                }"""), (width, "summary heat axis keeps readable labels without overlap")
                 expect(page.locator("#team-timetable, #recommend-form, .task-board")).to_have_count(0)
                 assert overview.evaluate("""el => [...el.children].every(card => card.scrollWidth <= card.clientWidth + 1)"""), width
                 if width in (320, 1440):
@@ -356,6 +504,11 @@ def verify_layout(browser, base, width):
                     expect(overview).to_be_visible()
             if tab == "team":
                 expect(page.locator(".team-overview")).to_have_count(0)
+                expect(page.locator(".team-slot-layer")).to_have_count(7)
+                assert page.locator(".team-slot-layer").evaluate_all("""tracks =>
+                    tracks.every(track => track.querySelectorAll("button.heat").length === 48 &&
+                        getComputedStyle(track).gridTemplateRows.split(" ").length === 48)
+                """), (width, "team calendar preserves half-hour intervals")
                 assert page.locator(".team-quick-nav").evaluate("""nav => {
                     const buttons=[...nav.querySelectorAll("button")], rects=buttons.map(b=>b.getBoundingClientRect());
                     return buttons.length===3 && rects.every(r=>r.height>=44 && r.top===rects[0].top) &&
@@ -407,6 +560,12 @@ def verify_layout(browser, base, width):
                 if width <= 650:
                     assert page.locator("#progress-filters").evaluate("""panel=>panel.getBoundingClientRect().height<=330"""), (width, "compact mobile filter panel")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, tab, "document overflow")
+            assert page.locator("main.main").evaluate("""main => {
+                const style=getComputedStyle(main), inset=innerWidth<=650?16:24;
+                const navHeight=Math.ceil(document.querySelector(".bottom-nav").getBoundingClientRect().height);
+                return [style.paddingTop,style.paddingLeft,style.paddingRight].every(v=>parseFloat(v)===inset) &&
+                    parseFloat(style.paddingBottom)===(innerWidth<=850?navHeight+16:inset);
+            }"""), (width, tab, "workspace inset and measured navigation clearance")
             if width <= 850:
                 buttons = page.locator(".bottom-nav button").evaluate_all(
                     """buttons => buttons.map(b => ({
@@ -416,9 +575,58 @@ def verify_layout(browser, base, width):
                 )
                 assert all(b["height"] >= 44 and b["scrollWidth"] <= b["width"] + 1
                            for b in buttons), (width, tab, "mobile navigation", buttons)
+        if width == 768:
+            # The existing navigation breakpoint must also update without a rerender.
+            page.set_viewport_size({"width": 851, "height": 900})
+            page.wait_for_function("""() => document.querySelector(".bottom-nav").getBoundingClientRect().height===0 &&
+                getComputedStyle(document.documentElement).getPropertyValue("--mobile-nav-height").trim()==="0px" """)
+            page.set_viewport_size({"width": width, "height": 900})
+            page.wait_for_function("""() => {
+                const height=Math.ceil(document.querySelector(".bottom-nav").getBoundingClientRect().height);
+                return height>0 && parseFloat(getComputedStyle(document.querySelector(".main")).paddingBottom)===height+16;
+            }""")
+        if width == 320:
+            # Grow real navigation buttons beyond their ordinary one-line height.
+            # Restore text and style before interacting with the menu again.
+            nav = page.locator(".bottom-nav")
+            original_height = nav.evaluate("el => el.getBoundingClientRect().height")
+            saved = nav.evaluate("""el => [...el.querySelectorAll("button")].map(b => {
+                const previous=[b.textContent,b.style.fontSize];
+                b.textContent="프로젝트 팀 일정과 회의";
+                b.style.fontSize="28px";
+                return previous;
+            })""")
+            page.wait_for_function("""original => {
+                const nav=document.querySelector(".bottom-nav"), height=Math.ceil(nav.getBoundingClientRect().height),
+                    main=getComputedStyle(document.querySelector("main.main")),
+                    root=getComputedStyle(document.documentElement), toast=getComputedStyle(document.querySelector("#toast"));
+                return height>original && parseFloat(main.paddingBottom)===height+16 &&
+                    parseFloat(root.scrollPaddingBlockEnd)===height && parseFloat(toast.bottom)===height+8;
+            }""", arg=original_height)
+            # A long unbroken toast must wrap above the now-taller navigation.
+            page.locator("#toast").evaluate("""el => {
+                const msg=document.createElement("div");msg.textContent="긴알림".repeat(80);el.replaceChildren(msg);
+            }""")
+            assert page.locator("#toast").evaluate("""el => {
+                const nav=document.querySelector(".bottom-nav").getBoundingClientRect(), r=el.getBoundingClientRect();
+                return r.left>=0&&r.right<=innerWidth&&r.bottom<=nav.top&&el.scrollWidth<=el.clientWidth+1;
+            }"""), (width, "toast clears expanded navigation")
+            page.locator("#toast").evaluate("el => el.replaceChildren()")
+            nav.evaluate("""(el,saved) => [...el.querySelectorAll("button")].forEach((b,i)=>{
+                [b.textContent,b.style.fontSize]=saved[i];
+            })""", saved)
+            page.wait_for_function("""() => {
+                const h=Math.ceil(document.querySelector(".bottom-nav").getBoundingClientRect().height);
+                return parseFloat(getComputedStyle(document.querySelector("main.main")).paddingBottom)===h+16;
+            }""")
         page.locator("header.page [data-action='open-appearance']").click()
         modal = page.locator(".modal")
         expect(modal).to_be_visible()
+        assert modal.evaluate("""el => {
+            const gutter = parseFloat(getComputedStyle(el.parentElement).paddingTop);
+            const expected = innerWidth <= 480 ? innerHeight - 2 * gutter : Math.min(innerHeight * .9, innerHeight - 2 * gutter);
+            return Math.abs(parseFloat(getComputedStyle(el).maxHeight) - expected) <= 1;
+        }"""), (width, "dialog viewport gutter")
         assert modal.evaluate("""modal => {
             const close=modal.querySelector('[data-action="close-modal"]'), icon=close.querySelector('svg'),
                 r=close.getBoundingClientRect(), i=icon.getBoundingClientRect();
@@ -432,7 +640,213 @@ def verify_layout(browser, base, width):
             return heading && size(heading)===20 && css(heading).fontWeight==="700" &&
                 choices.length===4 && choices.every(el=>size(el)===14 && css(el).fontWeight==="600");
         }"""), (width, "shared dialog typography")
+        page.wait_for_function("""() => {
+            const modal=document.querySelector(".modal"), header=modal.querySelector(":scope > header");
+            return parseFloat(getComputedStyle(modal).scrollPaddingBlockStart)===Math.ceil(header.getBoundingClientRect().height)+12;
+        }""")
+        if width in (320,1440):
+            # Stress only the dialog heading, then scroll a real theme option into view.
+            # A static 80px offset cannot track a multi-line enlarged heading.
+            page.set_viewport_size({"width": width, "height": 568})
+            page.evaluate("document.documentElement.dir='rtl'")
+            modal.locator("#modal-title").evaluate("""el => {
+                el.textContent="접근성 및 화면 환경 설정을 위한 자세한 안내 제목입니다";
+                el.style.fontSize="40px";
+            }""")
+            page.wait_for_function("""() => {
+                const modal=document.querySelector(".modal"), header=modal.querySelector(":scope > header");
+                return parseFloat(getComputedStyle(modal).scrollPaddingBlockStart)===Math.ceil(header.getBoundingClientRect().height)+12;
+            }""")
+            assert modal.evaluate("""el => {
+                const header=el.querySelector(":scope > header"), close=header.querySelector("button"),
+                    option=el.querySelectorAll(".theme-option")[2];
+                option.scrollIntoView({block:"start",inline:"nearest"});
+                const h=header.getBoundingClientRect(), c=close.getBoundingClientRect(),
+                    r=option.getBoundingClientRect(), d=el.getBoundingClientRect();
+                return h.height>80 && r.top>=h.bottom-1 && r.bottom<=d.bottom+1 &&
+                    c.left>=d.left&&c.right<=d.right&&c.right<=header.querySelector("h2").getBoundingClientRect().left+1 &&
+                    el.scrollWidth<=el.clientWidth+1;
+            }"""), (width, "expanded mirrored modal heading and visible scroll target")
+            page.evaluate("document.documentElement.removeAttribute('dir')")
+        page.keyboard.press("Escape")
+        expect(modal).to_have_count(0)
+        expect(page.locator("header.page [data-action='open-appearance']")).to_be_focused()
+        if width == 1440:
+            page.locator("header.page [data-action='open-notices']").click()
+            compact = page.locator(".modal .notice-toolbar button.small:visible")
+            expect(compact).to_have_count(4)
+            assert compact.evaluate_all("buttons => buttons.every(b => b.getBoundingClientRect().height >= 44)"), "desktop modal targets override compact workspace buttons"
+            page.keyboard.press("Escape")
+            expect(page.locator(".modal")).to_have_count(0)
         print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
+
+def verify_transient_controls(browser, base, width):
+    with browser.new_context(viewport={"width":width,"height":720}, has_touch=width==320,
+                             is_mobile=width==320) as context:
+        page=context.new_page()
+        errors=[]
+        page.on("pageerror",lambda exc: errors.append(str(exc)))
+        created=create_project(page,base,"보조 UI 검증")
+        root=base+"/api/projects/"+created["projectId"]
+        for title in ("첫 과제","둘째 과제"):
+            post(page,root+"/tasks",{"title":title})
+        page.goto(base+"/#tab=mine")
+        trigger=page.locator(".calendar-panel-header .help-tip-trigger")
+        expect(trigger).to_be_visible()
+        panel=page.locator("#"+trigger.get_attribute("aria-controls"))
+        expect(panel).to_be_hidden()
+        trigger.focus()
+        expect(trigger).to_have_attribute("aria-expanded","false")
+        page.keyboard.press("Enter")
+        expect(trigger).to_have_attribute("aria-expanded","true")
+        expect(panel).to_be_visible()
+        assert panel.evaluate("""el=>{
+            const r=el.getBoundingClientRect(),nav=document.querySelector(".bottom-nav"),
+                limit=nav.getClientRects().length?nav.getBoundingClientRect().top:innerHeight;
+            const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+            return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=limit&&el.scrollWidth<=el.clientWidth+1&&el.contains(hit);
+        }"""), (width,"help in viewport outside clipped calendar")
+        page.keyboard.press("Tab")
+        expect(panel).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(trigger).to_be_focused()
+        expect(panel).to_be_hidden()
+        expect(trigger).to_have_attribute("aria-expanded","false")
+        if width==320:
+            # Tap, while mirrored and with enlarged text. The panel is allowed
+            # to scroll vertically but not to cover the mobile navigation.
+            page.evaluate("""()=>{document.documentElement.dir='rtl';document.documentElement.style.fontSize='200%'}""")
+            trigger.tap()
+            expect(panel).to_be_visible()
+            assert panel.evaluate("""el=>{
+                const r=el.getBoundingClientRect(),nav=document.querySelector(".bottom-nav").getBoundingClientRect();
+                return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=nav.top&&el.scrollWidth<=el.clientWidth+1;
+            }"""), "mirrored enlarged help fits its viewport"
+            trigger.tap()
+            expect(panel).to_be_hidden()
+            page.evaluate("""()=>{document.documentElement.removeAttribute('dir');document.documentElement.style.fontSize=''}""")
+        trigger.click()
+        expect(panel).to_be_visible()
+        page.locator(".schedule-conflicts .help-tip-trigger").click()
+        expect(panel).to_be_hidden()
+        expect(page.locator(".help-tip-trigger[aria-expanded=true]")).to_have_count(1)
+        page.keyboard.press("Escape")
+        # Native task summaries remain disclosures rather than virtual ARIA menus.
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=team-overview]:visible").click()
+        page.locator("button[data-team-section=tasks]").click()
+        summaries=page.locator(".task-more>summary")
+        expect(summaries).to_have_count(2)
+        first=summaries.first
+        first.focus()
+        page.keyboard.press("Space")
+        expect(first.locator("..")).to_have_attribute("open","")
+        page.keyboard.press("Tab")
+        assert first.locator("..").evaluate("el=>el.contains(document.activeElement)")
+        page.keyboard.press("Escape")
+        expect(first).to_be_focused()
+        expect(page.locator(".task-more[open]")).to_have_count(0)
+        first.click()
+        expect(first.locator("..")).to_have_attribute("open","")
+        summaries.last.click()
+        expect(page.locator(".task-more[open]")).to_have_count(1)
+        expect(summaries.last.locator("..")).to_have_attribute("open","")
+        if width==320:
+            first.tap()
+            expect(first.locator("..")).to_have_attribute("open","")
+            summaries.last.tap()
+            expect(summaries.last.locator("..")).to_have_attribute("open","")
+            expect(page.locator(".task-more[open]")).to_have_count(1)
+        page.locator("#page-title").click()
+        expect(page.locator(".task-more[open]")).to_have_count(0)
+
+        # Simulate a rejected settings save, then navigate without replacing
+        # the error text or losing its semantic visual state.
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=settings]:visible").click()
+        settings=page.locator("#project-form")
+        expect(settings).to_be_visible()
+        def reject_save(route):
+            if route.request.method=="PATCH":
+                route.fulfill(status=409,json={"error":"검증용 저장 오류 · 다시 시도하세요."})
+            else:
+                route.continue_()
+        page.route(root,reject_save)
+        page.clock.install()
+        settings.get_by_role("button",name="설정 저장").click()
+        expect(page.locator("#toast")).to_contain_text("검증용 저장 오류")
+        expect(page.locator("#save-status")).to_have_class("save-status error")
+        expect(page.locator("#toast-announcer")).to_have_text("검증용 저장 오류 · 다시 시도하세요.")
+        page.clock.run_for(6100)
+        expect(page.locator("#toast-dismiss")).to_be_visible()
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=dashboard]:visible").click()
+        expect(page.locator("#page-title")).to_have_text("대시보드")
+        expect(page.locator("#save-status")).to_have_class("save-status error")
+        expect(page.locator("#toast-dismiss")).to_be_visible()
+        page.locator("#toast-dismiss").focus()
+        page.keyboard.press("Enter")
+        expect(page.locator("#toast-dismiss")).to_have_count(0)
+        expect(page.locator("#toast")).to_have_text("")
+        page.unroute(root)
+        page.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=settings]:visible").click()
+        settings.get_by_role("button",name="설정 저장").click()
+        expect(page.locator("#save-status")).to_have_text("저장 완료")
+        expect(page.locator("#save-status")).to_have_class("save-status")
+        assert not errors,errors
+        print(f"Chromium {width}px: explicit help, task disclosure and persistent save feedback passed.")
+
+
+def verify_auth_narrow(browser, base):
+    with browser.new_context(viewport={"width":320,"height":568}) as owner, \
+         browser.new_context(viewport={"width":320,"height":568}) as guest_context:
+        page=owner.new_page()
+        guest=guest_context.new_page()
+        project_name="긴프로젝트이름"*12
+        project=create_project(page,base,project_name)
+        # Invalid invitation link exposes a recovery action, not a broken form.
+        guest.goto(base+"/#invite=invalid-preview")
+        expect(guest.locator(".auth-invite")).to_have_attribute("data-auth-state","error")
+        expect(guest.locator(".auth-invite [role=alert]")).to_be_visible()
+        expect(guest.locator("#join-form")).to_have_count(0)
+        guest.get_by_role("button",name="다른 코드로 참여 또는 계정 복구").click()
+        expect(guest.locator(".auth-workspace")).to_be_visible()
+        expect(guest.locator("#auth-title")).to_be_focused()
+        # Bad manual invitation codes remain next to their field and do not erase the draft.
+        form=guest.locator("#join-form")
+        form.locator("[name=code]").fill("invalid-code")
+        form.locator("[name=nickname]").fill("새 조원")
+        form.get_by_role("button",name="참여하기").click()
+        expect(form.locator("#join-form-error")).to_be_visible()
+        expect(form.locator("[name=code]")).to_be_focused()
+        expect(form.locator("[name=nickname]")).to_have_value("새 조원")
+        # A valid, very long team name must wrap in both writing directions.
+        url=base+"/#invite="+project["inviteCode"]
+        guest.goto(url)
+        expect(guest.locator(".auth-invite")).to_have_attribute("data-auth-state","ready")
+        expect(guest.locator("#auth-title")).to_have_text(project_name+" 초대")
+        guest.evaluate("""() => { document.documentElement.dir="rtl";document.documentElement.style.fontSize="200%"; }""")
+        assert guest.locator(".auth-invite").evaluate("""el=>{
+            const heading=el.querySelector("h1"),card=el.querySelector(".auth-card");
+            return heading.scrollWidth<=heading.clientWidth+1 && card.scrollWidth<=card.clientWidth+1 &&
+                [...card.querySelectorAll("button")].every(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().height>=44) &&
+                document.documentElement.scrollWidth<=innerWidth+1;
+        }"""), "long invitation title and actions at enlarged mirrored text size"
+        guest.evaluate("""() => { document.documentElement.removeAttribute("dir");document.documentElement.style.fontSize=""; }""")
+        guest.locator("#join-form [name=nickname]").fill("방장")
+        guest.get_by_role("button",name="참여하고 시간 입력").click()
+        expect(guest.locator("#join-form-error")).to_contain_text("이미 사용 중인 닉네임")
+        expect(guest.locator("#join-form [name=nickname]")).to_be_focused()
+        expect(guest.locator("#join-form [name=nickname]")).to_have_attribute("aria-invalid","true")
+        guest.locator("#join-form [name=nickname]").fill("새 조원")
+        guest.get_by_role("button",name="참여하고 시간 입력").click()
+        expect(guest.locator("#page-title")).to_have_text("내 일정")
+        expect(guest.locator("#page-title")).to_be_focused()
+        # Already-joined invitation keeps the direct schedule action.
+        page.goto(url)
+        expect(page.get_by_role("button",name="이번 주 가능 시간 입력")).to_be_visible()
+        expect(page.locator("#join-form")).to_have_count(0)
+        page.get_by_role("button",name="이번 주 가능 시간 입력").click()
+        expect(page.locator("#page-title")).to_have_text("내 일정")
+        print("Chromium 320px: access errors, long mirrored invitation, joining and existing member passed.")
+
 
 @contextmanager
 def test_server():
@@ -462,6 +876,27 @@ def verify_workspace(browser, base, width):
         create_project(page, base, "신규 작업 공간 검증")
         page.reload()
         expect(page.locator(".tt-widget")).to_have_count(9)
+        # Exercise the native candidate dialog with keyboard-only input.
+        page.evaluate("""async () => {
+            const {openDetail} = await import('/synthesis/ui/dialog.mjs');
+            const trigger = document.createElement('button');
+            trigger.id = 'ui-contract-dialog-trigger';
+            trigger.className = 'tt-button';
+            trigger.textContent = 'UI contract dialog';
+            trigger.onclick = () => openDetail({title:'UI contract', content:'긴 내용 '.repeat(100)});
+            document.querySelector('#content').prepend(trigger);
+        }""")
+        trigger = page.locator("#ui-contract-dialog-trigger")
+        trigger.focus()
+        page.keyboard.press("Enter")
+        candidate_dialog = page.get_by_role("dialog", name="UI contract")
+        expect(candidate_dialog).to_be_visible()
+        expect(candidate_dialog.get_by_role("button", name="닫기")).to_be_focused()
+        assert candidate_dialog.evaluate("el => el.getBoundingClientRect().width <= innerWidth && el.scrollWidth <= el.clientWidth + 1")
+        page.keyboard.press("Escape")
+        expect(candidate_dialog).to_have_count(0)
+        expect(trigger).to_be_focused()
+        trigger.evaluate("el => el.remove()")
         page.get_by_role("button", name="편집", exact=True).click()
         page.get_by_role("button", name="기본 배치 복원").click()
         page.get_by_role("button", name="저장", exact=True).click()
@@ -942,6 +1377,14 @@ def verify_legacy_meeting_record(browser, base):
         card.get_by_role("button", name="회의록 · 후속 과제").click()
         modal = page.get_by_role("dialog")
         expect(modal.locator("#modal-title")).to_be_focused()
+        help_trigger=modal.locator(".meeting-record-info .help-tip-trigger")
+        help_trigger.click()
+        expect(help_trigger).to_have_attribute("aria-expanded","true")
+        expect(modal.locator(".help-tip-text:visible")).to_have_count(1)
+        page.keyboard.press("Escape")
+        expect(modal).to_be_visible()
+        expect(help_trigger).to_have_attribute("aria-expanded","false")
+        expect(help_trigger).to_be_focused()
         modal.get_by_role("button", name="안건 및 결정", exact=True).click()
         expect(modal.locator("#meeting-agenda-section")).to_be_focused()
         modal.get_by_role("button", name="닫기").focus()
@@ -955,6 +1398,18 @@ def verify_legacy_meeting_record(browser, base):
         expect(modal.locator("#meeting-response-section").get_by_text("참석 1", exact=True)).to_be_visible()
         modal.locator("textarea[name=minutes]").fill("검증 회의 내용")
         modal.locator("textarea[name=decisions]").fill("자료 보완")
+        record_url=root+"/meetings/"+meeting["id"]+"/record"
+        page.route(record_url,lambda route: route.fulfill(status=409,json={"error":"회의록 저장 검증 오류"}))
+        modal.get_by_role("button", name="회의록 저장").click()
+        expect(modal.locator("#toast")).to_contain_text("회의록 저장 검증 오류")
+        expect(modal.locator("textarea[name=minutes]")).to_have_value("검증 회의 내용")
+        modal.get_by_role("button",name="닫기",exact=True).focus()
+        page.keyboard.press("Shift+Tab")
+        expect(modal.locator("#toast-dismiss")).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(modal.locator("#toast-dismiss")).to_have_count(0)
+        expect(modal).to_be_visible()
+        page.unroute(record_url)
         modal.get_by_role("button", name="회의록 저장").click()
         expect(modal.locator("#meeting-notes-form")).to_have_attribute("data-version", "1")
         modal.get_by_text("새 후속 과제 만들기", exact=True).click()
@@ -987,6 +1442,28 @@ def verify_firefox_workspace():
             with browser.new_context() as guest_context:
                 guest = guest_context.new_page()
                 post(guest, base + "/api/join", {"code": project["inviteCode"], "nickname": "준"})
+            page.goto(base+"/#tab=mine")
+            help_trigger=page.locator(".calendar-panel-header .help-tip-trigger")
+            expect(help_trigger).to_be_visible()
+            help_panel=page.locator("#"+help_trigger.get_attribute("aria-controls"))
+            help_trigger.focus()
+            page.keyboard.press("Enter")
+            expect(help_panel).to_be_visible()
+            expect(help_trigger).to_have_attribute("aria-expanded","true")
+            page.keyboard.press("Escape")
+            expect(help_panel).to_be_hidden()
+            expect(help_trigger).to_be_focused()
+            # Force the non-popover path in the same engine, then verify that
+            # the panel is visible outside the clipped calendar and dismissible.
+            page.evaluate("Object.defineProperty(HTMLElement.prototype,'showPopover',{value:undefined,configurable:true})")
+            help_trigger.click()
+            expect(help_panel).to_be_visible()
+            assert help_panel.evaluate("""el=>{
+                const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+                return r.left>=0&&r.right<=innerWidth+1&&el.contains(hit);
+            }"""),"Firefox fixed help fallback"
+            page.keyboard.press("Escape")
+            expect(help_panel).to_be_hidden()
             url = base + "/synthesis/ui/workspace.html"
             for key in ("schedule", "tasks", "meetings"):
                 page.goto(url + "#" + key)
@@ -1018,7 +1495,7 @@ def verify_firefox_workspace():
                 });
             }""")
             assert len(contrast) == 4 and min(contrast) >= 4.5, contrast
-    print("Firefox 320px: heatmap overflow, skip navigation, attendee names, and dark link contrast passed.")
+    print("Firefox 320px: help and forced fallback, heatmap overflow, skip navigation, attendee names, and dark link contrast passed.")
 
 
 def main():
@@ -1027,6 +1504,12 @@ def main():
             with test_server() as base:
                 for width in (390, 1440):
                     verify_browser(browser, base, width)
+            with test_server() as base:
+                verify_auth_narrow(browser, base)
+            with test_server() as base:
+                for width in (320,1440):
+                    verify_transient_controls(browser,base,width)
+
             with test_server() as base:
                 verify_preview_direct_access(browser, base)
             with test_server() as base:

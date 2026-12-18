@@ -1,7 +1,8 @@
 import {esc} from '../view.js';
+let helpSequence=0;
 export function helpTip(message){
- const safe=esc(message);
- return `<span class="help-tip"><button type="button" class="help-tip-trigger" aria-label="안내: ${safe}"><svg viewBox="2 2 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button><span class="help-tip-text" aria-hidden="true">${safe}</span></span>`;
+ const safe=esc(message),id='help-'+(++helpSequence);
+ return `<span class="help-tip"><button type="button" class="help-tip-trigger" aria-label="안내: ${safe}" aria-expanded="false" aria-controls="${id}"><svg viewBox="2 2 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button><span class="help-tip-text" id="${id}" role="region" aria-label="도움말" tabindex="0" hidden>${safe}</span></span>`;
 }
 
 export function pageActions(noticeMarkup){

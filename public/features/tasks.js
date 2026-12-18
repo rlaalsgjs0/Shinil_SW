@@ -300,7 +300,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
   const task=state.tasks.tasks.find(t=>t.id===taskId);
   if(!task||!statuses.includes(status))return;
   const roles=workflowRoles(task);
-  if(!roles.length){toast('이 과제는 현재 이동할 수 없습니다.');return;}
+  if(!roles.length){toast('이 과제는 현재 이동할 수 없습니다.',{error:true});return;}
   if(roles.every(r=>r.status===status))return;
   if(roles.length>1&&!confirm('이 과제의 배정된 모든 역할 상태를 변경할까요?'))return;
   await action(()=>api(`/projects/${pid()}/tasks/${taskId}/workflow`,'PATCH',{status,roles:expected||roles.map(r=>({id:r.id,version:r.version}))}));
@@ -310,7 +310,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
  let dragging=null;
  function dragStart(e){const button=e.target.closest?.('[data-workflow-drag]');if(!button||!e.dataTransfer)return;const task=state.tasks.tasks.find(t=>t.id===button.dataset.workflowDrag);const roles=task&&workflowRoles(task);if(!roles?.length){e.preventDefault();return;}dragging={taskId:task.id,roles:roles.map(r=>({id:r.id,version:r.version}))};e.dataTransfer.setData('text/plain',task.id);e.dataTransfer.effectAllowed='move';}
  function dragOver(e){const lane=e.target.closest?.('[data-workflow-lane]');if(dragging&&statuses.includes(lane?.dataset.workflowLane)){e.preventDefault();e.dataTransfer.dropEffect='move';}}
- async function drop(e){const lane=e.target.closest?.('[data-workflow-lane]');if(!dragging||!statuses.includes(lane?.dataset.workflowLane))return;e.preventDefault();const current=dragging;dragging=null;try{await moveWorkflow(current.taskId,lane.dataset.workflowLane,current.roles);}catch(error){toast(error.message);}}
+ async function drop(e){const lane=e.target.closest?.('[data-workflow-lane]');if(!dragging||!statuses.includes(lane?.dataset.workflowLane))return;e.preventDefault();const current=dragging;dragging=null;try{await moveWorkflow(current.taskId,lane.dataset.workflowLane,current.roles);}catch(error){toast(error.message,{error:true});}}
  function dragEnd(){dragging=null;}
  function modalContent(modal){
   if(modal.type==='task-detail')return taskDetailContent(state.tasks.tasks.find(t=>t.id===modal.taskId));
@@ -332,7 +332,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    $('#comments-list').innerHTML=rows.length
     ?rows.map(row=>`<div class="list-item" id="comment-${esc(row.id)}" tabindex="-1"><b>${esc(row.nickname)}</b> <small class="muted">${fmt(row.created_at)}</small><p>${esc(row.body)}</p></div>`).join('')
     :'댓글이 없습니다.';
-  }catch(error){toast(error.message)}
+  }catch(error){toast(error.message,{error:true})}
  }
 
  const activityLabel=key=>({created:'과제 생성',updated:'과제 편집',deadline_changed:'마감일 변경',dependency_added:'선행 과제 연결',dependency_removed:'선행 과제 해제',reordered:'순서 변경',role_assigned:'역할 추가',role_deleted:'역할 삭제',role_updated:'역할 편집',role_assignee_changed:'담당자 변경',role_status_changed:'역할 상태 변경',workflow_changed:'업무 흐름 이동',comment_added:'댓글 등록',checklist_added:'체크리스트 추가',checklist_deleted:'체크리스트 삭제',checklist_updated:'체크리스트 편집',checklist_checked:'체크리스트 완료',checklist_unchecked:'체크리스트 완료 취소'})[key]||key;
@@ -341,7 +341,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    const rows=await api(`/projects/${pid()}/tasks/${taskId}/activity`);
    if(state.modal?.type!=='history'||state.modal.taskId!==taskId)return;
    $('#history-list').innerHTML=rows.map(row=>`<div class="list-item">${esc(row.nickname||'프로젝트')} · ${esc(activityLabel(row.action))} · ${fmt(row.created_at)}${row.detail?`<p class="muted tiny">${esc(row.detail)}</p>`:''}</div>`).join('')||'이력이 없습니다.';
-  }catch(error){toast(error.message)}
+  }catch(error){toast(error.message,{error:true})}
  }
 
  async function submit(form,data){
@@ -381,7 +381,7 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
    }
    state.modal=state.modal?.returnToTask||null;
    await refresh();
-   if(result?.warning)toast(result.warning);
+   if(result?.warning)toast(result.warning,{persistent:true});
    return true;
   }
   if(form.id==='role-form'){

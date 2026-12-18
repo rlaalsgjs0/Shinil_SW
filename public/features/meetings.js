@@ -350,7 +350,7 @@ export function createMeetingFeature(state,{api,action,pid,mine,member,activeMem
    state.recommend=null;
    state.recommendNeedsRefresh=true;
    render();
-   if(await searchMeetings(search))toast('일정이 바뀌어 다시 검색했어요. 새 시간을 선택하면 제목과 안건을 이어서 쓸 수 있어요.');
+   if(await searchMeetings(search))toast('일정이 바뀌어 다시 검색했어요. 새 시간을 선택하면 제목과 안건을 이어서 쓸 수 있어요.',{persistent:true});
    return true;
   }
   state.modal=null;state.recommend=null;state.meetingDraft=null;await refresh();await focusMeeting(meetingId);toast('회의를 확정했어요.');return true}
