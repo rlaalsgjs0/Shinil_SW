@@ -79,20 +79,18 @@ Use `--surface-shadow` for ordinary surfaces and `--shadow-tooltip`, `--shadow-h
 
 ### Calendar data palette
 
-Calendar event fills, text and legend markers use `--calendar-{available,unavailable,avoid}-{bg,ink,edge}` and `--calendar-unknown-edge`. Legend markers and event borders share the same edge token. This preserves the existing data palette across themes; theme-specific contrast against the surrounding calendar surface remains a separate verification requirement.
+Calendar event fills use `--status-{available,unavailable,avoid}-bg`; event text, event edges and corresponding legend markers share the theme-aware `--status-{available,unavailable,avoid}-ink`. The unknown legend marker retains `--calendar-unknown-edge`. Verify calendar surface contrast separately, and keep textual status labels.
 
 ### Chart and heatmap palettes
 
-Use `--data-chart-{done,doing,review,todo,blocked,unassigned}` for task data and `--data-heat-{all,some,none,unknown}` for availability heatmaps. The existing palette is preserved. Do not use these data colors for general buttons or text; retain textual labels and verify contrast on each theme.
+Use `--data-chart-{done,doing,review,todo,blocked,unassigned}` for task data, mapped to theme-aware semantic foreground roles. Dashboard and team summary use the same 8px progress bars, track, status fills and native accessible progress markup; member bars use the accent foreground. Tests check a declared fill/track contrast ratio of at least 3:1 across all four themes. The detailed and summary availability views and legends share `--data-heat-{all,some,none}` and a common unknown hatch using `--heat-hatch-step` (5px full size, 3px miniature). Existing rendered heatmap colors and slot geometry are preserved. Do not use these data colors for general buttons or text; retain textual labels. Retired schedule-grid, heat-grid and donut-chart styles have been removed; the current rendered calendar and progress markup remains unchanged.
 
 ### Specialized component dimensions
 
 - `--checkbox-size`: 18px
 - `--progress-height`: 10px
 - `--progress-compact-height`: 8px
-- `--progress-large-height`: 12px
 - `--legend-marker-size`: 12px
-- `--chart-marker-size`: 10px
 - `--calendar-date-size`: 34px
 - `--help-target-size`: 28px
 
@@ -112,7 +110,7 @@ Use `--type-brand` (1.125rem), `--type-badge` (.6875rem) for compact notificatio
 
 ### Responsive layout geometry
 
-The day and week calendar share `--calendar-axis-width` (56px); week columns use `--calendar-day-min-width` (86px), and their aggregate minimum width is calculated from the seven day columns and time axis. The individual and team calendar share a single scroll sizing rule (700px desktop cap; 60vh cap and 320px minimum up to 850px). Keep it after `.heat-scroll` so the ordinary heatmap's 62vh cap cannot override the team calendar. Authentication, loading and help overlays use two `--space-4` side gutters; the modal cap subtracts two `--space-4` gutters on desktop and two `--space-2` gutters at 480px and below. Keep specialized content-width limits separate from the spacing scale.
+The day and week calendar share `--calendar-axis-width` (56px); week columns use `--calendar-day-min-width` (86px), and their aggregate minimum width is calculated from the seven day columns and time axis. The individual and team calendar share a single scroll sizing rule (700px desktop cap; 60vh cap and 320px minimum up to 850px). The `.heat-scroll` class remains a team calendar interaction hook, without an independent scroll height cap. Both the detailed team calendar and summary tracks use `--calendar-slots-per-day` (48 half-hour intervals). Authentication, loading and help overlays use two `--space-4` side gutters; the modal cap subtracts two `--space-4` gutters on desktop and two `--space-2` gutters at 480px and below. Keep specialized content-width limits separate from the spacing scale.
 
 ### Static inventory scanner (revised)
 

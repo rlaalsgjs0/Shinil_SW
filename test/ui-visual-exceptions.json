@@ -1,38 +1,6 @@
 [
   {
     "context": [],
-    "selector": ".schedule-grid,.heat-grid",
-    "property": "min-width",
-    "value": "760px",
-    "category": "specialized",
-    "reason": "Functional schedule horizontal scroll floor; the later heatmap rule has its own minimum."
-  },
-  {
-    "context": [],
-    "selector": ".schedule-grid>*,.heat-grid>*",
-    "property": "min-height",
-    "value": "31px",
-    "category": "specialized",
-    "reason": "Dense time-slot cells; assess target size and clipping."
-  },
-  {
-    "context": [],
-    "selector": ".legend",
-    "property": "height",
-    "value": "14px",
-    "category": "specialized",
-    "reason": "Availability gradient swatch geometry."
-  },
-  {
-    "context": [],
-    "selector": ".legend",
-    "property": "width",
-    "value": "135px",
-    "category": "specialized",
-    "reason": "Availability gradient swatch geometry."
-  },
-  {
-    "context": [],
     "selector": "#toast",
     "property": "max-width",
     "value": "380px",
@@ -137,59 +105,11 @@
   },
   {
     "context": [],
-    "selector": ".dashboard-donut svg",
-    "property": "width",
-    "value": "140px",
-    "category": "dimension",
-    "reason": "Desktop donut plotting area."
-  },
-  {
-    "context": [],
-    "selector": ".dashboard-donut circle",
-    "property": "stroke-width",
-    "value": "15",
-    "category": "specialized",
-    "reason": "SVG chart ring stroke thickness in the chart coordinate system, not a UI outline."
-  },
-  {
-    "context": [],
-    "selector": ".chart-legend",
-    "property": "min-width",
-    "value": "120px",
-    "category": "specialized",
-    "reason": "Minimum legend width alongside the chart; verify wrapping with real labels."
-  },
-  {
-    "context": [],
-    "selector": ".calendar-heading,.heat-grid .head",
+    "selector": ".calendar-heading",
     "property": "min-height",
     "value": "72px",
     "category": "specialized",
-    "reason": "Calendar/heatmap header requires date and weekday clearance."
-  },
-  {
-    "context": [],
-    "selector": ".heat-grid",
-    "property": "min-width",
-    "value": "660px",
-    "category": "specialized",
-    "reason": "Heatmap horizontal scroll floor, distinct from the day-track layout."
-  },
-  {
-    "context": [],
-    "selector": ".heat-grid button.heat",
-    "property": "min-height",
-    "value": "40px",
-    "category": "specialized",
-    "reason": "Half-hour heatmap button minimum; verify actual pointer and keyboard targets."
-  },
-  {
-    "context": [],
-    "selector": ".heat.heat-unknown,.heat-legend .heat-unknown",
-    "property": "background",
-    "value": "repeating-linear-gradient(135deg,var(--edge),var(--edge) 5px,var(--surface-subtle) 5px,var(--surface-subtle) 10px)",
-    "category": "specialized",
-    "reason": "Unknown-availability hatch pattern scale, preserving distinction from known states."
+    "reason": "Dense live calendar date heading geometry; verify legibility and clipping at narrow widths."
   },
   {
     "context": [],
@@ -216,16 +136,6 @@
     "value": "3px",
     "category": "dimension",
     "reason": "Active navigation marker thickness, independent of the hit target."
-  },
-  {
-    "context": [
-      "@media(max-width:650px)"
-    ],
-    "selector": ".dashboard-widget .dashboard-donut svg",
-    "property": "width",
-    "value": "min(120px,100%)",
-    "category": "dimension",
-    "reason": "Narrow-screen donut plotting area; review labels at 650px and below."
   },
   {
     "context": [],
@@ -322,14 +232,6 @@
     "value": "20px",
     "category": "specialized",
     "reason": "Miniature heatmap track height; assess proportional scale and legibility."
-  },
-  {
-    "context": [],
-    "selector": ".team-summary-heat-track .heat-unknown",
-    "property": "background",
-    "value": "repeating-linear-gradient(135deg,var(--edge),var(--edge) 3px,var(--surface-subtle) 3px,var(--surface-subtle) 6px)",
-    "category": "specialized",
-    "reason": "Smaller hatch pattern for miniature availability preview."
   },
   {
     "context": [],

@@ -8,13 +8,6 @@
   },
   {
     "context": [],
-    "selector": ".schedule-grid>*,.heat-grid>*",
-    "property": "padding",
-    "value": "5px",
-    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
-  },
-  {
-    "context": [],
     "selector": ".modal header button",
     "property": "padding",
     "value": "2px var(--space-2)",
@@ -73,17 +66,17 @@
   },
   {
     "context": [],
-    "selector": ".calendar-heading,.heat-grid .head",
+    "selector": ".calendar-heading",
     "property": "padding",
     "value": "10px 4px",
-    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+    "reason": "Dense live calendar date heading geometry; verify legibility and clipping at narrow widths."
   },
   {
     "context": [],
-    "selector": ".calendar-heading span,.heat-weekday",
+    "selector": ".calendar-heading span",
     "property": "margin",
     "value": "0 0 5px",
-    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
+    "reason": "Dense live calendar date heading geometry; verify legibility and clipping at narrow widths."
   },
   {
     "context": [],
@@ -101,31 +94,10 @@
   },
   {
     "context": [],
-    "selector": ".heat-grid button.heat",
-    "property": "margin",
-    "value": "2px 3px",
-    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
-  },
-  {
-    "context": [],
     "selector": ".team-slot-layer",
     "property": "padding",
     "value": "1px 3px",
     "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
-  },
-  {
-    "context": [],
-    "selector": ".dashboard-widget .member-chart",
-    "property": "margin",
-    "value": "2px 0",
-    "reason": "Compact chart layout."
-  },
-  {
-    "context": [],
-    "selector": ".dashboard-widget .member-chart progress",
-    "property": "margin-top",
-    "value": "5px",
-    "reason": "Compact chart layout."
   },
   {
     "context": [],

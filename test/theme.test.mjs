@@ -29,6 +29,7 @@ test('appearance button follows notifications in page tools',()=>{
  assert.ok(markup.indexOf('open-notices')<markup.indexOf('open-appearance'));
 });
 import {readFileSync} from 'node:fs';
+import {readDeclarations} from './support/ui-css-inventory.mjs';
 const css=readFileSync(new URL('../public/style.css',import.meta.url),'utf8');
 function tokens(block){return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[a-f\d]{3,6})\s*;/gi)].map(([,key,value])=>[key,value]))}
 function luminance(hex){
@@ -59,6 +60,27 @@ test('synthesis text and control contrast in light and dark themes',()=>{
    assert.ok(c[fg]&&c[bg],id+': missing token');
    const a=luminance(c[fg]),b=luminance(c[bg]),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
    assert.ok(ratio>=min,id+': '+fg+'/'+bg+' '+ratio.toFixed(2));
+  }
+ }
+});
+
+test('chart fills have sufficient declared contrast against the shared track in every theme',()=>{
+ const declarations=readDeclarations(css);
+ const properties=selector=>Object.fromEntries(declarations.filter(d=>!d.context.length&&d.selector===selector&&d.property.startsWith('--')).map(d=>[d.property,d.value]));
+ const base=properties(':root');
+ for(const {id} of THEMES){
+  const colors={...base,...properties(':root[data-theme="'+id+'"]')};
+  const resolve=(key,visited=[])=>{
+   assert.ok(!visited.includes(key),'Circular color alias: '+key);
+   const value=colors[key],alias=value?.match(/^var\((--[\w-]+)\)$/);
+   if(alias) return resolve(alias[1],[...visited,key]);
+   assert.match(value??'',/^#[a-f\d]{3}(?:[a-f\d]{3})?$/i,id+': '+key);
+   return value;
+  };
+  const track=luminance(resolve('--edge'));
+  for(const fill of ['--accent-ink',...['done','doing','review','todo','blocked','unassigned'].map(state=>'--data-chart-'+state)]){
+   const a=luminance(resolve(fill)),ratio=(Math.max(a,track)+.05)/(Math.min(a,track)+.05);
+   assert.ok(ratio>=3,id+': '+fill+' / --edge '+ratio.toFixed(2));
   }
  }
 });

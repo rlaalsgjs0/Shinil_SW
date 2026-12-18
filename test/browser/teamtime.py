@@ -307,6 +307,18 @@ def verify_layout(browser, base, width):
                 size(main.querySelector("#page-title"))>size(main.querySelector(".availability-summary h2")) &&
                 size(main.querySelector(".availability-summary h2"))>size(headings[0]);
         }"""), (width, "dashboard typography roles")
+        chart_signature = """bars => bars.map(el => {
+            const style = getComputedStyle(el);
+            return [el.className, style.accentColor, style.backgroundColor,
+                el.getBoundingClientRect().height, el.getAttribute("aria-label")];
+        })"""
+        status_bars = page.locator("main .task-status-chart progress")
+        expect(status_bars).to_have_count(6)
+        dashboard_status_bars = status_bars.evaluate_all(chart_signature)
+        assert len({bar[1] for bar in dashboard_status_bars}) >= 4
+        assert all(bar[3] == 8 and bar[4] for bar in dashboard_status_bars)
+        dashboard_member_bars = page.locator("main .member-chart progress").evaluate_all(chart_signature)
+        assert dashboard_member_bars and all(bar[3] == 8 and bar[4] for bar in dashboard_member_bars)
         menu = page.locator("nav[aria-label='프로젝트 메뉴']:visible button")
         expect(menu).to_have_text(["대시보드", "내 일정", "팀 일정", "설정"])
         for tab, title in (("dashboard", "대시보드"), ("mine", "내 일정"),
@@ -414,6 +426,13 @@ def verify_layout(browser, base, width):
                 expect(overview.get_by_role("heading", name="주간 팀 시간표")).to_be_visible()
                 expect(overview.get_by_role("heading", name="과제 현황")).to_be_visible()
                 expect(overview.locator(".team-overview-week li")).to_have_count(7)
+                expect(overview.locator(".team-summary-heat-track")).to_have_count(7)
+                assert overview.locator(".team-summary-heat-track").evaluate_all("""tracks =>
+                    tracks.every(track => track.children.length === 48 &&
+                        getComputedStyle(track).gridTemplateColumns.split(" ").length === 48)
+                """), (width, "summary heatmap preserves half-hour intervals")
+                assert overview.locator(".task-status-chart progress").evaluate_all(chart_signature) == dashboard_status_bars
+                assert overview.locator(".member-chart progress").evaluate_all(chart_signature) == dashboard_member_bars
                 assert overview.locator(".team-summary-heat-axis > div").evaluate("""axis => {
                     const labels = [...axis.querySelectorAll("span")].filter(el => el.getClientRects().length);
                     const r = axis.getBoundingClientRect(), rects = labels.map(el => el.getBoundingClientRect());
@@ -440,6 +459,11 @@ def verify_layout(browser, base, width):
                     expect(overview).to_be_visible()
             if tab == "team":
                 expect(page.locator(".team-overview")).to_have_count(0)
+                expect(page.locator(".team-slot-layer")).to_have_count(7)
+                assert page.locator(".team-slot-layer").evaluate_all("""tracks =>
+                    tracks.every(track => track.querySelectorAll("button.heat").length === 48 &&
+                        getComputedStyle(track).gridTemplateRows.split(" ").length === 48)
+                """), (width, "team calendar preserves half-hour intervals")
                 assert page.locator(".team-quick-nav").evaluate("""nav => {
                     const buttons=[...nav.querySelectorAll("button")], rects=buttons.map(b=>b.getBoundingClientRect());
                     return buttons.length===3 && rects.every(r=>r.height>=44 && r.top===rects[0].top) &&
