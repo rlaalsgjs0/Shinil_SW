@@ -38,16 +38,26 @@ test('non-managers retain detail and own role status without owner-only actions'
  assert.match(detail,/class="role-status"/);
  assert.match(detail,/data-action="comments"/);
 });
-test('task list follows lead changes and only shows distinct additional role members',()=>{
- const {task,state,role}=fixture(false);
+test('task list follows only the task assignee, keeping roles in details',()=>{
+ const {task,state}=fixture(false);
  const feature=createTaskFeature(state,{mine:()=> 'me',member:id=>id==='me'?'민수':'지수'});
- state.tasks.roles.push({...role,id:'r2'});
  task.lead_id='me';
- assert.match(feature.tasksView(),/<span>대표 민수<\/span>/);
+ assert.match(feature.tasksView(),/<span>담당자 민수<\/span>/);
  task.lead_id='other';
- assert.match(feature.tasksView(),/<span>대표 지수 · 역할 민수<\/span>/);
+ assert.match(feature.tasksView(),/<span>담당자 지수<\/span>/);
+ assert.doesNotMatch(feature.tasksView(),/민수/);
+ const detail=feature.modalContent({type:'task-detail',taskId:'t'});
+ assert.match(detail,/<dt>담당자<\/dt><dd>지수<\/dd>/);
+ assert.match(detail,/<b>민수<\/b>/);
  task.lead_id=null;
- assert.match(feature.tasksView(),/<span>역할 민수<\/span>/);
- state.tasks.roles=[];
  assert.match(feature.tasksView(),/<span>담당자 미배정<\/span>/);
+});
+test('tasks without roles only offer owners an optional add action',()=>{
+ for(const owner of [true,false]){
+  const {state,feature}=fixture(owner);
+  state.tasks.roles=[];
+  const detail=feature.modalContent({type:'task-detail',taskId:'t'});
+  assert.doesNotMatch(detail,/담당 역할|role-status|대표 담당자/);
+  assert.equal((detail.match(/data-action="add-role"/g)||[]).length,owner?1:0);
+ }
 });
