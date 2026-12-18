@@ -8,27 +8,6 @@
   },
   {
     "context": [],
-    "selector": ".auth",
-    "property": "margin",
-    "value": "clamp(var(--space-5),6vw,68px) auto",
-    "reason": "Responsive vertical centering of the authentication workspace; keep the existing range until the logged-out flow is reviewed."
-  },
-  {
-    "context": [],
-    "selector": ".auth-workspace",
-    "property": "gap",
-    "value": "clamp(var(--space-6),5vw,74px)",
-    "reason": "Fluid space between sign-in introduction and form columns; verify the one-column breakpoint."
-  },
-  {
-    "context": [],
-    "selector": ".auth-head",
-    "property": "padding-block",
-    "value": "clamp(14px,4vw,55px)",
-    "reason": "Fluid header inset in the authentication layout; verify logged-out screen composition."
-  },
-  {
-    "context": [],
     "selector": ".loading[role=status]",
     "property": "margin-block-start",
     "value": "clamp(28px, 8vh, 72px)",

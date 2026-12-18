@@ -141,9 +141,28 @@ def verify_browser(browser, base, width):
         form.locator("[name=nickname]").fill("방장")
         form.get_by_role("button", name="프로젝트 생성").click()
         expect(page.locator("#toast")).to_contain_text("팀 생성 코드를 확인")
+        beta_error = form.locator("#create-form-error")
+        expect(beta_error).to_be_visible()
+        expect(beta_error).to_contain_text("팀 생성 코드를 확인")
+        expect(form.locator("[name=beta_code]")).to_be_focused()
+        expect(form.locator("[name=beta_code]")).to_have_attribute("aria-invalid", "true")
+        expect(form.locator("[name=beta_code]")).to_have_attribute("aria-describedby", "create-form-error")
+        expect(form.locator("[name=name]")).to_have_value("기존 업무 팀")
         form.locator("[name=beta_code]").fill(BETA_CODE)
+        expect(beta_error).to_be_hidden()
+        expect(form.locator("[name=beta_code]")).not_to_have_attribute("aria-invalid", "true")
         form.get_by_role("button", name="프로젝트 생성").click()
         expect(page.get_by_role("heading", name="접속 정보 보관")).to_be_visible()
+        expect(page.locator("#auth-title")).to_be_focused()
+        expect(page.locator(".auth-credential-group")).to_have_count(2)
+        expect(page.locator(".auth-credentials button:not(.ghost)")).to_have_count(1)
+        assert page.locator(".auth-credentials").evaluate("""el => {
+            const groups=[...el.querySelectorAll(".auth-credential-group")];
+            return groups.every(group=>group.scrollWidth<=group.clientWidth+1) &&
+                groups[0].querySelector(".recovery") && groups[1].querySelector(".auth-invite-code") &&
+                [...el.querySelectorAll("button")].every(b=>b.getBoundingClientRect().height>=44) &&
+                el.lastElementChild.dataset.action==="enter";
+        }""")
         recovery = page.get_by_role("button", name="복구 코드 복사").get_attribute("data-copy")
         page.get_by_role("button", name="프로젝트로 이동").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
@@ -209,8 +228,16 @@ def verify_browser(browser, base, width):
         expect(page.locator("header.page h1")).to_have_text("내 일정")
         assert page.request.get(f"{base}/api/me").json()["project_id"] == other_team["projectId"]
 
-        guest.locator("#recover-form [name=code]").fill(recovery)
+        guest.locator("#recover-form [name=code]").fill("invalid-recovery-code")
         guest.get_by_role("button", name="복구하기").click()
+        expect(guest.locator("#recover-form-error")).to_contain_text("복구 코드를 확인")
+        expect(guest.locator("#recover-form [name=code]")).to_be_focused()
+        expect(guest.locator("#recover-form [name=code]")).to_have_attribute("aria-describedby", "recover-form-error")
+        guest.locator("#recover-form [name=code]").fill(recovery)
+        expect(guest.locator("#recover-form-error")).to_be_hidden()
+        guest.get_by_role("button", name="복구하기").click()
+        expect(guest.locator("#auth-title")).to_be_focused()
+        expect(guest.locator(".auth-credential-group")).to_have_count(1)
         guest.get_by_role("button", name="프로젝트로 이동").click()
         expect(guest.locator("#meeting-" + meeting["id"])).to_be_focused()
         assert not errors, errors
@@ -224,6 +251,18 @@ def verify_layout(browser, base, width):
         auth = page.locator(".auth-workspace")
         expect(auth).to_be_visible()
         assert auth.evaluate("""el => Math.abs(el.getBoundingClientRect().width - Math.min(document.documentElement.clientWidth - 32, 1060)) <= 1"""), (width, "authentication workspace width")
+        assert auth.evaluate("""el => {
+            const style=getComputedStyle(el), inset=innerWidth<=650?16:24,
+                cards=[...el.querySelectorAll(".auth-card")], inputs=[...el.querySelectorAll("input:not([type=hidden]),textarea")],
+                buttons=[...el.querySelectorAll("button,.button-link")];
+            return parseFloat(style.marginTop)===inset && style.gridTemplateColumns.split(" ").length===(innerWidth<=850?1:2) &&
+                cards.length===3 && cards.every(card=>getComputedStyle(card).rowGap==="12px" &&
+                    card.scrollWidth<=card.clientWidth+1 && getComputedStyle(card.querySelector("h2")).fontSize==="17px" &&
+                    [...card.children].filter(child=>!child.hidden).every(child=>getComputedStyle(child).marginBlockStart==="0px")) &&
+                inputs.every(field=>getComputedStyle(field).fontSize==="16px" && field.clientWidth<=field.closest("label").clientWidth+1) &&
+                buttons.every(b=>getComputedStyle(b).fontSize==="14px" && b.getBoundingClientRect().height>=44) &&
+                document.documentElement.scrollWidth<=innerWidth+1;
+        }"""), (width, "access form roles, card spacing and responsive geometry")
         banner = page.locator("#demo-banner")
         expect(banner).to_be_hidden()
         page.get_by_role("link", name="시연 모드 시작").click()
@@ -634,6 +673,60 @@ def verify_layout(browser, base, width):
             page.keyboard.press("Escape")
             expect(page.locator(".modal")).to_have_count(0)
         print(f"Chromium {width}px: four main menus and three team section layout checks passed.")
+
+def verify_auth_narrow(browser, base):
+    with browser.new_context(viewport={"width":320,"height":568}) as owner, \
+         browser.new_context(viewport={"width":320,"height":568}) as guest_context:
+        page=owner.new_page()
+        guest=guest_context.new_page()
+        project_name="긴프로젝트이름"*12
+        project=create_project(page,base,project_name)
+        # Invalid invitation link exposes a recovery action, not a broken form.
+        guest.goto(base+"/#invite=invalid-preview")
+        expect(guest.locator(".auth-invite")).to_have_attribute("data-auth-state","error")
+        expect(guest.locator(".auth-invite [role=alert]")).to_be_visible()
+        expect(guest.locator("#join-form")).to_have_count(0)
+        guest.get_by_role("button",name="다른 코드로 참여 또는 계정 복구").click()
+        expect(guest.locator(".auth-workspace")).to_be_visible()
+        expect(guest.locator("#auth-title")).to_be_focused()
+        # Bad manual invitation codes remain next to their field and do not erase the draft.
+        form=guest.locator("#join-form")
+        form.locator("[name=code]").fill("invalid-code")
+        form.locator("[name=nickname]").fill("새 조원")
+        form.get_by_role("button",name="참여하기").click()
+        expect(form.locator("#join-form-error")).to_be_visible()
+        expect(form.locator("[name=code]")).to_be_focused()
+        expect(form.locator("[name=nickname]")).to_have_value("새 조원")
+        # A valid, very long team name must wrap in both writing directions.
+        url=base+"/#invite="+project["inviteCode"]
+        guest.goto(url)
+        expect(guest.locator(".auth-invite")).to_have_attribute("data-auth-state","ready")
+        expect(guest.locator("#auth-title")).to_have_text(project_name+" 초대")
+        guest.evaluate("""() => { document.documentElement.dir="rtl";document.documentElement.style.fontSize="200%"; }""")
+        assert guest.locator(".auth-invite").evaluate("""el=>{
+            const heading=el.querySelector("h1"),card=el.querySelector(".auth-card");
+            return heading.scrollWidth<=heading.clientWidth+1 && card.scrollWidth<=card.clientWidth+1 &&
+                [...card.querySelectorAll("button")].every(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().height>=44) &&
+                document.documentElement.scrollWidth<=innerWidth+1;
+        }"""), "long invitation title and actions at enlarged mirrored text size"
+        guest.evaluate("""() => { document.documentElement.removeAttribute("dir");document.documentElement.style.fontSize=""; }""")
+        guest.locator("#join-form [name=nickname]").fill("방장")
+        guest.get_by_role("button",name="참여하고 시간 입력").click()
+        expect(guest.locator("#join-form-error")).to_contain_text("이미 사용 중인 닉네임")
+        expect(guest.locator("#join-form [name=nickname]")).to_be_focused()
+        expect(guest.locator("#join-form [name=nickname]")).to_have_attribute("aria-invalid","true")
+        guest.locator("#join-form [name=nickname]").fill("새 조원")
+        guest.get_by_role("button",name="참여하고 시간 입력").click()
+        expect(guest.locator("#page-title")).to_have_text("내 일정")
+        expect(guest.locator("#page-title")).to_be_focused()
+        # Already-joined invitation keeps the direct schedule action.
+        page.goto(url)
+        expect(page.get_by_role("button",name="이번 주 가능 시간 입력")).to_be_visible()
+        expect(page.locator("#join-form")).to_have_count(0)
+        page.get_by_role("button",name="이번 주 가능 시간 입력").click()
+        expect(page.locator("#page-title")).to_have_text("내 일정")
+        print("Chromium 320px: access errors, long mirrored invitation, joining and existing member passed.")
+
 
 @contextmanager
 def test_server():
@@ -1249,6 +1342,8 @@ def main():
             with test_server() as base:
                 for width in (390, 1440):
                     verify_browser(browser, base, width)
+            with test_server() as base:
+                verify_auth_narrow(browser, base)
             with test_server() as base:
                 verify_preview_direct_access(browser, base)
             with test_server() as base:

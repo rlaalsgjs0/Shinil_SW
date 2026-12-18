@@ -176,3 +176,18 @@ test('workspace and overlay clearance use the shared inset and measured chrome',
  assert.ok(compact>=0&&modal>compact,'Full-height modal controls must override equal-specificity compact controls');
  assert.equal(declarations[modal].value,'var(--control-height)');
 });
+
+test('access flows share spacing, form type roles and explicit error presentation',()=>{
+ const declarations=readDeclarations(css);
+ const value=(selector,property)=>declarations.find(d=>d.selector===selector&&d.property===property&&!d.context.length)?.value;
+ assert.equal(value('.auth','margin'),'var(--inset-page) auto');
+ assert.equal(value('.auth .auth-card','gap'),'var(--gap-group)');
+ assert.equal(value('.auth .auth-form','gap'),'var(--gap-group)');
+ assert.equal(value('.auth .auth-card > *','margin-block'),'0');
+ assert.equal(value('.auth :is(button,.button-link)','min-height'),'var(--control-height)');
+ assert.equal(value('.auth :is(button,.button-link)','font-size'),'var(--type-control)');
+ assert.equal(value('.auth h2','font-size'),'var(--type-card)');
+ assert.equal(value('.auth-form-error','border'),'var(--border-width) solid var(--status-danger-ink)');
+ assert.equal(value('.auth-code code','overflow-wrap'),'anywhere');
+ assert.ok(declarations.filter(d=>d.selector.startsWith('.card:not(')&&d.property==='margin-block-start').every(d=>d.selector.includes('.auth-card')));
+});

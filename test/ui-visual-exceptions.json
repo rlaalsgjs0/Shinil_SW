@@ -41,11 +41,11 @@
   },
   {
     "context": [],
-    "selector": ".auth-head h1",
+    "selector": ".auth-workspace .auth-head h1",
     "property": "font-size",
     "value": "clamp(2rem,4.2vw,3.5rem)",
     "category": "typography",
-    "reason": "Responsive sign-in display heading; verify wrapping independently from normal page titles."
+    "reason": "Intentionally distinct introductory display heading; result and invite titles use the normal page role."
   },
   {
     "context": [],
@@ -54,14 +54,6 @@
     "value": "580px",
     "category": "dimension",
     "reason": "Single-column authentication result and invitation content cap."
-  },
-  {
-    "context": [],
-    "selector": ".auth-result .auth-head h1",
-    "property": "font-size",
-    "value": "clamp(1.8rem,4vw,2.5rem)",
-    "category": "typography",
-    "reason": "Responsive authentication result heading, distinct from sign-in introduction."
   },
   {
     "context": [],

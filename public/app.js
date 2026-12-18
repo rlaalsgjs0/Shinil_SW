@@ -228,10 +228,22 @@ function render({focusPage=false}={}){
  const oldFocus=oldActive?.id?{id:oldActive.id}:oldActive?.form?.id?{form:oldActive.form.id,name:oldActive.name||null}:oldActive?.dataset.action?{dataset:{...oldActive.dataset}}:null;
  const skip=$('#skip-to-content');if(skip){skip.hidden=!state.me||Boolean(inviteCode())||Boolean(state.modal);}
  if(DEMO_MODE)$('#demo-banner').inert=Boolean(state.modal);
- const app=$('#app'),heatScroll=app.querySelector('.heat-scroll')?.scrollLeft,calendarScroll=[...app.querySelectorAll('.calendar-scroll')].map(el=>({top:el.scrollTop,left:el.scrollLeft}));if(!state.me||inviteCode()){
+ const app=$('#app'),heatScroll=app.querySelector('.heat-scroll')?.scrollLeft,calendarScroll=[...app.querySelectorAll('.calendar-scroll')].map(el=>({top:el.scrollTop,left:el.scrollLeft}));
+ const previousAuth=app.querySelector('[data-auth-view]'),previousPage=app.querySelector('main[data-view]');
+ const previousAuthView=previousAuth?.dataset.authView,previousAuthState=previousAuth?.dataset.authState;
+ const previousBack=previousAuth?.contains(document.activeElement)&&document.activeElement.matches('[data-action="leave-invite"]:not([data-tab-target])');
+ if(!state.me||inviteCode()){
  document.title=APP_NAME;
- app.innerHTML=DEMO_MODE?'<div class="auth"><section class="card"><h2>시연 다시 열기</h2><p>이 브라우저에서 시연 세션을 확인할 수 없습니다. 미리보기 주소를 새 탭에서 열거나 시연을 다시 시작해 주세요.</p><a class="button-link" href="/demo">시연 다시 시작</a></section></div>':authView();
+ app.innerHTML=DEMO_MODE?'<main class="auth auth-result" data-auth-view="demo-retry"><section class="card auth-card"><h1 id="auth-title" tabindex="-1">시연 다시 열기</h1><p>이 브라우저에서 시연 세션을 확인할 수 없습니다. 미리보기 주소를 새 탭에서 열거나 시연을 다시 시작해 주세요.</p><a class="button-link" href="/demo">시연 다시 시작</a></section></main>':authView();
  syncLayoutMetrics(null,null);
+ const currentAuth=app.querySelector('[data-auth-view]'),title=app.querySelector('#auth-title');
+ if(title&&currentAuth?.dataset.authView!=='workspace')document.title=`${title.textContent} · ${APP_NAME}`;
+ const changedView=previousAuthView!==currentAuth?.dataset.authView;
+ const changedState=previousAuthState!==currentAuth?.dataset.authState;
+ if(previousPage||(previousAuth&&(changedView||changedState))){
+  if(previousBack&&!changedView)currentAuth.querySelector('[data-action="leave-invite"]:not([data-tab-target])')?.focus({preventScroll:true});
+  else title?.focus();
+ }
  return;
 }
  const pageTitle=pageTitles[state.tab];
@@ -278,7 +290,7 @@ app.querySelectorAll('.calendar-scroll').forEach((el,i)=>{if(calendarScroll[i]){
   target?.focus({preventScroll:!!sameModal});
   if(sameModal)modal.scrollTop=modalScroll;
  }
- else if(focusPage||pageHadFocus)$('#page-title')?.focus({preventScroll:!focusPage});
+ else if(focusPage||pageHadFocus||previousAuth)$('#page-title')?.focus({preventScroll:!focusPage&&!previousAuth});
 }
 function progressBar(value){return value===null?'<span class="muted">등록된 과제 없음</span>':`<div class="row"><b>${Math.round(value*100)}%</b><progress class="progress" value="${Math.round(value*100)}" max="100" aria-label="과제 진행률"></progress></div>`}
 function deadlines(){const today=dateNow();return state.tasks.tasks.filter(t=>t.due_date&&t.status!=='done'&&!state.tasks.tasks.some(x=>x.parent_id===t.id)).map(t=>({...t,days:Math.round((new Date(`${t.due_date}T12:00Z`)-new Date(`${today}T12:00Z`))/86400000)}))}
@@ -546,7 +558,10 @@ document.addEventListener('invalid',e=>{
 },true);
 function clearCorrectedFieldError(e){
  const field=e.target;
- if(field.matches('input,select,textarea')&&field.getAttribute('aria-invalid')==='true'&&field.validity.valid)field.removeAttribute('aria-invalid');
+ if(field.matches('input,select,textarea')){
+  accessFeature.clearEditedError(field);
+  if(field.getAttribute('aria-invalid')==='true'&&field.validity.valid)field.removeAttribute('aria-invalid');
+ }
 }
 document.addEventListener('input',clearCorrectedFieldError);
 document.addEventListener('change',clearCorrectedFieldError);
