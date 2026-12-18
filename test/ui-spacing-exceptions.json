@@ -1,143 +1,176 @@
 [
   {
+    "context": [],
     "selector": "input[type=color]",
     "property": "padding",
     "value": "2px",
     "reason": "Native color input swatch inset."
   },
   {
+    "context": [],
     "selector": ".schedule-grid>*,.heat-grid>*",
     "property": "padding",
     "value": "5px",
     "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
   },
   {
+    "context": [],
     "selector": ".modal header button",
     "property": "padding",
     "value": "2px var(--space-2)",
     "reason": "Compact header control; target size must be checked."
   },
   {
-    "selector": ".calendar-heading span",
-    "property": "margin-top",
-    "value": "3px",
-    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
-  },
-  {
-    "selector": ".calendar-event",
-    "property": "padding",
-    "value": "var(--space-1) 5px",
-    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
-  },
-  {
-    "selector": ".calendar-event.short",
-    "property": "padding-top",
-    "value": "2px",
-    "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
-  },
-  {
+    "context": [],
     "selector": ".main",
     "property": "padding",
     "value": "34px clamp(18px,4vw,52px) 74px",
     "reason": "Responsive workspace gutters and bottom navigation clearance."
   },
   {
+    "context": [],
     "selector": ".demo-banner:not([hidden])",
     "property": "gap",
     "value": "var(--space-2) 14px",
     "reason": "Legacy banner spacing pending layout review."
   },
   {
+    "context": [],
+    "selector": ".demo-banner:not([hidden])",
+    "property": "padding",
+    "value": "var(--space-2) clamp(14px,3vw,34px)",
+    "reason": "Viewport-dependent banner padding; compare banner alignment with the workspace gutters before normalization."
+  },
+  {
+    "context": [],
     "selector": ".demo-banner-note",
     "property": "margin-inline-start",
     "value": "5px",
     "reason": "Legacy banner alignment pending layout review."
   },
   {
+    "context": [],
+    "selector": ".auth",
+    "property": "margin",
+    "value": "clamp(var(--space-5),6vw,68px) auto",
+    "reason": "Responsive vertical centering of the authentication workspace; keep the existing range until the logged-out flow is reviewed."
+  },
+  {
+    "context": [],
+    "selector": ".auth-workspace",
+    "property": "gap",
+    "value": "clamp(var(--space-6),5vw,74px)",
+    "reason": "Fluid space between sign-in introduction and form columns; verify the one-column breakpoint."
+  },
+  {
+    "context": [],
+    "selector": ".auth-head",
+    "property": "padding-block",
+    "value": "clamp(14px,4vw,55px)",
+    "reason": "Fluid header inset in the authentication layout; verify logged-out screen composition."
+  },
+  {
+    "context": [
+      "@media (max-width: 850px)"
+    ],
     "selector": ".bottom-nav button",
     "property": "padding",
     "value": "var(--space-1) 2px",
     "reason": "Mobile navigation glyph inset; target size checked separately."
   },
   {
+    "context": [],
     "selector": ".loading[role=status]",
     "property": "margin-block-start",
     "value": "clamp(28px, 8vh, 72px)",
     "reason": "Viewport-dependent loading placement."
   },
   {
+    "context": [],
     "selector": ".notice-count",
     "property": "padding",
     "value": "2px 5px",
     "reason": "Compact notification badge geometry."
   },
   {
+    "context": [],
     "selector": ".calendar-heading,.heat-grid .head",
     "property": "padding",
     "value": "10px 4px",
     "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
   },
   {
+    "context": [],
     "selector": ".calendar-heading span,.heat-weekday",
     "property": "margin",
     "value": "0 0 5px",
     "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
   },
   {
+    "context": [],
     "selector": ".calendar-event",
     "property": "padding",
     "value": "5px 7px",
     "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
   },
   {
+    "context": [],
     "selector": ".calendar-event.short",
     "property": "padding",
     "value": "2px 5px",
     "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
   },
   {
+    "context": [],
     "selector": ".heat-grid button.heat",
     "property": "margin",
     "value": "2px 3px",
     "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
   },
   {
+    "context": [],
     "selector": ".team-slot-layer",
     "property": "padding",
     "value": "1px 3px",
     "reason": "Dense calendar or availability grid geometry; verify clipping and target size."
   },
   {
+    "context": [],
     "selector": ".dashboard-widget .member-chart",
     "property": "margin",
     "value": "2px 0",
     "reason": "Compact chart layout."
   },
   {
+    "context": [],
     "selector": ".dashboard-widget .member-chart progress",
     "property": "margin-top",
     "value": "5px",
     "reason": "Compact chart layout."
   },
   {
+    "context": [],
     "selector": ".modal .help-tip-trigger",
     "property": "padding-inline-start",
     "value": "3px",
     "reason": "Glyph alignment within touch target."
   },
   {
+    "context": [],
     "selector": ".theme-preview",
     "property": "gap",
     "value": "5px",
     "reason": "Miniature theme preview geometry."
   },
   {
+    "context": [],
     "selector": ".theme-preview",
     "property": "padding",
     "value": "7px",
     "reason": "Miniature theme preview geometry."
   },
   {
+    "context": [],
     "selector": ".team-summary-heat-track",
     "property": "gap",
     "value": "1px",

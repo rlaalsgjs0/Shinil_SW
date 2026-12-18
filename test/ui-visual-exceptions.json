@@ -1,47 +1,134 @@
 [
   {
+    "context": [],
+    "selector": ".small",
+    "property": "font-size",
+    "value": ".8rem",
+    "category": "typography",
+    "reason": "Legacy compact control fallback; inspect use outside scoped workspace before changing the size."
+  },
+  {
+    "context": [],
+    "selector": ".tiny",
+    "property": "font-size",
+    "value": ".79rem",
+    "category": "typography",
+    "reason": "Legacy auxiliary text fallback; workspace overrides use --type-meta."
+  },
+  {
+    "context": [],
+    "selector": ".pill",
+    "property": "font-size",
+    "value": ".77rem",
+    "category": "typography",
+    "reason": "Legacy badge text fallback; workspace overrides use --type-meta."
+  },
+  {
+    "context": [],
     "selector": ".schedule-grid,.heat-grid",
     "property": "min-width",
     "value": "760px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Functional schedule horizontal scroll floor; the later heatmap rule has its own minimum."
   },
   {
+    "context": [],
     "selector": ".schedule-grid>*,.heat-grid>*",
     "property": "min-height",
     "value": "31px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Dense time-slot cells; assess target size and clipping."
   },
   {
+    "context": [],
     "selector": ".legend",
     "property": "height",
     "value": "14px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Availability gradient swatch geometry."
   },
   {
+    "context": [],
     "selector": ".legend",
     "property": "width",
     "value": "135px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Availability gradient swatch geometry."
   },
   {
+    "context": [],
+    "selector": ".save-status",
+    "property": "font-size",
+    "value": ".8rem",
+    "category": "typography",
+    "reason": "Legacy status text fallback; workspace has a scoped meta role."
+  },
+  {
+    "context": [],
     "selector": "#toast",
     "property": "max-width",
     "value": "380px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Readable notification content width cap; retain wrapping."
   },
   {
+    "context": [],
+    "selector": ".modal",
+    "property": "width",
+    "value": "min(650px,100%)",
+    "category": "dimension",
+    "reason": "Standard dialog maximum width, separate from the task drawer."
+  },
+  {
+    "context": [],
+    "selector": ".table th,.table td",
+    "property": "font-size",
+    "value": ".86rem",
+    "category": "typography",
+    "reason": "Legacy table fallback; scoped workspace tables use --type-control."
+  },
+  {
+    "context": [],
+    "selector": ".calendar-legend",
+    "property": "font-size",
+    "value": ".8rem",
+    "category": "typography",
+    "reason": "Legacy legend size fallback; scoped workspace legend uses --type-meta."
+  },
+  {
+    "context": [],
+    "selector": ".calendar-controls label",
+    "property": "font-size",
+    "value": ".8rem",
+    "category": "typography",
+    "reason": "Legacy calendar label fallback; workspace control labels use --type-control."
+  },
+  {
+    "context": [],
+    "selector": ".calendar-heading",
+    "property": "font-size",
+    "value": ".8rem",
+    "category": "typography",
+    "reason": "Legacy calendar header fallback; workspace calendar uses --type-meta."
+  },
+  {
+    "context": [],
+    "selector": ".calendar-single .calendar-event-title",
+    "property": "font-size",
+    "value": ".84rem",
+    "category": "typography",
+    "reason": "Single-day title fallback; inspect contexts outside scoped workspace typography."
+  },
+  {
+    "context": [],
     "selector": ".availability-cancel summary",
     "property": "min-height",
     "value": "32px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Compact disclosure target; verify keyboard and touch target geometry before altering the minimum."
   },
   {
+    "context": [],
     "selector": "@font-face",
     "property": "font-weight",
     "value": "45 920",
@@ -49,6 +136,63 @@
     "reason": "Variable font supported weight range, not a UI text weight."
   },
   {
+    "context": [],
+    "selector": "h1",
+    "property": "font-size",
+    "value": "clamp(1.8rem, 3vw, 2.45rem)",
+    "category": "typography",
+    "reason": "Legacy default display heading scale; inspect its remaining consumers outside scoped workspace and auth titles."
+  },
+  {
+    "context": [],
+    "selector": "h3",
+    "property": "font-size",
+    "value": ".98rem",
+    "category": "typography",
+    "reason": "Legacy default heading size; scoped workspace headings use semantic roles."
+  },
+  {
+    "context": [],
+    "selector": ".project-name",
+    "property": "font-size",
+    "value": ".86rem",
+    "category": "typography",
+    "reason": "Legacy project name text fallback; sidebar already uses --type-control."
+  },
+  {
+    "context": [],
+    "selector": ".project-avatar, .account-avatar",
+    "property": "font-size",
+    "value": ".8rem",
+    "category": "typography",
+    "reason": "Initials fit inside the compact avatar geometry; assess independently from body text."
+  },
+  {
+    "context": [],
+    "selector": ".nav button",
+    "property": "font-size",
+    "value": ".9rem",
+    "category": "typography",
+    "reason": "Legacy navigation fallback; sidebar has its own control role."
+  },
+  {
+    "context": [],
+    "selector": ".account-identity",
+    "property": "font-size",
+    "value": ".82rem",
+    "category": "typography",
+    "reason": "Legacy account text fallback; sidebar uses a scoped control role."
+  },
+  {
+    "context": [],
+    "selector": ".demo-banner-note",
+    "property": "font-size",
+    "value": ".85rem",
+    "category": "typography",
+    "reason": "Secondary text in the global demo banner, outside the workspace typography scope."
+  },
+  {
+    "context": [],
     "selector": ".auth",
     "property": "width",
     "value": "min(calc(100% - 2 * var(--space-4)), 1060px)",
@@ -56,13 +200,31 @@
     "reason": "Authentication workspace has a deliberately separate 1060px content cap; the viewport gutter uses the shared spacing scale."
   },
   {
+    "context": [],
+    "selector": ".auth-head h1",
+    "property": "font-size",
+    "value": "clamp(2rem,4.2vw,3.5rem)",
+    "category": "typography",
+    "reason": "Responsive sign-in display heading; verify wrapping independently from normal page titles."
+  },
+  {
+    "context": [],
     "selector": ".auth-result, .auth-invite",
     "property": "max-width",
     "value": "580px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Single-column authentication result and invitation content cap."
   },
   {
+    "context": [],
+    "selector": ".auth-result .auth-head h1",
+    "property": "font-size",
+    "value": "clamp(1.8rem,4vw,2.5rem)",
+    "category": "typography",
+    "reason": "Responsive authentication result heading, distinct from sign-in introduction."
+  },
+  {
+    "context": [],
     "selector": ".loading[role=status]",
     "property": "width",
     "value": "min(calc(100% - 2 * var(--space-4)), 28rem)",
@@ -70,48 +232,137 @@
     "reason": "Loading card has a deliberately separate 28rem reading-width cap; the viewport gutter uses the shared spacing scale."
   },
   {
+    "context": [],
+    "selector": ".workload-progress",
+    "property": "inline-size",
+    "value": "min(100%, 8rem)",
+    "category": "dimension",
+    "reason": "Compact progress indicator width within member workload rows."
+  },
+  {
+    "context": [],
     "selector": ".team-section-nav",
     "property": "max-width",
     "value": "540px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Team-section navigation content cap; verify label wrapping."
   },
   {
+    "context": [],
+    "selector": ".section-info-tip",
+    "property": "width",
+    "value": "min(280px,75vw)",
+    "category": "dimension",
+    "reason": "Text tooltip width cap (280px or 75vw)."
+  },
+  {
+    "context": [],
+    "selector": ".help-tip-text",
+    "property": "width",
+    "value": "min(260px,75vw)",
+    "category": "dimension",
+    "reason": "Help tooltip width cap (260px or 75vw); verify wrapping and keyboard visibility."
+  },
+  {
+    "context": [],
+    "selector": ".help-tip-text",
+    "property": "font-size",
+    "value": ".8rem",
+    "category": "typography",
+    "reason": "Legacy tooltip text fallback; scoped workspace uses --type-meta."
+  },
+  {
+    "context": [],
     "selector": ".dashboard-donut svg",
     "property": "width",
     "value": "140px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Desktop donut plotting area."
   },
   {
+    "context": [],
+    "selector": ".dashboard-donut circle",
+    "property": "stroke-width",
+    "value": "15",
+    "category": "specialized",
+    "reason": "SVG chart ring stroke thickness in the chart coordinate system, not a UI outline."
+  },
+  {
+    "context": [],
     "selector": ".chart-legend",
     "property": "min-width",
     "value": "120px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Minimum legend width alongside the chart; verify wrapping with real labels."
   },
   {
+    "context": [],
+    "selector": ".calendar-range",
+    "property": "font-size",
+    "value": ".9rem",
+    "category": "typography",
+    "reason": "Legacy responsive range fallback; workspace range labels use --type-control."
+  },
+  {
+    "context": [],
     "selector": ".calendar-heading,.heat-grid .head",
     "property": "min-height",
     "value": "72px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Calendar/heatmap header requires date and weekday clearance."
   },
   {
+    "context": [],
+    "selector": ".calendar-heading span,.heat-weekday",
+    "property": "font-size",
+    "value": ".72rem",
+    "category": "typography",
+    "reason": "Dense weekday data-grid labels; review legibility and header geometry."
+  },
+  {
+    "context": [],
     "selector": ".heat-grid",
     "property": "min-width",
     "value": "660px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Heatmap horizontal scroll floor, distinct from the day-track layout."
   },
   {
+    "context": [],
+    "selector": ".heat-grid .heat-axis",
+    "property": "font-size",
+    "value": ".72rem",
+    "category": "typography",
+    "reason": "Dense heatmap time labels; assess readability within the time axis."
+  },
+  {
+    "context": [],
     "selector": ".heat-grid button.heat",
     "property": "min-height",
     "value": "40px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Half-hour heatmap button minimum; verify actual pointer and keyboard targets."
   },
   {
+    "context": [],
+    "selector": ".heat.heat-unknown,.heat-legend .heat-unknown",
+    "property": "background",
+    "value": "repeating-linear-gradient(135deg,var(--edge),var(--edge) 5px,var(--surface-subtle) 5px,var(--surface-subtle) 10px)",
+    "category": "specialized",
+    "reason": "Unknown-availability hatch pattern scale, preserving distinction from known states."
+  },
+  {
+    "context": [
+      "@media(max-width:850px)"
+    ],
+    "selector": ".calendar-range",
+    "property": "font-size",
+    "value": ".8rem",
+    "category": "typography",
+    "reason": "Legacy responsive range fallback; workspace range labels use --type-control."
+  },
+  {
+    "context": [],
     "selector": ".calendar-scroll",
     "property": "max-height",
     "value": "700px",
@@ -119,6 +370,9 @@
     "reason": "Desktop scroll cap shared by personal and team calendars; verify the sticky time axis and header within the bounded scroll area."
   },
   {
+    "context": [
+      "@media(max-width:850px)"
+    ],
     "selector": ".calendar-scroll",
     "property": "min-height",
     "value": "320px",
@@ -126,34 +380,65 @@
     "reason": "Narrow-view scroll floor shared by personal and team calendars; verify short viewports and intentional inner scrolling."
   },
   {
+    "context": [],
+    "selector": ".deadline-list-date time",
+    "property": "font-size",
+    "value": ".83rem",
+    "category": "typography",
+    "reason": "Legacy deadline metadata; workspace uses --type-meta."
+  },
+  {
+    "context": [],
     "selector": ".nav button[aria-current=\"page\"]::before",
     "property": "width",
     "value": "3px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Active navigation marker thickness, independent of the hit target."
   },
   {
+    "context": [
+      "@media(max-width:650px)"
+    ],
+    "selector": ".dashboard-widget .dashboard-donut svg",
+    "property": "width",
+    "value": "min(120px,100%)",
+    "category": "dimension",
+    "reason": "Narrow-screen donut plotting area; review labels at 650px and below."
+  },
+  {
+    "context": [],
+    "selector": ".workflow-lane h3",
+    "property": "font-size",
+    "value": ".95rem",
+    "category": "typography",
+    "reason": "Legacy workflow lane heading fallback outside the scoped workspace heading role."
+  },
+  {
+    "context": [],
     "selector": ".common-week button",
     "property": "min-height",
     "value": "56px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Two-line date/metadata clearance and target size."
   },
   {
+    "context": [],
     "selector": ".workflow-move form label",
     "property": "min-width",
     "value": "100px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Form label width floor; verify wrapping in the workflow dialog."
   },
   {
+    "context": [],
     "selector": ".result-region[aria-busy=true]",
     "property": "min-height",
     "value": "60px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Reserve space while loading to reduce layout shifts."
   },
   {
+    "context": [],
     "selector": ".sr-only",
     "property": "width",
     "value": "1px",
@@ -161,6 +446,7 @@
     "reason": "Screen-reader-only geometry; preserve accessible content."
   },
   {
+    "context": [],
     "selector": ".sr-only",
     "property": "height",
     "value": "1px",
@@ -168,59 +454,109 @@
     "reason": "Screen-reader-only geometry; preserve accessible content."
   },
   {
+    "context": [],
     "selector": ".help-tip",
     "property": "line-height",
     "value": "1",
     "category": "typography",
-    "reason": "Candidate for typography normalization; verify text clipping."
+    "reason": "Unit line-height centers the help glyph; distinct from paragraph leading."
   },
   {
+    "context": [],
     "selector": ":where(main,.modal,.auth) .help-tip-trigger,.help-tip-trigger",
     "property": "line-height",
     "value": "1",
     "category": "typography",
-    "reason": "Candidate for typography normalization; verify text clipping."
+    "reason": "Unit line-height centers the help glyph within its explicit target."
   },
   {
+    "context": [],
+    "selector": ".common-date-title",
+    "property": "font-size",
+    "value": ".9rem",
+    "category": "typography",
+    "reason": "Compact availability date heading; verify role and wrapping."
+  },
+  {
+    "context": [],
     "selector": ".dashboard-metric .metric-detail",
     "property": "min-height",
     "value": "18px",
     "category": "dimension",
-    "reason": "Review responsive layout and interactive target size."
+    "reason": "Minimum box for inline dashboard metric detail."
   },
   {
+    "context": [],
     "selector": ".task-name>button.task-toggle",
     "property": "line-height",
     "value": "1",
     "category": "typography",
-    "reason": "Candidate for typography normalization; verify text clipping."
+    "reason": "Unit line-height aligns the disclosure glyph, not paragraph text."
   },
   {
+    "context": [],
+    "selector": ".task-meta",
+    "property": "font-size",
+    "value": ".83rem",
+    "category": "typography",
+    "reason": "Legacy metadata fallback; workspace uses --type-meta."
+  },
+  {
+    "context": [],
+    "selector": ".modal[data-modal-type=\"task-detail\"]",
+    "property": "width",
+    "value": "min(520px,100%)",
+    "category": "dimension",
+    "reason": "Task detail drawer uses a distinct width cap."
+  },
+  {
+    "context": [],
     "selector": ".theme-preview",
     "property": "height",
     "value": "66px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Miniature theme overview dimensions, not a standard card or control."
   },
   {
+    "context": [],
     "selector": ".team-summary-heat-track",
     "property": "height",
     "value": "20px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Miniature heatmap track height; assess proportional scale and legibility."
   },
   {
+    "context": [],
+    "selector": ".team-summary-heat-track .heat-unknown",
+    "property": "background",
+    "value": "repeating-linear-gradient(135deg,var(--edge),var(--edge) 3px,var(--surface-subtle) 3px,var(--surface-subtle) 6px)",
+    "category": "specialized",
+    "reason": "Smaller hatch pattern for miniature availability preview."
+  },
+  {
+    "context": [
+      "@media(max-width:420px)"
+    ],
+    "selector": ".team-summary-heat-axis>div",
+    "property": "font-size",
+    "value": ".65rem",
+    "category": "typography",
+    "reason": "Compact narrow-width heatmap axis labels; verify legibility on small viewports."
+  },
+  {
+    "context": [],
     "selector": ".calendar-chevron",
     "property": "width",
     "value": "9px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Optical size of rotated-border calendar navigation glyph, not the button target."
   },
   {
+    "context": [],
     "selector": ".calendar-chevron",
     "property": "height",
     "value": "9px",
     "category": "specialized",
-    "reason": "Review data or miniature geometry and theme contrast."
+    "reason": "Optical size of rotated-border calendar navigation glyph, not the button target."
   }
 ]

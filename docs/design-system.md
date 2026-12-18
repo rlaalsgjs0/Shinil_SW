@@ -61,7 +61,7 @@ npm test는 핵심 토큰의 계약을 확인한다. 기존 Playwright 테스트
 
 - 주요 7개 작업 화면: 대시보드, 내 일정, 팀 요약, 시간표·회의, 과제·역할, 진행 현황, 설정.
 - 기존 브라우저 너비별 검사: 제목과 본문 역할, 카드/입력/아이콘 기하, 화면 넘침 및 회의 추천 간격. 추가 검사: 화면에 표시되는 disabled 버튼과 빈 상태 색상.
-- 정적 검사: 핵심 토큰과 간격/시각 선언 기준 목록. 기준 목록은 승인된 예외 목록이 아니라 기존 선언의 상한이다. 선언 위치 변경이나 일부 CSS 문법은 검출하지 못한다. 신규 예외는 선택자와 이유를 PR에 기록한다.
+- 정적 검사: 핵심 토큰과 간격/시각 선언 기준 목록. 현재 탐지된 선언의 개수 및 상위 조건·선택자·속성·값을 예외 목록과 정확히 비교한다. 예외 목록은 전수 승인된 규격이 아니라 검토 대상이다. 신규 또는 이동한 예외는 적용 조건과 이유를 PR에 기록한다.
 - 별도 synthesis, 로그인/모달의 모든 상태, 테마별 대비 및 키보드 흐름은 별도 검증이 필요하다. 자동 검사 통과만으로 전수 검증 완료를 선언하지 않는다.
 - 최종 승인 전 최신 커밋 CI 결과와 실제 화면 검토를 확인한다.
 
@@ -104,12 +104,26 @@ Use `--type-brand` (1.125rem), `--type-badge` (.6875rem) for compact notificatio
 
 ### Remaining spacing review inventory
 
-`test/ui-spacing-exceptions.json` records the remaining literal spacing declarations by selector, property, value and rationale. This is a review inventory, not final accessibility approval. The contract test rejects new selector/value combinations and obsolete entries. Responsive gutters, dense calendar geometry, miniature previews and compact controls require visual review before final acceptance. Legacy banner entries remain candidates for normalization. The lightweight CSS scan does not distinguish identical selectors in different media contexts; browser checks remain necessary.
+`test/ui-spacing-exceptions.json` records the remaining literal spacing declarations by enclosing rule context, selector, property, value and rationale. This is a review inventory, not final accessibility approval. The contract test rejects additions, context changes and obsolete entries. Responsive gutters, dense calendar geometry, miniature previews, compact controls and the legacy demo banner require visual review before normalization.
 
 ### Remaining visual declaration review inventory
 
-`test/ui-visual-exceptions.json` records remaining detected visual literals by selector, property, value, category and review rationale. Entries are candidates for normalization or justified exceptions, not blanket approval. The test rejects new selector/value combinations and stale entries. Font-face metadata and screen-reader-only geometry must not be normalized as ordinary UI dimensions. The scan is limited to the existing visual property detector and does not distinguish media contexts; computed styles and browser accessibility checks are still required.
+`test/ui-visual-exceptions.json` records remaining detected visual literals by enclosing rule context, selector, property, value, category and review rationale. Font-face metadata, chart plotting geometry and screen-reader-only dimensions must not be normalized as ordinary UI sizes. Computed styles and browser accessibility checks are still required.
 
 ### Responsive layout geometry
 
 The day and week calendar share `--calendar-axis-width` (56px); week columns use `--calendar-day-min-width` (86px), and their aggregate minimum width is calculated from the seven day columns and time axis. The individual and team calendar share a single scroll sizing rule (700px desktop cap; 60vh cap and 320px minimum up to 850px). Keep it after `.heat-scroll` so the ordinary heatmap's 62vh cap cannot override the team calendar. Authentication, loading and help overlays use two `--space-4` side gutters; the modal cap subtracts two `--space-4` gutters on desktop and two `--space-2` gutters at 480px and below. Keep specialized content-width limits separate from the spacing scale.
+
+### Static inventory scanner (revised)
+
+`test/support/ui-css-inventory.mjs` reads consecutive CSS declarations independently and retains enclosing conditions such as `@media`, `@container` and `@supports`. It shields comments, quoted strings and URL contents, and tracks nonzero px/rem/em lengths, including decimals, signed values and lengths inside functions. The visual property list also covers logical sizes, background images, SVG fill/stroke, accent colors and text shadows. Explicit numeric font weights, line heights, z-indices and stroke widths, and literal hexadecimal or CSS color-function values are checked. Token definitions themselves are intentionally excluded; the shared token values have separate contract tests.
+
+The per-property baselines now match the detected declaration counts, rather than only allowing an upper limit, and the inventories match exact context/selector/property/value occurrences. Keep duplicates visible until they are actually removed. A move into another media condition requires review even when the selector and literal are unchanged.
+
+This is a targeted lexical scan, not a full CSS parser or cascade engine. It excludes fluid-only units, named colors, arbitrary inline styles and unlisted properties (for example grid tracks); it does not resolve the cascade, validate CSS support or guarantee accessibility. It fails on malformed block structures and unsupported custom-property blocks. Browser checks remain necessary.
+
+The scanner migration exposed 113 declarations (30 spacing + 83 visual) in the previously unchanged CSS, whereas the older detector reported 56. After removing shadowed declarations and reusing exact-value tokens, 94 remain under the new scanner (25 spacing + 69 visual). Do not compare the two detector versions as an increase or decrease in UI quality.
+
+### Inward focus indicators
+
+For a focus ring drawn inside its control, use `calc(-1 * var(--focus-width))`; selected calendar events use `calc(-1 * var(--focus-width-selected))`. This preserves the existing -2px and -3px offsets while keeping offsets synchronized with ring thickness. Do not use negative offsets for elements that require an external focus ring.

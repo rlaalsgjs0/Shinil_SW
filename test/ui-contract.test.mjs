@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { collectInventory, declarationCounts, inventoryKey } from './support/ui-css-inventory.mjs';
 const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
 const values = name => [...css.matchAll(new RegExp('(?:^|[;{\\n])\\s*--'+name+'\\s*:\\s*([^;}]+)', 'g'))].map(m=>m[1].trim());
 test('core UI contract tokens remain defined', () => {
@@ -32,39 +33,32 @@ test('overlay layers preserve their established ordering', () => {
   for (const n of names) assert.ok(css.includes('z-index:var(--layer-'+n+')') || css.includes('z-index: var(--layer-'+n+')'));
 });
 
-test('new literal spacing declarations do not exceed legacy baseline', () => {
-  const baseline = JSON.parse(readFileSync(new URL('./ui-spacing-baseline.json', import.meta.url), 'utf8'));
-  const counts = new Map();
-  const declarations = /(?:^|[;{])\s*(gap|row-gap|column-gap|margin(?:-[\w-]+)?|padding(?:-[\w-]+)?)\s*:\s*([^;{}]+)/g;
-  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(declarations)) {
-    if (!/(?:^|\s)(?:[1-9]\d*)px\b/.test(m[2])) continue;
-    const key = m[1]+':'+m[2].trim().replace(/\s+/g,' ');
-    counts.set(key,(counts.get(key)||0)+1);
-  }
-  const violations = [...counts].filter(([key,count]) => count > (baseline[key] || 0));
-  assert.deepEqual(violations, [], 'Use semantic spacing tokens; document reviewed exceptions before changing the baseline.');
-});
+const scanned = collectInventory(css);
+const readJson = name => JSON.parse(readFileSync(new URL('./' + name, import.meta.url), 'utf8'));
 
-const visualDeclarations = /(?:^|[;{])\s*(color|background(?:-color)?|border(?:-[\w-]+)?|outline(?:-[\w-]+)?|box-shadow|font-size|font-weight|line-height|z-index|(?:min-|max-)?height|(?:min-|max-)?width)\s*:\s*([^;{}]+)/g;
-function visualCounts(source) {
-  const counts = {};
-  for (const m of source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(visualDeclarations)) {
-    const prop=m[1], value=m[2].trim().replace(/\s+/g,' ');
-    const literal = /#[\da-f]{3,8}\b|(?:rgb|hsl)a?\(/i.test(value)
-      || (/^(?:font-size|font-weight|line-height|z-index)$/.test(prop) && /^\d/.test(value))
-      || ( /^(?:border|outline|box-shadow|(?:min-|max-)?height|(?:min-|max-)?width)/.test(prop) && /(?:^|\s)[1-9]\d*(?:\.\d+)?(?:px|rem)\b/.test(value));
-    if (!literal) continue;
-    const key=prop+':'+value;
-    counts[key]=(counts[key]||0)+1;
-  }
-  return counts;
+for (const kind of ['spacing', 'visual']) {
+  test(`literal ${kind} counts match the current reviewed baseline`, () => {
+    assert.deepEqual(declarationCounts(scanned[kind]), readJson(`ui-${kind}-baseline.json`),
+      'Use semantic tokens or review and document baseline changes.');
+  });
+
+  test(`literal ${kind} stays within the context-specific review inventory`, () => {
+    const inventory = readJson(`ui-${kind}-exceptions.json`);
+    const allowed = new Map();
+    for (const item of inventory) {
+      assert.ok(Array.isArray(item.context) && item.context.every(part => typeof part === 'string' && part.trim()));
+      assert.ok(item.reason.trim() && (kind !== 'visual' || item.category.trim()), 'Inventory requires a rationale');
+      const key = inventoryKey(item);
+      allowed.set(key, (allowed.get(key) || 0) + 1);
+    }
+    for (const item of scanned[kind]) {
+      const key = inventoryKey(item);
+      assert.ok((allowed.get(key) || 0) > 0, 'Unreviewed literal declaration: ' + key);
+      allowed.set(key, allowed.get(key) - 1);
+    }
+    assert.deepEqual([...allowed].filter(([, count]) => count !== 0), [], 'Remove stale review inventory entries.');
+  });
 }
-
-test('new literal visual declarations do not exceed legacy baseline', () => {
-  const baseline=JSON.parse(readFileSync(new URL('./ui-visual-baseline.json', import.meta.url),'utf8'));
-  const violations=Object.entries(visualCounts(css)).filter(([key,count])=>count>(baseline[key]||0));
-  assert.deepEqual(violations, [], 'Reuse semantic visual tokens or document a reviewed exception.');
-});
 
 test('shared component states use semantic tokens', () => {
   assert.deepEqual(values('opacity-disabled'), ['.45']);
@@ -87,49 +81,6 @@ test('synthesis shared dimensions match production UI tokens', () => {
 });
 
 
-test('literal spacing stays within selector-specific review inventory', () => {
-  const inventory = JSON.parse(readFileSync(new URL('./ui-spacing-exceptions.json', import.meta.url), 'utf8'));
-  const key = (selector, property, value) => JSON.stringify([selector, property, value]);
-  const allowed = new Map();
-  for (const item of inventory) {
-    assert.ok(item.reason.trim(), 'Spacing inventory requires a rationale');
-    const k = key(item.selector, item.property, item.value);
-    allowed.set(k, (allowed.get(k) || 0) + 1);
-  }
-  for (const rule of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
-    const selector = rule[1].trim().replace(/\s+/g, ' ');
-    for (const m of rule[2].matchAll(/(?:^|;)\s*(gap|row-gap|column-gap|margin(?:-[\w-]+)?|padding(?:-[\w-]+)?)\s*:\s*([^;{}]+)/g)) {
-      if (!/(?:^|\s)(?:[1-9]\d*)px\b/.test(m[2])) continue;
-      const k = key(selector, m[1], m[2].trim().replace(/\s+/g, ' '));
-      assert.ok((allowed.get(k) || 0) > 0, 'Unreviewed literal spacing: ' + k);
-      allowed.set(k, allowed.get(k) - 1);
-    }
-  }
-  assert.deepEqual([...allowed].filter(([,count]) => count !== 0), [], 'Remove obsolete spacing inventory entries.');
-});
-
-
-test('literal visual declarations stay within selector-specific review inventory', () => {
-  const inventory = JSON.parse(readFileSync(new URL('./ui-visual-exceptions.json', import.meta.url), 'utf8'));
-  const key = (selector, property, value) => JSON.stringify([selector, property, value]);
-  const allowed = new Map();
-  for (const item of inventory) {
-    assert.ok(item.category.trim() && item.reason.trim());
-    const k = key(item.selector, item.property, item.value);
-    allowed.set(k, (allowed.get(k) || 0) + 1);
-  }
-  for (const rule of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
-    const selector = rule[1].trim().replace(/\s+/g, ' ');
-    for (const [declaration, count] of Object.entries(visualCounts('{' + rule[2] + '}'))) {
-      const i = declaration.indexOf(':');
-      const k = key(selector, declaration.slice(0,i), declaration.slice(i+1));
-      assert.ok((allowed.get(k) || 0) >= count, 'Unreviewed visual declaration: ' + k);
-      allowed.set(k, allowed.get(k) - count);
-    }
-  }
-  assert.deepEqual([...allowed].filter(([,count]) => count !== 0), [], 'Remove obsolete visual inventory entries.');
-});
-
 test('local calendar and heatmap layers preserve ordering', () => {
   const layer = name => Number(values('layer-local-'+name)[0]);
   for (const chain of [['calendar-events','calendar-header'],['heat-axis','heat-header','heat-corner'],['shared-calendar-axis','shared-calendar-corner']]) {
@@ -145,4 +96,10 @@ test('responsive calendar sizing is shared and week tracks use their geometry to
   const calendarLimit = css.indexOf('.calendar-scroll{max-height:700px}');
   assert.ok(heatLimit >= 0 && calendarLimit > heatLimit, 'Calendar scroll sizing must override the ordinary heatmap cap');
   assert.match(css, /@media\(max-width:850px\)\{\.calendar-scroll\{max-height:60vh;min-height:320px\}\}/);
+});
+
+test('inward focus offsets track their ring widths', () => {
+  assert.match(css, /\.calendar-hour:focus-visible\{[^}]*outline:var\(--focus-width\)[^}]*outline-offset:calc\(-1 \* var\(--focus-width\)\)/);
+  assert.match(css, /\.calendar-event\.selected\{[^}]*outline:var\(--focus-width-selected\)[^}]*outline-offset:calc\(-1 \* var\(--focus-width-selected\)\)/);
+  assert.match(css, /\.nav button:focus-visible, \.bottom-nav button:focus-visible \{[^}]*outline-offset: calc\(-1 \* var\(--focus-width\)\)/);
 });
