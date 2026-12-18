@@ -1498,6 +1498,56 @@ def verify_firefox_workspace():
     print("Firefox 320px: help and forced fallback, heatmap overflow, skip navigation, attendee names, and dark link contrast passed.")
 
 
+def verify_my_task_reassignment(browser, base, width):
+    with browser.new_context(viewport={"width": width, "height": 900}) as owner, \
+         browser.new_context(viewport={"width": width, "height": 900}) as guest:
+        page, other = owner.new_page(), guest.new_page()
+        project = create_project(page, base, "대표 담당자 검증")
+        post(other, f"{base}/api/join", {"code": project["inviteCode"], "nickname": "조원"})
+        owner_id = page.request.get(f"{base}/api/me").json()["id"]
+        guest_id = other.request.get(f"{base}/api/me").json()["id"]
+        root = f"{base}/api/projects/{project['projectId']}"
+        task_id = post(page, root + "/tasks", {
+            "title": "대표 과제 검증", "lead_id": owner_id, "priority": "high",
+        })["id"]
+        url = base + "/#tab=team&section=tasks&view=mine"
+        page.goto(url)
+        other.goto(url)
+        expect(page.locator("#my-tasks-heading")).to_be_visible()
+        expect(other.locator("#my-tasks-heading")).to_be_visible()
+        lead = page.locator("#my-lead-" + task_id)
+        expect(lead).to_be_visible()
+        expect(lead.locator(".role-status")).to_have_count(0)
+        expect(other.locator(".my-task-item")).to_have_count(0)
+
+        # Change the actual representative in the existing edit form.
+        lead.get_by_role("button", name="대표 과제 검증 과제 상세").click()
+        page.get_by_role("button", name="과제 편집").click()
+        form = page.locator("#task-form")
+        form.locator("select[name=lead_id]").select_option(guest_id)
+        form.get_by_role("button", name="저장", exact=True).click()
+        expect(form).to_have_count(0)
+        expect(lead).to_have_count(0)
+        other.reload()
+        expect(other.locator("#my-lead-" + task_id)).to_be_visible()
+
+        # Dashboard and task list use the same personal assignment count.
+        other.locator("nav[aria-label='프로젝트 메뉴']:visible button[data-tab=dashboard]:visible").click()
+        expect(other.locator('[data-widget-id="roles"] .stat')).to_have_text("1")
+        expect(other.locator('[data-widget-id="urgent-own"]')).to_contain_text("대표 과제 검증")
+        role_id = post(page, root + "/roles", {
+            "task_id": task_id, "member_id": guest_id, "description": "수행 역할 검증",
+        })["id"]
+        other.reload()
+        expect(other.locator('[data-widget-id="roles"] .stat')).to_have_text("1")
+        other.locator('[data-widget-id="roles"]').get_by_role("button", name="내 할 일 보기").click()
+        expect(other.locator(".my-task-item")).to_have_count(1)
+        role = other.locator("#my-role-" + role_id)
+        expect(role).to_contain_text("대표 담당")
+        expect(role.locator(".role-status")).to_be_visible()
+    print(f"Chromium {width}px: representative reassignment, role deduplication and dashboard passed.")
+
+
 def main():
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH")) as browser:
@@ -1506,6 +1556,9 @@ def main():
                     verify_browser(browser, base, width)
             with test_server() as base:
                 verify_auth_narrow(browser, base)
+            with test_server() as base:
+                for width in (390,1440):
+                    verify_my_task_reassignment(browser,base,width)
             with test_server() as base:
                 for width in (320,1440):
                     verify_transient_controls(browser,base,width)

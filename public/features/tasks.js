@@ -9,22 +9,18 @@ function roleStatusControl(role,name){
  </select>`;
 }
 
-export function organizeMyRoles(tasks,roles,memberId,today){
- const byId=new Map(tasks.map(task=>[task.id,task]));
- const groups={overdue:[],dated:[],undated:[],done:[]};
- for(const role of roles){
-  if(role.member_id!==memberId)continue;
-  const task=byId.get(role.task_id);
-  if(!task)continue;
-  const path=[task.title];
-  const seen=new Set([task.id]);
-  for(let parent=byId.get(task.parent_id);parent&&!seen.has(parent.id);parent=byId.get(parent.parent_id)){
-   seen.add(parent.id);
-   path.unshift(parent.title);
-  }
-  const group=role.status==='done'?'done':!task.due_date?'undated':task.due_date<today?'overdue':'dated';
-  groups[group].push({role,task,path});
+function taskPath(task,byId){
+ const path=[task.title],seen=new Set([task.id]);
+ for(let parent=byId.get(task.parent_id);parent&&!seen.has(parent.id);parent=byId.get(parent.parent_id)){
+  seen.add(parent.id);
+  path.unshift(parent.title);
  }
+ return path;
+}
+function workGroup(task,done,today){
+ return done?'done':!task.due_date?'undated':task.due_date<today?'overdue':'dated';
+}
+function sortWorkGroups(groups){
  for(const items of Object.values(groups)){
   items.sort((a,b)=>{
    const aDue=a.task.due_date,bDue=b.task.due_date;
@@ -33,10 +29,42 @@ export function organizeMyRoles(tasks,roles,memberId,today){
     if(!bDue)return -1;
     return aDue.localeCompare(bDue);
    }
-   return a.task.title.localeCompare(b.task.title,'ko')||a.role.id.localeCompare(b.role.id);
+   return a.task.title.localeCompare(b.task.title,'ko')||String(a.role?.id??a.task.id).localeCompare(String(b.role?.id??b.task.id));
   });
  }
  return groups;
+}
+export function organizeMyRoles(tasks,roles,memberId,today){
+ const byId=new Map(tasks.map(task=>[task.id,task]));
+ const groups={overdue:[],dated:[],undated:[],done:[]};
+ if(!memberId)return groups;
+ for(const role of roles){
+  if(role.member_id!==memberId)continue;
+  const task=byId.get(role.task_id);
+  if(!task)continue;
+  groups[workGroup(task,role.status==='done',today)].push({role,task,path:taskPath(task,byId)});
+ }
+ return sortWorkGroups(groups);
+}
+
+// A coordination assignment is not a role: never create a synthetic role or
+// grant role-status editing rights. Share the row when both responsibilities
+// are in the same completion group; keep unfinished coordination visible
+// even if all of the person's own roles on the task are already complete.
+export function organizeMyWork(tasks,roles,memberId,today){
+ const groups=organizeMyRoles(tasks,roles,memberId,today);
+ if(!memberId)return groups;
+ const byId=new Map(tasks.map(task=>[task.id,task]));
+ const parents=new Set(tasks.map(task=>task.parent_id));
+ for(const task of tasks){
+  if(task.lead_id!==memberId)continue;
+  const done=parents.has(task.id)?task.progress===1:task.status==='done';
+  const group=workGroup(task,done,today);
+  const matching=groups[group].find(item=>item.task.id===task.id);
+  if(matching)matching.isLead=true;
+  else groups[group].push({role:null,task,path:taskPath(task,byId),isLead:true});
+ }
+ return sortWorkGroups(groups);
 }
 
 export function createTaskFeature(state,{mine,member,activeMembers,render,api,action,pid,refresh,save,toast,openModal,recordView}){
@@ -216,37 +244,41 @@ export function createTaskFeature(state,{mine,member,activeMembers,render,api,ac
  }
 
  function nextDeadlineView(){
-  const today=dateNow(),groups=organizeMyRoles(state.tasks.tasks,state.tasks.roles,mine(),today);
+  const today=dateNow(),groups=organizeMyWork(state.tasks.tasks,state.tasks.roles,mine(),today);
   const next=groups.overdue[0]??groups.dated[0];
-  if(!next)return '<section class="card"><h2>내 마감</h2><p class="muted">마감일이 있는 미완료 역할이 없습니다.</p></section>';
-  const {role,task}=next;
+  if(!next)return '<section class="card"><h2>내 마감</h2><p class="muted">마감일이 있는 미완료 할 일이 없습니다.</p></section>';
+  const {role,task,isLead}=next;
   const status=task.due_date<today?'기한 초과':task.due_date===today?'오늘 마감':'마감 예정';
+  const target=role?`data-action="show-task-view" data-view="mine" data-role-id="${esc(role.id)}"`:`data-action="task-detail" data-id="${esc(task.id)}"`;
   return `<section class="card"><h2>내 마감</h2>
    <span class="pill ${task.due_date<today?'late':'review'}">${status}</span>
-   <button class="link dashboard-item" data-action="show-task-view" data-view="mine" data-role-id="${esc(role.id)}">
-    <strong>${esc(task.title)}${role.description?` · ${esc(role.description)}`:''}</strong>
+   <button type="button" class="link dashboard-item" ${target}>
+    <strong>${esc(task.title)}${role?.description?` · ${esc(role.description)}`:''}${isLead?' · 대표 담당':''}</strong>
     <span class="tiny">마감 ${esc(task.due_date)}</span>
    </button>
   </section>`;
  }
+
  function myTasksView(){
-  const today=dateNow(),groups=organizeMyRoles(state.tasks.tasks,state.tasks.roles,mine(),today);
-  const section=(title,items)=>items.length?`<section class="card my-task-group"><h3>${title} · ${items.length}개</h3><ul>${items.map(({role,task,path})=>{
-   const name=role.description||'담당 역할';
-  return `<li class="list-item my-task-item" id="my-role-${esc(role.id)}" tabindex="-1">
-    <div><p class="muted tiny">${path.map(esc).join(' › ')}</p><h4>${esc(name)}</h4>
-    <p class="tiny"><span class="pill">${priorityText[task.priority]||'보통'}</span> ${task.due_date?`마감 ${esc(task.due_date)}${task.due_date===today&&role.status!=='done'?' · 오늘 마감':''}`:'마감일 없음'}</p></div>
-    <label>역할 상태${roleStatusControl(role,`${task.title} · ${name}`)}</label>
+  const today=dateNow(),groups=organizeMyWork(state.tasks.tasks,state.tasks.roles,mine(),today);
+  const section=(title,items,completed=false)=>items.length?`<section class="card my-task-group"><h3>${title} · ${items.length}개</h3><ul>${items.map(({role,task,path,isLead})=>{
+   const name=role?(role.description||'담당 역할'):'대표 담당 과제';
+   const itemId=role?`my-role-${esc(role.id)}`:`my-lead-${esc(task.id)}`;
+   const leadStatus=task.status?label(task.status):task.progress===1?'완료':'조율 중';
+   return `<li class="list-item my-task-item" id="${itemId}" tabindex="-1">
+    <div><p class="muted tiny">${path.map(esc).join(' › ')}</p><h4>${esc(name)}${role&&isLead?' <span class="pill">대표 담당</span>':''}</h4>
+    <p class="tiny"><span class="pill">${priorityText[task.priority]||'보통'}</span> ${task.due_date?`마감 ${esc(task.due_date)}${task.due_date===today&&!completed?' · 오늘 마감':''}`:'마감일 없음'}</p></div>
+    ${role?`<label>역할 상태${roleStatusControl(role,`${task.title} · ${name}`)}</label>`:`<div><p class="tiny">과제 상태 · ${esc(leadStatus)}</p><button type="button" class="ghost" data-action="task-detail" data-id="${esc(task.id)}" aria-label="${esc(task.title)} 과제 상세">과제 상세</button></div>`}
    </li>`;
   }).join('')}</ul></section>`:'';
   const remaining=groups.overdue.length+groups.dated.length+groups.undated.length;
   return `<section class="my-tasks" aria-labelledby="my-tasks-heading">
    <div class="row between my-tasks-heading"><h2 id="my-tasks-heading" tabindex="-1">내 할 일</h2>
-   ${groups.done.length?`<button class="ghost" type="button" data-action="toggle-completed-roles" aria-pressed="${state.showCompletedRoles}">${state.showCompletedRoles?'완료한 역할 숨기기':'완료한 역할 보기'} (${groups.done.length})</button>`:''}</div>
+   ${groups.done.length?`<button class="ghost" type="button" data-action="toggle-completed-roles" aria-pressed="${state.showCompletedRoles}">${state.showCompletedRoles?'완료한 할 일 숨기기':'완료한 할 일 보기'} (${groups.done.length})</button>`:''}</div>
    <p class="muted" role="status">미완료 ${remaining}개 · 완료 ${groups.done.length}개</p>
    ${remaining?section('기한 초과',groups.overdue)+section('마감 예정',groups.dated)+section('마감일 없음',groups.undated):
-    `<p class="card empty">${groups.done.length?'진행할 역할이 모두 완료됐어요.':'아직 배정된 역할이 없어요.'}</p>`}
-   ${state.showCompletedRoles?section('완료한 역할',groups.done):''}
+    `<p class="card empty">${groups.done.length?'진행할 할 일이 모두 완료됐어요.':'아직 배정된 과제나 역할이 없어요.'}</p>`}
+   ${state.showCompletedRoles?section('완료한 할 일',groups.done,true):''}
   </section>`;
  }
  function showTaskView(view,roleId){
