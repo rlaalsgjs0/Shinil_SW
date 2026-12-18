@@ -6,14 +6,19 @@ import {dateNow} from '../../view.js';
 import {esc,label} from '../../view.js';
 import {helpTip} from '../../shared/ui.js';
 import {dashboardCharts} from './charts.js';
+import {organizeMyWork} from '../tasks.js';
 import {renderWidgetLayout,editWidgetLayout} from './layout.js';
 
-export function actionWidgets(state,mine,due){
+export function actionWidgets(state,mine,due,today=dateNow()){
  const parents=new Set(state.tasks.tasks.map(t=>t.parent_id));
  const open=state.tasks.tasks.filter(t=>!parents.has(t.id)&&t.status!=='done');
- const own=new Set(state.tasks.roles.filter(r=>r.member_id===mine&&r.status!=='done').map(r=>r.task_id));
+ const groups=organizeMyWork(state.tasks.tasks,state.tasks.roles,mine,today);
+ const own=new Map([...groups.overdue,...groups.dated,...groups.undated].map(({task})=>[task.id,task]));
  const days=new Map(due.map(t=>[t.id,t.days]));
- const urgent=open.filter(t=>own.has(t.id)&&(t.priority==='high'||(days.has(t.id)&&days.get(t.id)<=3))).sort((a,b)=>(days.get(a.id)??Infinity)-(days.get(b.id)??Infinity)||Number(b.priority==='high')-Number(a.priority==='high'));
+ // The global deadline widget is leaf-only; coordination may include parents.
+ for(const task of own.values())if(task.due_date&&!days.has(task.id))
+  days.set(task.id,Math.round((Date.parse(task.due_date+'T12:00Z')-Date.parse(today+'T12:00Z'))/86400000));
+ const urgent=[...own.values()].filter(t=>t.priority==='high'||(days.has(t.id)&&days.get(t.id)<=3)).sort((a,b)=>(days.get(a.id)??Infinity)-(days.get(b.id)??Infinity)||Number(b.priority==='high')-Number(a.priority==='high'));
  const waiting=open.filter(t=>t.blocked_by?.length);
  const list=(items,empty)=>items.length?'<ul>'+items.slice(0,5).map(t=>'<li>'+esc(t.title)+(t.due_date?' · '+esc(t.due_date):'')+'</li>').join('')+'</ul>':'<p class="muted">'+empty+'</p>';
  const members=state.project.members.filter(m=>m.active).map(m=>({name:m.nickname,count:state.tasks.roles.filter(r=>r.member_id===m.id&&r.status!=='done').length})).sort((a,b)=>b.count-a.count);
@@ -54,12 +59,12 @@ export function deadlineWidget(state,id,title,tasks,empty){
 
 export function createDashboard({state,mine,pid,deadlines,submissionProgress,submitted,requestedPeriod,progressBar,meetingFeature,taskFeature,render}){
 let editing=false;
-function view(){const roles=state.tasks.roles.filter(r=>r.member_id===mine()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');const charts=dashboardCharts(state);const metric=(id,title,value,detail,action='',help='')=>({id,title,size:1,html:`<section class="card dashboard-metric"><div class="help-heading"><h2>${title}</h2>${help?helpTip(help):''}</div><div class="stat">${value}</div><div class="metric-detail">${detail||''}</div>${action}</section>`});
- const ownOpen=roles.filter(r=>r.status!=='done').length;
+function view(){const groups=organizeMyWork(state.tasks.tasks,state.tasks.roles,mine(),dateNow()),due=deadlines(),unassigned=state.tasks.tasks.filter(t=>t.status==='unassigned');const charts=dashboardCharts(state);const metric=(id,title,value,detail,action='',help='')=>({id,title,size:1,html:`<section class="card dashboard-metric"><div class="help-heading"><h2>${title}</h2>${help?helpTip(help):''}</div><div class="stat">${value}</div><div class="metric-detail">${detail||''}</div>${action}</section>`});
+ const ownOpen=groups.overdue.length+groups.dated.length+groups.undated.length;
  const ratio=state.tasks.progress;
  const all=[
   metric('progress','전체 진행률',ratio==null?'—':Math.round(ratio*100)+'%',ratio==null?'등록된 과제 없음':`<progress class="progress" value="${Math.round(ratio*100)}" max="100" aria-label="과제 진행률"></progress>`,'','완료한 담당 역할을 기준으로 계산합니다. 시간 추정치가 아닙니다.'),
-  metric('roles','내 할 일',ownOpen,'전체 '+roles.length+'개','<button class="link metric-action" data-action="show-task-view" data-view="mine">내 할 일 보기</button>'),
+  metric('roles','내 할 일',ownOpen,'전체 '+(ownOpen+groups.done.length)+'개','<button class="link metric-action" data-action="show-task-view" data-view="mine">내 할 일 보기</button>'),
   metric('soon','마감 임박',due.filter(t=>t.days>=0&&t.days<=3).length,'3일 이내','<button type="button" class="link metric-action" data-action="dashboard-deadline" data-deadline="soon" aria-label="마감 임박 과제 보기">과제 보기</button>'),
   metric('late','기한 초과',due.filter(t=>t.days<0).length,'','<button type="button" class="link metric-action" data-action="dashboard-deadline" data-deadline="late" aria-label="기한 초과 과제 보기">과제 보기</button>'),
   metric('unassigned','미배정 과제',unassigned.length,''),
