@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { collectInventory, declarationCounts, inventoryKey } from './support/ui-css-inventory.mjs';
+import { collectInventory, declarationCounts, inventoryKey, readDeclarations } from './support/ui-css-inventory.mjs';
 const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
 const values = name => [...css.matchAll(new RegExp('(?:^|[;{\\n])\\s*--'+name+'\\s*:\\s*([^;}]+)', 'g'))].map(m=>m[1].trim());
 test('core UI contract tokens remain defined', () => {
@@ -14,6 +14,7 @@ test('core UI contract tokens remain defined', () => {
     'icon-inline-size':'18px','icon-stroke':'2px','icon-inline-stroke':'1.5px',
     'gap-form-group':'var(--space-4)','focus-width':'2px','focus-offset':'2px',
     'leading-body':'1.5','leading-compact':'1.35','leading-tight':'1.2','leading-label':'1.4',
+    'type-control':'.875rem','type-meta':'.8125rem','font-label':'var(--type-control)',
     'motion-control':'150ms','layer-navigation':'5','layer-modal':'10',
     'layer-tooltip':'30','layer-help':'40','layer-toast':'100'
   };
@@ -102,4 +103,19 @@ test('inward focus offsets track their ring widths', () => {
   assert.match(css, /\.calendar-hour:focus-visible\{[^}]*outline:var\(--focus-width\)[^}]*outline-offset:calc\(-1 \* var\(--focus-width\)\)/);
   assert.match(css, /\.calendar-event\.selected\{[^}]*outline:var\(--focus-width-selected\)[^}]*outline-offset:calc\(-1 \* var\(--focus-width-selected\)\)/);
   assert.match(css, /\.nav button:focus-visible, \.bottom-nav button:focus-visible \{[^}]*outline-offset: calc\(-1 \* var\(--focus-width\)\)/);
+});
+
+test('banner and base typography reuse shared roles and touch target', () => {
+  const declarations = readDeclarations(css);
+  const value = (selector, property) => declarations.find(d => d.selector === selector && d.property === property)?.value;
+  assert.equal(value('.small', 'font-size'), 'var(--type-control)');
+  assert.equal(value('.tiny', 'font-size'), 'var(--type-meta)');
+  assert.equal(value('.pill', 'font-size'), 'var(--type-meta)');
+  assert.equal(value('.demo-banner:not([hidden])', 'padding'), 'var(--gap-control) var(--inset-page)');
+  assert.equal(value('.demo-banner:not([hidden])', 'gap'), 'var(--gap-control) var(--gap-form-group)');
+  assert.equal(value('.demo-banner-note', 'font-size'), 'var(--type-meta)');
+  assert.equal(value('.demo-banner-actions > :is(button, a)', 'min-height'), 'var(--control-height)');
+  assert.equal(value('.team-summary-heat-axis>div', 'font-size'), 'var(--type-meta)');
+  assert.ok(declarations.filter(d => d.selector === '.team-summary-heat-axis>div' && d.property === 'font-size').length === 1,
+    'Do not shrink the heat axis text in another breakpoint; reduce label count instead.');
 });

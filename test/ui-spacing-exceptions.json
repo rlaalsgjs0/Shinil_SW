@@ -29,27 +29,6 @@
   },
   {
     "context": [],
-    "selector": ".demo-banner:not([hidden])",
-    "property": "gap",
-    "value": "var(--space-2) 14px",
-    "reason": "Legacy banner spacing pending layout review."
-  },
-  {
-    "context": [],
-    "selector": ".demo-banner:not([hidden])",
-    "property": "padding",
-    "value": "var(--space-2) clamp(14px,3vw,34px)",
-    "reason": "Viewport-dependent banner padding; compare banner alignment with the workspace gutters before normalization."
-  },
-  {
-    "context": [],
-    "selector": ".demo-banner-note",
-    "property": "margin-inline-start",
-    "value": "5px",
-    "reason": "Legacy banner alignment pending layout review."
-  },
-  {
-    "context": [],
     "selector": ".auth",
     "property": "margin",
     "value": "clamp(var(--space-5),6vw,68px) auto",

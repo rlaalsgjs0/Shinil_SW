@@ -104,7 +104,7 @@ Use `--type-brand` (1.125rem), `--type-badge` (.6875rem) for compact notificatio
 
 ### Remaining spacing review inventory
 
-`test/ui-spacing-exceptions.json` records the remaining literal spacing declarations by enclosing rule context, selector, property, value and rationale. This is a review inventory, not final accessibility approval. The contract test rejects additions, context changes and obsolete entries. Responsive gutters, dense calendar geometry, miniature previews, compact controls and the legacy demo banner require visual review before normalization.
+`test/ui-spacing-exceptions.json` records the remaining literal spacing declarations by enclosing rule context, selector, property, value and rationale. This is a review inventory, not final accessibility approval. The contract test rejects additions, context changes and obsolete entries. Responsive gutters, dense calendar geometry, miniature previews and compact controls require visual review before normalization.
 
 ### Remaining visual declaration review inventory
 
@@ -127,3 +127,11 @@ The scanner migration exposed 113 declarations (30 spacing + 83 visual) in the p
 ### Inward focus indicators
 
 For a focus ring drawn inside its control, use `calc(-1 * var(--focus-width))`; selected calendar events use `calc(-1 * var(--focus-width-selected))`. This preserves the existing -2px and -3px offsets while keeping offsets synchronized with ring thickness. Do not use negative offsets for elements that require an external focus ring.
+
+### Global typography and demo toolbar
+
+Use the same `--type-control` (14px) for compact controls, navigation, table cells and form labels, and `--type-meta` (13px) for auxiliary text, badges and metadata. `--font-label` aliases the control role. Remove the unused former `--font-small` token; keep the existing 12px `--font-caption` only for genuinely dense data-grid captions. Workspace-specific weight and line-height rules remain in place. The two authentication display headings retain their separate fluid size ranges; invitation headings use the standard page role.
+
+The demo banner separates its title/annotation and action group using wrapping flex layouts. It uses the shared page inset, related-content and group gaps, 13px annotation and 14px action text. Reset and exit keep 44px minimum target height. The mobile summary heatmap retains the common 13px axis type and shows three instead of five labels at 420px and below; it no longer scales down text to fit. Preserve label non-overlap and tabular numbers.
+
+The browser contract checks the banner and summary heat axis at the existing nine viewport widths, and the banner's wrapping with 200% text size and RTL at 320px and 1440px. This is scoped text scaling and mirroring, not full application zoom/RTL certification.

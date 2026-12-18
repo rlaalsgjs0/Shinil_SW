@@ -224,8 +224,46 @@ def verify_layout(browser, base, width):
         auth = page.locator(".auth-workspace")
         expect(auth).to_be_visible()
         assert auth.evaluate("""el => Math.abs(el.getBoundingClientRect().width - Math.min(document.documentElement.clientWidth - 32, 1060)) <= 1"""), (width, "authentication workspace width")
+        banner = page.locator("#demo-banner")
+        expect(banner).to_be_hidden()
         page.get_by_role("link", name="시연 모드 시작").click()
         expect(page.locator("header.page h1")).to_have_text("대시보드")
+        expect(banner).to_be_visible()
+        assert banner.evaluate("""el => {
+            const style = getComputedStyle(el), note = el.querySelector(".demo-banner-note"),
+                controls = [...el.querySelectorAll(".demo-banner-actions > :is(button, a)")];
+            return style.columnGap === "16px" &&
+                parseFloat(style.paddingInlineStart) === (innerWidth <= 650 ? 16 : 24) &&
+                getComputedStyle(note).fontSize === "13px" && controls.length === 2 &&
+                controls.every(c => getComputedStyle(c).fontSize === "14px" &&
+                    c.getBoundingClientRect().height >= 44 && c.getBoundingClientRect().width >= 44);
+        }"""), (width, "demo banner spacing, text roles and hit targets")
+        assert banner.evaluate("""el => {
+            const fits = () => {
+                const outer = el.getBoundingClientRect();
+                const pieces = [...el.querySelectorAll(".demo-banner-meta, .demo-banner-actions, .demo-banner-actions > *")];
+                return el.scrollWidth <= el.clientWidth + 1 && pieces.every(node => {
+                    const r = node.getBoundingClientRect();
+                    return r.left >= outer.left - 1 && r.right <= outer.right + 1 &&
+                        r.top >= outer.top - 1 && r.bottom <= outer.bottom + 1 &&
+                        node.scrollWidth <= node.clientWidth + 1;
+                });
+            };
+            if (!fits()) return false;
+            // Also check the standalone toolbar with enlarged text and mirrored direction
+            // at the narrowest and representative desktop widths. Restore the app immediately.
+            if (![320, 1440].includes(innerWidth)) return true;
+            const root = document.documentElement, oldDir = root.getAttribute("dir"),
+                oldSize = root.style.fontSize;
+            try {
+                root.setAttribute("dir", "rtl");
+                root.style.fontSize = "200%";
+                return fits();
+            } finally {
+                if (oldDir === null) root.removeAttribute("dir"); else root.setAttribute("dir", oldDir);
+                root.style.fontSize = oldSize;
+            }
+        }"""), (width, "demo banner wraps without clipping")
         expect(page.locator(".version-switch")).to_have_count(0)
         actions = page.locator("header.page .page-actions > button")
         expect(actions).to_have_count(3)
@@ -376,6 +414,15 @@ def verify_layout(browser, base, width):
                 expect(overview.get_by_role("heading", name="주간 팀 시간표")).to_be_visible()
                 expect(overview.get_by_role("heading", name="과제 현황")).to_be_visible()
                 expect(overview.locator(".team-overview-week li")).to_have_count(7)
+                assert overview.locator(".team-summary-heat-axis > div").evaluate("""axis => {
+                    const labels = [...axis.querySelectorAll("span")].filter(el => el.getClientRects().length);
+                    const r = axis.getBoundingClientRect(), rects = labels.map(el => el.getBoundingClientRect());
+                    return labels.length === (innerWidth <= 420 ? 3 : 5) &&
+                        getComputedStyle(axis).fontSize === "13px" &&
+                        labels.every(el => el.scrollWidth <= el.clientWidth + 1) &&
+                        rects.every((box, i) => box.left >= r.left - 1 && box.right <= r.right + 1 &&
+                            (i === 0 || box.left >= rects[i-1].right - 1));
+                }"""), (width, "summary heat axis keeps readable labels without overlap")
                 expect(page.locator("#team-timetable, #recommend-form, .task-board")).to_have_count(0)
                 assert overview.evaluate("""el => [...el.children].every(card => card.scrollWidth <= card.clientWidth + 1)"""), width
                 if width in (320, 1440):

@@ -1,30 +1,6 @@
 [
   {
     "context": [],
-    "selector": ".small",
-    "property": "font-size",
-    "value": ".8rem",
-    "category": "typography",
-    "reason": "Legacy compact control fallback; inspect use outside scoped workspace before changing the size."
-  },
-  {
-    "context": [],
-    "selector": ".tiny",
-    "property": "font-size",
-    "value": ".79rem",
-    "category": "typography",
-    "reason": "Legacy auxiliary text fallback; workspace overrides use --type-meta."
-  },
-  {
-    "context": [],
-    "selector": ".pill",
-    "property": "font-size",
-    "value": ".77rem",
-    "category": "typography",
-    "reason": "Legacy badge text fallback; workspace overrides use --type-meta."
-  },
-  {
-    "context": [],
     "selector": ".schedule-grid,.heat-grid",
     "property": "min-width",
     "value": "760px",
@@ -57,14 +33,6 @@
   },
   {
     "context": [],
-    "selector": ".save-status",
-    "property": "font-size",
-    "value": ".8rem",
-    "category": "typography",
-    "reason": "Legacy status text fallback; workspace has a scoped meta role."
-  },
-  {
-    "context": [],
     "selector": "#toast",
     "property": "max-width",
     "value": "380px",
@@ -81,46 +49,6 @@
   },
   {
     "context": [],
-    "selector": ".table th,.table td",
-    "property": "font-size",
-    "value": ".86rem",
-    "category": "typography",
-    "reason": "Legacy table fallback; scoped workspace tables use --type-control."
-  },
-  {
-    "context": [],
-    "selector": ".calendar-legend",
-    "property": "font-size",
-    "value": ".8rem",
-    "category": "typography",
-    "reason": "Legacy legend size fallback; scoped workspace legend uses --type-meta."
-  },
-  {
-    "context": [],
-    "selector": ".calendar-controls label",
-    "property": "font-size",
-    "value": ".8rem",
-    "category": "typography",
-    "reason": "Legacy calendar label fallback; workspace control labels use --type-control."
-  },
-  {
-    "context": [],
-    "selector": ".calendar-heading",
-    "property": "font-size",
-    "value": ".8rem",
-    "category": "typography",
-    "reason": "Legacy calendar header fallback; workspace calendar uses --type-meta."
-  },
-  {
-    "context": [],
-    "selector": ".calendar-single .calendar-event-title",
-    "property": "font-size",
-    "value": ".84rem",
-    "category": "typography",
-    "reason": "Single-day title fallback; inspect contexts outside scoped workspace typography."
-  },
-  {
-    "context": [],
     "selector": ".availability-cancel summary",
     "property": "min-height",
     "value": "32px",
@@ -134,62 +62,6 @@
     "value": "45 920",
     "category": "font-metadata",
     "reason": "Variable font supported weight range, not a UI text weight."
-  },
-  {
-    "context": [],
-    "selector": "h1",
-    "property": "font-size",
-    "value": "clamp(1.8rem, 3vw, 2.45rem)",
-    "category": "typography",
-    "reason": "Legacy default display heading scale; inspect its remaining consumers outside scoped workspace and auth titles."
-  },
-  {
-    "context": [],
-    "selector": "h3",
-    "property": "font-size",
-    "value": ".98rem",
-    "category": "typography",
-    "reason": "Legacy default heading size; scoped workspace headings use semantic roles."
-  },
-  {
-    "context": [],
-    "selector": ".project-name",
-    "property": "font-size",
-    "value": ".86rem",
-    "category": "typography",
-    "reason": "Legacy project name text fallback; sidebar already uses --type-control."
-  },
-  {
-    "context": [],
-    "selector": ".project-avatar, .account-avatar",
-    "property": "font-size",
-    "value": ".8rem",
-    "category": "typography",
-    "reason": "Initials fit inside the compact avatar geometry; assess independently from body text."
-  },
-  {
-    "context": [],
-    "selector": ".nav button",
-    "property": "font-size",
-    "value": ".9rem",
-    "category": "typography",
-    "reason": "Legacy navigation fallback; sidebar has its own control role."
-  },
-  {
-    "context": [],
-    "selector": ".account-identity",
-    "property": "font-size",
-    "value": ".82rem",
-    "category": "typography",
-    "reason": "Legacy account text fallback; sidebar uses a scoped control role."
-  },
-  {
-    "context": [],
-    "selector": ".demo-banner-note",
-    "property": "font-size",
-    "value": ".85rem",
-    "category": "typography",
-    "reason": "Secondary text in the global demo banner, outside the workspace typography scope."
   },
   {
     "context": [],
@@ -265,14 +137,6 @@
   },
   {
     "context": [],
-    "selector": ".help-tip-text",
-    "property": "font-size",
-    "value": ".8rem",
-    "category": "typography",
-    "reason": "Legacy tooltip text fallback; scoped workspace uses --type-meta."
-  },
-  {
-    "context": [],
     "selector": ".dashboard-donut svg",
     "property": "width",
     "value": "140px",
@@ -297,14 +161,6 @@
   },
   {
     "context": [],
-    "selector": ".calendar-range",
-    "property": "font-size",
-    "value": ".9rem",
-    "category": "typography",
-    "reason": "Legacy responsive range fallback; workspace range labels use --type-control."
-  },
-  {
-    "context": [],
     "selector": ".calendar-heading,.heat-grid .head",
     "property": "min-height",
     "value": "72px",
@@ -313,27 +169,11 @@
   },
   {
     "context": [],
-    "selector": ".calendar-heading span,.heat-weekday",
-    "property": "font-size",
-    "value": ".72rem",
-    "category": "typography",
-    "reason": "Dense weekday data-grid labels; review legibility and header geometry."
-  },
-  {
-    "context": [],
     "selector": ".heat-grid",
     "property": "min-width",
     "value": "660px",
     "category": "specialized",
     "reason": "Heatmap horizontal scroll floor, distinct from the day-track layout."
-  },
-  {
-    "context": [],
-    "selector": ".heat-grid .heat-axis",
-    "property": "font-size",
-    "value": ".72rem",
-    "category": "typography",
-    "reason": "Dense heatmap time labels; assess readability within the time axis."
   },
   {
     "context": [],
@@ -350,16 +190,6 @@
     "value": "repeating-linear-gradient(135deg,var(--edge),var(--edge) 5px,var(--surface-subtle) 5px,var(--surface-subtle) 10px)",
     "category": "specialized",
     "reason": "Unknown-availability hatch pattern scale, preserving distinction from known states."
-  },
-  {
-    "context": [
-      "@media(max-width:850px)"
-    ],
-    "selector": ".calendar-range",
-    "property": "font-size",
-    "value": ".8rem",
-    "category": "typography",
-    "reason": "Legacy responsive range fallback; workspace range labels use --type-control."
   },
   {
     "context": [],
@@ -381,14 +211,6 @@
   },
   {
     "context": [],
-    "selector": ".deadline-list-date time",
-    "property": "font-size",
-    "value": ".83rem",
-    "category": "typography",
-    "reason": "Legacy deadline metadata; workspace uses --type-meta."
-  },
-  {
-    "context": [],
     "selector": ".nav button[aria-current=\"page\"]::before",
     "property": "width",
     "value": "3px",
@@ -404,14 +226,6 @@
     "value": "min(120px,100%)",
     "category": "dimension",
     "reason": "Narrow-screen donut plotting area; review labels at 650px and below."
-  },
-  {
-    "context": [],
-    "selector": ".workflow-lane h3",
-    "property": "font-size",
-    "value": ".95rem",
-    "category": "typography",
-    "reason": "Legacy workflow lane heading fallback outside the scoped workspace heading role."
   },
   {
     "context": [],
@@ -471,14 +285,6 @@
   },
   {
     "context": [],
-    "selector": ".common-date-title",
-    "property": "font-size",
-    "value": ".9rem",
-    "category": "typography",
-    "reason": "Compact availability date heading; verify role and wrapping."
-  },
-  {
-    "context": [],
     "selector": ".dashboard-metric .metric-detail",
     "property": "min-height",
     "value": "18px",
@@ -492,14 +298,6 @@
     "value": "1",
     "category": "typography",
     "reason": "Unit line-height aligns the disclosure glyph, not paragraph text."
-  },
-  {
-    "context": [],
-    "selector": ".task-meta",
-    "property": "font-size",
-    "value": ".83rem",
-    "category": "typography",
-    "reason": "Legacy metadata fallback; workspace uses --type-meta."
   },
   {
     "context": [],
@@ -532,16 +330,6 @@
     "value": "repeating-linear-gradient(135deg,var(--edge),var(--edge) 3px,var(--surface-subtle) 3px,var(--surface-subtle) 6px)",
     "category": "specialized",
     "reason": "Smaller hatch pattern for miniature availability preview."
-  },
-  {
-    "context": [
-      "@media(max-width:420px)"
-    ],
-    "selector": ".team-summary-heat-axis>div",
-    "property": "font-size",
-    "value": ".65rem",
-    "category": "typography",
-    "reason": "Compact narrow-width heatmap axis labels; verify legibility on small viewports."
   },
   {
     "context": [],
