@@ -7,7 +7,7 @@ export function createFeedback(container,announcer,{doc=document,win=window}={})
   container.replaceChildren();announcer.textContent='';
   persistent=false;error=false;
   if(restore&&focused){
-   const prior=previousFocus?.isConnected&&!previousFocus.matches(':disabled')&&previousFocus.getClientRects().length?previousFocus:null;
+   const prior=previousFocus?.isConnected&&!previousFocus.matches(':disabled')&&!previousFocus.closest('[inert]')&&previousFocus.getClientRects().length?previousFocus:null;
    (prior||(doc.querySelector('#modal-title')||doc.querySelector('#page-title')||doc.querySelector('#auth-title')))?.focus({preventScroll:true});
   }
   previousFocus=null;

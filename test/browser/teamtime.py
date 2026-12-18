@@ -746,9 +746,16 @@ def verify_transient_controls(browser, base, width):
         expect(first).to_be_focused()
         expect(page.locator(".task-more[open]")).to_have_count(0)
         first.click()
+        expect(first.locator("..")).to_have_attribute("open","")
         summaries.last.click()
         expect(page.locator(".task-more[open]")).to_have_count(1)
         expect(summaries.last.locator("..")).to_have_attribute("open","")
+        if width==320:
+            first.tap()
+            expect(first.locator("..")).to_have_attribute("open","")
+            summaries.last.tap()
+            expect(summaries.last.locator("..")).to_have_attribute("open","")
+            expect(page.locator(".task-more[open]")).to_have_count(1)
         page.locator("#page-title").click()
         expect(page.locator(".task-more[open]")).to_have_count(0)
 
@@ -1391,6 +1398,18 @@ def verify_legacy_meeting_record(browser, base):
         expect(modal.locator("#meeting-response-section").get_by_text("참석 1", exact=True)).to_be_visible()
         modal.locator("textarea[name=minutes]").fill("검증 회의 내용")
         modal.locator("textarea[name=decisions]").fill("자료 보완")
+        record_url=root+"/meetings/"+meeting["id"]+"/record"
+        page.route(record_url,lambda route: route.fulfill(status=409,json={"error":"회의록 저장 검증 오류"}))
+        modal.get_by_role("button", name="회의록 저장").click()
+        expect(modal.locator("#toast")).to_contain_text("회의록 저장 검증 오류")
+        expect(modal.locator("textarea[name=minutes]")).to_have_value("검증 회의 내용")
+        modal.get_by_role("button",name="닫기",exact=True).focus()
+        page.keyboard.press("Shift+Tab")
+        expect(modal.locator("#toast-dismiss")).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(modal.locator("#toast-dismiss")).to_have_count(0)
+        expect(modal).to_be_visible()
+        page.unroute(record_url)
         modal.get_by_role("button", name="회의록 저장").click()
         expect(modal.locator("#meeting-notes-form")).to_have_attribute("data-version", "1")
         modal.get_by_text("새 후속 과제 만들기", exact=True).click()
@@ -1423,6 +1442,28 @@ def verify_firefox_workspace():
             with browser.new_context() as guest_context:
                 guest = guest_context.new_page()
                 post(guest, base + "/api/join", {"code": project["inviteCode"], "nickname": "준"})
+            page.goto(base+"/#tab=mine")
+            help_trigger=page.locator(".calendar-panel-header .help-tip-trigger")
+            expect(help_trigger).to_be_visible()
+            help_panel=page.locator("#"+help_trigger.get_attribute("aria-controls"))
+            help_trigger.focus()
+            page.keyboard.press("Enter")
+            expect(help_panel).to_be_visible()
+            expect(help_trigger).to_have_attribute("aria-expanded","true")
+            page.keyboard.press("Escape")
+            expect(help_panel).to_be_hidden()
+            expect(help_trigger).to_be_focused()
+            # Force the non-popover path in the same engine, then verify that
+            # the panel is visible outside the clipped calendar and dismissible.
+            page.evaluate("Object.defineProperty(HTMLElement.prototype,'showPopover',{value:undefined,configurable:true})")
+            help_trigger.click()
+            expect(help_panel).to_be_visible()
+            assert help_panel.evaluate("""el=>{
+                const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+                return r.left>=0&&r.right<=innerWidth+1&&el.contains(hit);
+            }"""),"Firefox fixed help fallback"
+            page.keyboard.press("Escape")
+            expect(help_panel).to_be_hidden()
             url = base + "/synthesis/ui/workspace.html"
             for key in ("schedule", "tasks", "meetings"):
                 page.goto(url + "#" + key)
@@ -1454,7 +1495,7 @@ def verify_firefox_workspace():
                 });
             }""")
             assert len(contrast) == 4 and min(contrast) >= 4.5, contrast
-    print("Firefox 320px: heatmap overflow, skip navigation, attendee names, and dark link contrast passed.")
+    print("Firefox 320px: help and forced fallback, heatmap overflow, skip navigation, attendee names, and dark link contrast passed.")
 
 
 def main():

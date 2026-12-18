@@ -11,7 +11,7 @@ export function helpPlacement(trigger,viewport,panel,gap){
 }
 
 export function createTransientUI(doc=document,win=window){
- let active=null,observer=null;
+ let active=null,observer=null,pointerPress=false,pointerRelease;
  function closeHelp(restore=false){
   if(!active)return false;
   const {trigger,panel}=active;active=null;
@@ -90,7 +90,16 @@ export function createTransientUI(doc=document,win=window){
   if(!menu)return false;
   closeMenus();menu.querySelector(':scope > summary')?.focus({preventScroll:true});return true;
  }
+ // A disclosure changes document geometry when it closes. Defer a pointer
+ // focus transition until click, otherwise the second summary can move
+ // between pointerdown and pointerup and never receive its native click.
+ doc.addEventListener('pointerdown',()=>{
+  win.clearTimeout(pointerRelease);pointerPress=true;
+ },true);
+ doc.addEventListener('pointerup',()=>{pointerRelease=win.setTimeout(()=>{pointerPress=false;},0);},true);
+ doc.addEventListener('pointercancel',()=>{pointerPress=false;},true);
  doc.addEventListener('click',e=>{
+  pointerPress=false;win.clearTimeout(pointerRelease);
   const trigger=e.target.closest?.('.help-tip-trigger');
   if(trigger){
    if(active?.trigger===trigger)closeHelp();else openHelp(trigger);
@@ -100,7 +109,7 @@ export function createTransientUI(doc=document,win=window){
  });
  doc.addEventListener('focusin',e=>{
   if(active&&e.target!==active.trigger&&!active.panel.contains(e.target))closeHelp();
-  closeMenus(e.target.closest?.('.task-more'));
+  if(!pointerPress)closeMenus(e.target.closest?.('.task-more'));
  });
  // Capture Escape before the existing modal handler, so an inner disclosure
  // closes before the dialog itself and leaves the user's focus on its trigger.
