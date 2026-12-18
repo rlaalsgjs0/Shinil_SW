@@ -66,7 +66,7 @@ test('대표 과제 표시, 상세 열기 버튼, 마감 및 우선 처리 목�
  const feature=createTaskFeature(state,{mine:()=>state.me.id});
  const html=feature.tasksView();
  assert.match(html,/미완료 1개 · 완료 0개/);
- assert.match(html,/대표 담당 과제/);
+ assert.match(html,/<h4>담당 과제<\/h4>/);
  assert.match(html,/id="my-lead-p"/);
  assert.match(html,/data-action="task-detail" data-id="p"/);
  assert.match(html,/대표 &lt;과제&gt;/);
