@@ -11,11 +11,14 @@ export function mountMeetings(root,project,meetings,client){
  midnight.addEventListener('change',()=>{to.disabled=midnight.checked;});
  const checks=[];for(const m of project.members){const group=el('fieldset');group.className='tt-meeting-member';group.append(el('legend',m.nickname));participants.append(group);const selected=field(m.nickname,'checkbox','',group),required=field(m.nickname+' 필수 참석','checkbox','',group);selected.checked=true;checks.push({id:m.id,selected,required});}
  const weekends=field('주말 포함','checkbox',''),avoid=field('회피 시간 포함','checkbox',''),overlap=field('중복 후보 포함','checkbox','');weekends.checked=true;
- let recommendationGeneration=0,confirming=false;
+ let recommendationGeneration=0,confirming=false,recommendationSnapshot;
  const submit=el('button','추천 찾기');form.append(submit);const status=el('p');status.setAttribute('role','status');root.append(status);const results=el('section');root.append(results);const list=el('section');root.append(list);
- function invalidateRecommendation(message='조건이 변경되었습니다. 다시 추천을 찾아 주세요.'){
+ function invalidateRecommendation(message='조건이 변경되었습니다. 다시 추천을 찾아 주세요.',keepDrafts=false){
   recommendationGeneration++;
-  results.replaceChildren();
+  recommendationSnapshot=null;
+  if(keepDrafts){
+   for(const button of results.querySelectorAll('button'))button.disabled=true;
+  }else results.replaceChildren();
   status.textContent=message;
  }
  async function refreshMeetingViews(message){
@@ -31,9 +34,10 @@ export function mountMeetings(root,project,meetings,client){
  renderList(meetings);
  const heat=el('section');root.append(heat);
  let week=calendarWeek(today,1).startDate,heatGeneration=0,scheduleRequest;
+ const weekRange=()=>({start_date:week,end_date:addDays(week,6)});
  function scheduleSnapshot(refresh){
   if(refresh||!scheduleRequest){
-   const request=client.schedules(project.id,{start_date:week,end_date:addDays(week,6)}).catch(error=>{
+   const request=client.schedules(project.id,weekRange()).catch(error=>{
     if(scheduleRequest===request)scheduleRequest=null;
     throw error;
    });
@@ -152,6 +156,9 @@ export function mountMeetings(root,project,meetings,client){
   try{
    const response=await client.recommend(project.id,opts);
    if(generation!==recommendationGeneration||!root.contains(form))return;
+   if(response.items.length)recommendationSnapshot={
+    revision:response.revision,recommend_start:opts.startDate,recommend_end:opts.endDate,
+   };
    void renderHeat(true);
    status.textContent=response.items.length?response.items.length+'개 후보 · 참석 인원이 많은 후보를 먼저 표시합니다.':
     response.unknownMembers.length?'추천 후보가 없습니다. 미입력 팀원의 가용 시간을 확인하세요.':'조건에 맞는 추천 후보가 없습니다.';
@@ -178,7 +185,7 @@ export function mountMeetings(root,project,meetings,client){
         title:title.value,agenda:agenda.value,requestId,
        });
        await refreshMeetingViews('회의 확정 완료');
-      }catch(error){status.textContent=error.message;confirm.disabled=false;}
+      }catch(error){status.textContent=error.message;confirm.disabled=generation!==recommendationGeneration;}
       finally{confirming=false;}
      };
      row.append(title,agenda,confirm);
@@ -189,4 +196,20 @@ export function mountMeetings(root,project,meetings,client){
    if(generation===recommendationGeneration)status.textContent=error.message;
   }finally{submit.disabled=false;}
  };
+ return async function checkScheduleUpdates(){
+  if(!scheduleRequest||!root.contains(heat)||confirming)return;
+  const request=scheduleRequest,snapshot=recommendationSnapshot;
+  const range={...weekRange(),revision_only:'1'};
+  if(snapshot){
+   range.recommend_start=snapshot.recommend_start;
+   range.recommend_end=snapshot.recommend_end;
+  }
+  const [shown,latest]=await Promise.all([request,client.schedules(project.id,range)]);
+  if(request!==scheduleRequest||!root.contains(heat)||confirming)return;
+  if(snapshot&&snapshot===recommendationSnapshot&&snapshot.revision!==latest.recommendRevision){
+   invalidateRecommendation('가용 시간이 변경되었습니다. 회의 시간을 다시 추천받으세요.',true);
+  }
+  if(shown.revision!==latest.revision)await renderHeat(true);
+ };
+
 }

@@ -1025,6 +1025,21 @@ def verify_workspace_qa(browser, base):
         page.get_by_role("button", name="회의 취소", exact=True).click()
         expect(at_eleven).to_have_text("2/2")
 
+        proposer.get_by_role("button", name="추천 찾기", exact=True).click()
+        expect(confirm).to_be_enabled()
+        title = page.get_by_role("textbox", name="회의 제목", exact=True)
+        title.fill("보존할 회의 제목")
+        post(guest_b, api + "/schedules", {
+            "kind": "date", "date": monday, "start_min": 660, "end_min": 720,
+            "status": "unavailable", "preserve_weekly": True,
+        })
+        page.clock.run_for(15_100)
+        expect(at_eleven).to_have_text("1/2")
+        expect(confirm).to_be_disabled()
+        expect(title).to_have_value("보존할 회의 제목")
+        expect(proposer.get_by_label("시작일", exact=True)).to_have_value(monday)
+        expect(proposer.get_by_role("checkbox", name="준", exact=True)).to_be_checked()
+
         page.goto(url + "#settings")
         name = page.get_by_label("이름", exact=True)
         expect(name).to_have_value("QA 협업")
@@ -1082,6 +1097,36 @@ def verify_workspace_remaining_qa(browser, base):
         page.get_by_role("link", name="일정", exact=True).click()
         expect(page.get_by_text("내 일정 관리", exact=True)).to_be_visible()
     print("Chromium: invitation clipboard, activity body, and same-tab recovery passed.")
+
+
+def verify_schedule_response_loss(browser, base):
+    with browser.new_context() as context:
+        page = context.new_page()
+        project = create_project(page, base, "일정 응답 유실 검증")
+        schedules = base + "/api/projects/" + project["projectId"] + "/schedules"
+        page.goto(base + "/synthesis/ui/workspace.html#schedule")
+        page.get_by_text("내 일정 관리", exact=True).click()
+        page.get_by_text("일정 추가", exact=True).click()
+        editor = page.locator("#personal-schedule-editor details").first
+        title = editor.get_by_label("제목", exact=True)
+        title.fill("먼저 저장된 일정")
+
+        def discard_response(route):
+            assert route.request.method == "POST"
+            response = route.fetch()
+            assert response.status == 201
+            route.abort()
+
+        page.route(schedules, discard_response, times=1)
+        editor.get_by_role("button", name="저장", exact=True).click()
+        expect(page.get_by_role("status").filter(has_text="서버에 연결할 수 없습니다")).to_be_visible()
+        title.fill("다시 입력한 일정")
+        with page.expect_response(lambda response: response.url == schedules and response.request.method == "POST") as retry:
+            editor.get_by_role("button", name="저장", exact=True).click()
+        assert retry.value.status == 409
+        expect(title).to_have_value("다시 입력한 일정")
+        expect(page.get_by_role("status").filter(has_text="이 요청은 이미 저장되었습니다")).to_be_visible()
+        assert [s["title"] for s in page.request.get(schedules).json()["schedules"]] == ["먼저 저장된 일정"]
 
 
 def verify_preview_direct_access(browser, base):
@@ -1587,6 +1632,7 @@ def main():
                 verify_workspace_qa(browser, base)
             with test_server() as base:
                 verify_workspace_remaining_qa(browser, base)
+                verify_schedule_response_loss(browser, base)
             # Isolate the layout fixture from the functional suite's demo-start quota.
             # The real rate limiter stays enabled for both disposable servers.
             with test_server() as base:
