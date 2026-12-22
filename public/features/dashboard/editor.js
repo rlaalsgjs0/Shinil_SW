@@ -1,6 +1,6 @@
 export function createLayoutEditor(){
  let scope=null,draft=null,history=[];
- const copy=items=>items.map(({id,size,height,hidden})=>({id,size,height,hidden:!!hidden}));
+ const copy=items=>items.map(({id,size,height,hidden,x,y})=>({id,size,height,hidden:!!hidden,...(Number.isInteger(x)&&Number.isInteger(y)?{x,y}:{})}));
  return {
  active:()=>draft!==null,
  scope:()=>scope,
