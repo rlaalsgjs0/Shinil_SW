@@ -93,11 +93,13 @@ export function createTransientUI(doc=document,win=window){
  // A disclosure changes document geometry when it closes. Defer a pointer
  // focus transition until click, otherwise the second summary can move
  // between pointerdown and pointerup and never receive its native click.
+ // Touch compatibility clicks may follow pointerup in a later task; keep
+ // the guard until click, cancellation, keyboard input, or a bounded timeout.
  doc.addEventListener('pointerdown',()=>{
   win.clearTimeout(pointerRelease);pointerPress=true;
  },true);
- doc.addEventListener('pointerup',()=>{pointerRelease=win.setTimeout(()=>{pointerPress=false;},0);},true);
- doc.addEventListener('pointercancel',()=>{pointerPress=false;},true);
+ doc.addEventListener('pointerup',()=>{pointerRelease=win.setTimeout(()=>{pointerPress=false;},500);},true);
+ doc.addEventListener('pointercancel',()=>{win.clearTimeout(pointerRelease);pointerPress=false;},true);
  doc.addEventListener('click',e=>{
   pointerPress=false;win.clearTimeout(pointerRelease);
   const trigger=e.target.closest?.('.help-tip-trigger');
@@ -114,6 +116,8 @@ export function createTransientUI(doc=document,win=window){
  // Capture Escape before the existing modal handler, so an inner disclosure
  // closes before the dialog itself and leaves the user's focus on its trigger.
  doc.addEventListener('keydown',e=>{
+  // Keyboard navigation must not inherit a pending touch activation.
+  win.clearTimeout(pointerRelease);pointerPress=false;
   if(e.key==='Escape'&&!e.defaultPrevented&&(closeHelp(true)||dismissMenu())){
    e.preventDefault();e.stopPropagation();
   }
